@@ -17,6 +17,8 @@ class TextureManager {
 
     // Registers a texture resource owned by another system and returns its SRV handle index.
     uint32_t RegisterExternalTexture(ID3D12Resource *resource);
+    size_t GetTextureCount() const { return textures_.size(); }
+    uint32_t GetTextureCapacity() const { return srvManager_ ? srvManager_->GetMaxCount() : 0; }
 
     ID3D12DescriptorHeap *GetSrvHeap() const { return srvManager_ ? srvManager_->GetDescriptorHeap() : nullptr; }
 
@@ -27,6 +29,7 @@ class TextureManager {
     ID3D12Resource *GetResource(uint32_t textureHandle) const;
 
   private:
+    bool HasFreeSlot();
     struct TextureData {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
         Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource;
@@ -41,5 +44,5 @@ class TextureManager {
     std::vector<TextureData> textures_;
     std::unordered_map<std::string, uint32_t> fileMap_;
 
-    static const size_t kMaxTextures = 128;
+    bool capacityWarningReported_ = false;
 };

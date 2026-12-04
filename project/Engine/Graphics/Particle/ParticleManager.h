@@ -8,10 +8,10 @@
 #include <random>
 #include "MyMath.h"
 #include "Particle.h"
+#include "ParticleDrawOrder.h"
+#include "IParticleCollisionWorld.h"
 #include "DirectXCommon.h"
 #include "TextureManager.h"
-
-class StageMap;
 
 // マネージャークラス
 class ParticleManager {
@@ -249,7 +249,7 @@ class ParticleManager {
 
     // 更新
     void Update(float deltaTime, const Matrix4x4 &viewMatrix, const Matrix4x4 &projectionMatrix,
-                const Vector3 &playerPos, StageMap *stageMap = nullptr);
+                const Vector3 &playerPos, const IParticleCollisionWorld *collisionWorld = nullptr);
 
     // 描画
     void Draw();
@@ -269,6 +269,8 @@ class ParticleManager {
     void EmitAdventureEffect(AdventureEffect effect, const Vector3 &position, const Vector3 &target = {});
     // 移動方向の後ろへ土煙を放ち、強さに応じて量と広がりを変える。
     void EmitDust(const Vector3 &position, const Vector3 &motion, float strength);
+    // 回る石造物の縁から、非発光の粉塵と落下する石片を少量ずつ出す。
+    void EmitStoneDebris(const Vector3 &position, const Vector3 &motion, float strength, bool emitStones = true);
     enum class SceneEffect {
         Stamp,
         FallTrail,
@@ -347,6 +349,12 @@ class ParticleManager {
     }
 
   private: // 内部処理
+    void UpdateGPUEmitter(float deltaTime);
+    void UpdateWeatherEmitter(float deltaTime, const Vector3 &playerPos);
+    void UpdateAmbientCloudEmitter(float deltaTime);
+    void UpdateStormEmitter(float deltaTime);
+    void UpdateCpuParticles(float deltaTime, const IParticleCollisionWorld *collisionWorld);
+    void BuildInstanceData(const Matrix4x4 &viewMatrix, const Matrix4x4 &projectionMatrix);
     void CreateRootSignature();
     void CreatePipelineState();
     void CreateMesh(); // 板ポリゴンの作成
@@ -445,6 +453,7 @@ class ParticleManager {
 
     // パーティクルグループ。課題要件に合わせ、名前ごとにテクスチャとパーティクル列を管理する。
     std::unordered_map<std::string, ParticleGroup> particleGroups_;
+    ParticleDrawOrder drawOrder_;
 
     // 天候用エミッター
     WeatherEmitter weatherEmitter_;

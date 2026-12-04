@@ -1,4 +1,6 @@
-﻿#include <algorithm>
+#include "../Stage/StageParticleCollisionWorld.h"
+#include "EditorWorkspaceLayout.h"
+#include <algorithm>
 #include <cmath>
 #include "GameRuntime.h"
 #include "CameraVisibility.h"
@@ -163,13 +165,7 @@ void GameRuntime::HandleModeChange() {
         debugFlags_.showTerrain = true;
         EnsureTerrainInitialized();
     } else if (currentMode_ == AppMode::StageEditor) {
-        // 旧左パネルを廃止して広がったシーンビューの中央へ、編集対象を再配置する。
-        const Vector3 focus = player_ ? player_->GetPosition() : Vector3{8.0f, 1.0f, 8.0f};
-        camera->ForceReset(focus, 18.0f, {0.35f, 0.0f, 0.0f});
-        if (!stageMap_.GetRotationRegions().empty()) {
-            const float distance = (std::max)(28.0f, stageMap_.GetWidth() * 1.1f);
-            camera->ForceReset({stageMap_.GetWidth() * .5f, 1, 12}, distance, {.65f, 0, 0});
-        }
+        FrameEditorStage();
     } else if (currentMode_ == AppMode::EffectPreview || currentMode_ == AppMode::EffectShowcase) {
         EnsureTerrainInitialized();
         camera->ForceReset(effectPreviewPosition_, 4.0f, {0.25f, 0.0f, 0.0f});
@@ -526,8 +522,9 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
         if (currentMode_ != AppMode::Title) {
             particleManager->SetAmbientCloudEmitterActive(false);
         }
+        const StageParticleCollisionWorld collisionWorld(stageMap_);
         particleManager->Update(1.0f / 60.0f, view, proj, player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f},
-                                &stageMap_);
+                                &collisionWorld);
         lightningFlashed = particleManager->ConsumeStormLightningFlash();
     }
 
@@ -556,9 +553,9 @@ void GameRuntime::ApplySceneLighting(const Vector3 &lightDir) {
         const float yaw = player_->GetFacingYaw();
         const Vector3 forward{std::sin(yaw), 0.0f, std::cos(yaw)};
         Vector3 lampPosition = player_->GetPosition();
-        lampPosition.x += forward.x * 0.22f;
-        lampPosition.y += 1.3f;
-        lampPosition.z += forward.z * 0.22f;
+        lampPosition.x += forward.x * 0.22f * player_->GetVisualScale();
+        lampPosition.y += 1.4f * player_->GetVisualScale();
+        lampPosition.z += forward.z * 0.22f * player_->GetVisualScale();
         const Vector3 lampDirection{forward.x, -0.22f, forward.z};
         if (playerLightIntensity_ > 0.001f) {
             object3dCommon->AddSpotLight(lampPosition, lampDirection, playerLightIntensity_, playerLightColor_, 10.0f,
@@ -680,16 +677,12 @@ void GameRuntime::UpdateGameplayUserInterface() {
     }
 
     if (isGamePaused_) {
-        if (pauseKeyboardSprite_) {
-            pauseKeyboardSprite_->Update();
-        }
-        if (pauseXboxSprite_) {
-            pauseXboxSprite_->Update();
-        }
+        const auto prefix = "Resources/UI/adventure/pause-" + std::to_string(pauseMenuSelection_);
+        RefreshMenuSprites(prefix, pauseKeyboardSprite_.get(), pauseXboxSprite_.get());
         return;
     }
 
-    if (blockInventoryUI_) {
+    if (blockInventoryUI_ && (!stageRenderer_ || !stageRenderer_->IsTurning())) {
         bool isPlayOrPlace = (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace);
         blockInventoryUI_->Update(input.get(), winApp.get(), isPlayOrPlace, &stageMap_,
                                   player_ && player_->IsGrounded() && !player_->IsOnLadder());
@@ -752,4 +745,23 @@ void GameRuntime::UpdateDebugView() {
 
     // DebugView では StageEditor のカーソル操作を呼ばない。
     // 同じ WASD 入力で編集カーソルとカメラまで動き、プレイヤーから離れる原因になるため。
+}
+
+// 編集を始める時と「全体を見る」で、現在の作業領域へステージ全体を収める。
+void GameRuntime::FrameEditorStage() {
+    float width = static_cast<float>(WinApp::kWindowWidth), height = static_cast<float>(WinApp::kWindowHeight);
+#if defined(USE_IMGUI) && !defined(NDEBUG)
+    if (ImGui::GetCurrentContext() && ImGui::GetIO().DisplaySize.x > 0) {
+        width = ImGui::GetIO().DisplaySize.x;
+        height = ImGui::GetIO().DisplaySize.y;
+    }
+#endif
+    const auto layout = EditorWorkspaceLayout::Make(width, height, true);
+    camera->SetAspectRatio(layout.viewportWidth / layout.viewportHeight);
+    camera->SetFov(.65f);
+    camera->ForceReset({stageMap_.GetWidth() * .5f, stageMap_.GetHeight() * .5f, stageMap_.GetDepth() * .5f},
+                       layout.FrameDistance(static_cast<float>(stageMap_.GetWidth()),
+                                            static_cast<float>(stageMap_.GetHeight()),
+                                            static_cast<float>(stageMap_.GetDepth())),
+                       {.65f, 0, 0});
 }

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <vector>
 #include <string>
 #include <filesystem>
@@ -60,7 +60,17 @@ class StageEditorController {
     /// </summary>
     void ResetPlayerToStartCell(StageMap &stageMap, Player *player);
 
+    void DrawPalette(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor, Player *player);
+    void OpenFilePanel() { showFilesRequested_ = true; }
+
   private:
+    bool showFilesRequested_ = false;
+    void DrawFilesPanel(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor, Player *player);
+    void DrawRotationPanel(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor);
+    void DrawAppearancePanel(StageMap &stageMap, StageRenderer *stageRenderer);
+    void DrawPartsPanel(StageMap &stageMap, StageRenderer *stageRenderer);
+    void DrawBlockSettings(StageMap &stageMap);
+    void DrawPlaylistPanel(StageMap &stageMap, StageRenderer *stageRenderer, Player *player);
     bool LoadStage(StageMap &map, StageRenderer *renderer, Player *player, const std::string &path);
     /// <summary>
     /// Resources/Stages フォルダ内のステージファイル（.txt）一覧を再取得・更新します。
@@ -89,6 +99,7 @@ class StageEditorController {
 
     BlockType selectedBlockType_ = BlockType::Ground; // 現在配置対象となっているブロック種別
     bool collectibleKey_ = true;
+    int terrainMaterialSelection_ = 0;                  // 0は従来の地形、1〜8は追加素材。
     BlockType bubbleInsideBlockType_ = BlockType::Wall; // シャボン玉（BubblePickup）に仕込むブロック種別
 
     // --- カスタムブロックパーツ作成用 ---

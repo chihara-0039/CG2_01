@@ -68,6 +68,12 @@ def main():
                 access_markers.append({"file": relative, "line": number, "code": code.strip()})
             if re.search(r"(?:std::(?:vector|array|map|unordered_map)<.*|bool)\s*&\s*\w+\s*\(", code) and "const " not in code:
                 mutable_views.append({"file": relative, "line": number, "code": code.strip()})
+    # Connectionを任意生成させないためのfriendだけは、レビュー済みの例外として区別する。
+    # 検出結果自体は残し、別ファイル・別宣言のfriend/protectedは従来どおり失敗させる。
+    approved_access = [item for item in access_markers
+                       if item["file"] == "project/Engine/Utility/EventSignal.h"
+                       and item["code"] == "friend class EventSignal;"]
+    unexpected_access = [item for item in access_markers if item not in approved_access]
     report = {
         "scope": "project/Engine and project/Game; excludes third-party libraries, value structs and shaders",
         "limitation": "Pattern scan with manual review; not a complete C++ parser",
@@ -75,13 +81,16 @@ def main():
         "cpp_files": [p.relative_to(repo).as_posix() for p in sources],
         "public_mutable_class_data_candidates": public_data,
         "friend_or_protected_candidates": access_markers,
+        "reviewed_access_exceptions": approved_access,
+        "unexpected_access_markers": unexpected_access,
         "mutable_container_or_bool_reference_candidates": mutable_views,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"headers": len(headers), "cpp_files": len(sources), "public_data": len(public_data),
-                      "friend_or_protected": len(access_markers), "mutable_views": len(mutable_views)}))
-    if args.check and (public_data or access_markers or mutable_views):
+                      "friend_or_protected": len(access_markers), "reviewed_exceptions": len(approved_access),
+                      "unexpected_access": len(unexpected_access), "mutable_views": len(mutable_views)}))
+    if args.check and (public_data or unexpected_access or mutable_views):
         raise SystemExit(1)
 
 

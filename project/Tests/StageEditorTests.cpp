@@ -1,4 +1,6 @@
-﻿#include "StageMap.h"
+#include "StageMap.h"
+#include "../Game/Scene/EditorWorkspaceLayout.h"
+#include "../Game/Stage/TerrainMaterialCatalog.h"
 #include "../Engine/Base/MouseLookPolicy.h"
 #include "../Engine/Graphics/Particle/AdventureParticlePath.h"
 #include "../Game/Stage/RotationIsland.h"
@@ -12,6 +14,8 @@
 #include "../Game/Player/FootstepEmitter.h"
 #include "PolymorphismChecks.h"
 #include "StatePatternChecks.h"
+#include "../Game/Stage/IslandTurnMotion.h"
+#include "../Game/Stage/IslandTurnDustSources.h"
 #include "ResubmissionStateChecks.h"
 #include "../Engine/Utility/EventSignal.h"
 #include "../Engine/Utility/CameraMatrixCache.h"
@@ -28,11 +32,22 @@
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    // パネルの配置と3D表示が一致し、小さめのノートPCでも重ならない。
+    for (const auto size : {std::pair{1280.f, 720.f}, std::pair{1366.f, 768.f}, std::pair{1920.f, 1080.f}}) {
+        const auto layout = EditorWorkspaceLayout::Make(size.first, size.second, true);
+        assert(layout.viewportX == layout.leftPanelWidth && layout.viewportY == layout.toolbarHeight);
+        assert(std::abs(layout.viewportX + layout.viewportWidth + layout.rightPanelWidth - size.first) < .01f);
+        assert(std::abs(layout.viewportY + layout.viewportHeight + layout.bottomPanelHeight - size.second) < .01f);
+        assert(layout.viewportWidth >= 700 && layout.viewportHeight >= 500);
+    }
     // Observerの複数購読・解除・通知中の購読追加を検証する。
     EventSignal<int> signal;
     int first = 0, second = 0, late = 0;
     EventSignal<int>::Connection added;
-    auto a = signal.Subscribe([&](const int &n) { first += n; added = signal.Subscribe([&](const int &v) { late += v; }); });
+    auto a = signal.Subscribe([&](const int &n) {
+        first += n;
+        added = signal.Subscribe([&](const int &v) { late += v; });
+    });
     auto b = signal.Subscribe([&](const int &n) { second += n; });
     signal.Publish(1);
     assert(first == 1 && second == 1 && late == 0);
@@ -64,39 +79,156 @@ int main() {
     assert(removedCalls == 0);
     // Commandは生成時に変更せず、実行・取消を二重適用しない。
     StageMap commandMap;
-    commandMap.Initialize(6,4,6);
+    commandMap.Initialize(6, 4, 6);
     BlockInventory commandInventory;
     commandInventory.Initialize(0);
-    commandInventory.AddBlock(BlockType::Ladder,1,0);
-    PlaceBlocksCommand command(commandMap,commandInventory,Placement::Make(commandMap,{2,1,2},BlockType::Ladder,0,0),BlockType::Ladder,0);
-    assert(commandMap.GetCell(2,1,2)->type == BlockType::None);
+    commandInventory.AddBlock(BlockType::Ladder, 1, 0);
+    PlaceBlocksCommand command(commandMap, commandInventory,
+                               Placement::Make(commandMap, {2, 1, 2}, BlockType::Ladder, 0, 0), BlockType::Ladder, 0);
+    assert(commandMap.GetCell(2, 1, 2)->type == BlockType::None);
     assert(command.Execute());
     assert(!command.Execute());
-    assert(!commandInventory.HasBlock(BlockType::Ladder,0));
+    assert(!commandInventory.HasBlock(BlockType::Ladder, 0));
     assert(command.Undo());
     assert(!command.Undo());
-    assert(commandInventory.HasBlock(BlockType::Ladder,0));
-    assert(commandMap.GetCell(2,1,2)->type == BlockType::None);
+    assert(commandInventory.HasBlock(BlockType::Ladder, 0));
+    assert(commandMap.GetCell(2, 1, 2)->type == BlockType::None);
     // Dirty Flagは姿勢と投影を独立して更新し、静止中は再計算しない。
     CameraMatrixCache cache;
-    Transform cameraPose{{1,1,1},{.3f,0,0},{0,5,-10}};
-    cache.Update(cameraPose,.45f,16.f/9,.1f,1000);
-    cache.Update(cameraPose,.45f,16.f/9,.1f,1000);
+    Transform cameraPose{{1, 1, 1}, {.3f, 0, 0}, {0, 5, -10}};
+    cache.Update(cameraPose, .45f, 16.f / 9, .1f, 1000);
+    cache.Update(cameraPose, .45f, 16.f / 9, .1f, 1000);
     assert(cache.ViewRevision() == 1 && cache.ProjectionRevision() == 1);
     cameraPose.translate.x += 2;
-    cache.Update(cameraPose,.45f,16.f/9,.1f,1000);
+    cache.Update(cameraPose, .45f, 16.f / 9, .1f, 1000);
     assert(cache.ViewRevision() == 2 && cache.ProjectionRevision() == 1);
-    cache.Update(cameraPose,.6f,16.f/9,.1f,2000);
+    cache.Update(cameraPose, .6f, 16.f / 9, .1f, 2000);
     assert(cache.ViewRevision() == 2 && cache.ProjectionRevision() == 2);
-    const auto expectedView = Math::Inverse(Math::MakeAffineMatrix(cameraPose.scale,cameraPose.rotate,cameraPose.translate));
-    const auto expectedProjection = Math::MakePerspectiveFovMatrix(.6f,16.f/9,.1f,2000);
+    const auto expectedView =
+        Math::Inverse(Math::MakeAffineMatrix(cameraPose.scale, cameraPose.rotate, cameraPose.translate));
+    const auto expectedProjection = Math::MakePerspectiveFovMatrix(.6f, 16.f / 9, .1f, 2000);
     for (int row = 0; row < 4; ++row) {
         for (int col = 0; col < 4; ++col) {
-            assert(std::abs(cache.View().m[row][col]-expectedView.m[row][col]) < .00001f);
-            assert(std::abs(cache.Projection().m[row][col]-expectedProjection.m[row][col]) < .00001f);
+            assert(std::abs(cache.View().m[row][col] - expectedView.m[row][col]) < .00001f);
+            assert(std::abs(cache.Projection().m[row][col] - expectedProjection.m[row][col]) < .00001f);
         }
     }
-    std::cout << "PASS: Command executes/undoes once; Observer lifetime and subscription changes; independent camera dirty matrices\n";
+    std::cout
+        << "PASS: Command executes/undoes once; Observer lifetime and subscription changes; independent camera dirty matrices\n";
+    // 回転は30/60/144fpsで同じ終点に止まり、逆回転と四回転で元へ戻る。
+    for (int fps : {30, 60, 144}) {
+        for (bool reverse : {false, true}) {
+            IslandTurnMotion turn;
+            Transform target{{1, 1, 1}, {0, 0, 0}, {2, 3, 0}};
+            turn.Begin(reverse);
+            const auto start = turn.Sample(target, {});
+            assert(std::abs(start.translate.x) < .00001f);
+            assert(std::abs(start.translate.z - (reverse ? 2.f : -2.f)) < .00001f);
+            for (int frame = 0; frame < fps; ++frame) {
+                turn.Advance(1.f / fps);
+            }
+            const auto end = turn.Sample(target, {});
+            assert(!turn.Active() && end.translate.x == target.translate.x && end.translate.z == target.translate.z);
+            assert(end.translate.y == target.translate.y && end.rotate.y == target.rotate.y);
+        }
+    }
+    // 大型ステージの回転領域・鍵・ゴールが、エディタと共通の形式で保存復元できる。
+    StageMap citadel;
+    assert(citadel.LoadFromFile("project/Resources/Stages/rotationCitadel.txt"));
+    assert(citadel.GetWidth() == 84 && citadel.GetHeight() == 24 && citadel.GetRotationRegions().size() == 3);
+    std::filesystem::create_directories("generated/citadel-review");
+    citadel.SaveToFile("generated/citadel-review/editor-roundtrip.txt");
+    assert(std::filesystem::exists("generated/citadel-review/editor-roundtrip.txt"));
+    StageMap citadelReloaded;
+    assert(citadelReloaded.LoadFromFile("generated/citadel-review/editor-roundtrip.txt"));
+    assert(citadelReloaded.GetRotationRegions().size() == 3);
+    assert(citadelReloaded.GetCell(77, 13, 16)->type == BlockType::Goal);
+    // 近接した台座が複数あるとき、登録順でなく近い方を操作する。
+    StageMap nearbyControls;
+    nearbyControls.Initialize(32, 8, 32);
+    assert(nearbyControls.AddRotationRegion({2, 2, 5, {10, 2, 10}}));
+    assert(nearbyControls.AddRotationRegion({18, 2, 5, {12, 2, 10}}));
+    assert(RotationIsland::NearestControl(nearbyControls, {11.3f, 1.5f, 10}) == 1);
+    assert(RotationIsland::NearestControl(nearbyControls, {10.7f, 1.5f, 10}) == 0);
+    assert(RotationIsland::NearestControl(nearbyControls, {30, 1.5f, 30}) == -1);
+    // 空の領域・一マスだけの地形・大きな橋で、発生点が欠落せず上限を守る。
+    StageMap dustMap;
+    dustMap.Initialize(20, 8, 20);
+    const RotationRegion dustRegion{2, 2, 13, {0, 2, 0}};
+    assert(IslandTurnDustSources::FindEdges(dustMap, dustRegion).empty());
+    dustMap.SetBlock(7, 2, 7, BlockType::Wall);
+    assert(IslandTurnDustSources::FindEdges(dustMap, dustRegion).size() == 1);
+    for (int x = 2; x < 15; ++x) {
+        for (int z = 7; z < 10; ++z) {
+            dustMap.SetBlock(x, 2, z, BlockType::Wall);
+        }
+    }
+    const auto emitters = IslandTurnDustSources::FindEdges(dustMap, dustRegion);
+    assert(!emitters.empty() && emitters.size() <= 16);
+    for (const auto &point : emitters) {
+        assert(std::isfinite(point.x) && point.y < 2 && std::isfinite(point.z));
+    }
+    // 厚い地形の中央上面や高い柱も、全体用の砂埃に含まれる。
+    assert(IslandTurnDustSources::FindSurfaces(nearbyControls, dustRegion).empty());
+    StageMap surfaceMap;
+    surfaceMap.Initialize(8, 8, 8);
+    for (int x = 2; x < 5; ++x) {
+        for (int z = 2; z < 5; ++z) {
+            surfaceMap.SetBlock(x, 2, z, BlockType::Wall);
+        }
+    }
+    surfaceMap.SetBlock(3, 5, 3, BlockType::Wall);
+    const auto surfaces = IslandTurnDustSources::FindSurfaces(surfaceMap, {2, 2, 3, {0, 0, 0}});
+    bool centerTop = false, highDust = false;
+    assert(!surfaces.empty() && surfaces.size() <= 48);
+    for (const auto &point : surfaces) {
+        if (point.x == 3 && point.z == 3 && point.y > 2.5f && point.y < 3) {
+            centerTop = true;
+        }
+        if (point.y > 5) {
+            highDust = true;
+        }
+    }
+    assert(centerTop && highDust);
+    // 素材の番号は旧カスタム枠と衝突せず、見本ステージの8素材を読み込める。
+    assert(TerrainMaterials::Index(1) == -1 && TerrainMaterials::Index(7) == -1);
+    assert(TerrainMaterials::Index(99) == -1 && TerrainMaterials::Index(108) == -1);
+    StageMap materials;
+    assert(materials.LoadFromFile("project/Resources/Stages/materialGarden.txt"));
+    std::set<int> materialVariants;
+    for (int x = 0; x < materials.GetWidth(); ++x) {
+        for (int y = 0; y < materials.GetHeight(); ++y) {
+            for (int z = 0; z < materials.GetDepth(); ++z) {
+                const auto *cell = materials.GetCell(x, y, z);
+                if (TerrainMaterials::Index(cell->variant) >= 0) {
+                    assert(cell->isSolid);
+                    materialVariants.insert(cell->variant);
+                }
+            }
+        }
+    }
+    assert(materialVariants.size() == TerrainMaterials::Catalog.size());
+    materials.SaveToFile("generated/explorer-review/material-roundtrip.txt");
+    StageMap materialReloaded;
+    assert(materialReloaded.LoadFromFile("generated/explorer-review/material-roundtrip.txt"));
+    assert(materialReloaded.GetCell(3, 0, 4)->variant == 100);
+    assert(materialReloaded.GetCell(21, 3, 16)->variant == 107);
+    // 石片は30/60/144fpsのいずれでも同じ放物線上へ落ちる。
+    for (int fps : {30, 60, 144}) {
+        Particle chip{};
+        chip.type = Particle::Type::Debris;
+        chip.origin = {1, 5, 2};
+        chip.velocity = {.8f, -.4f, .2f};
+        chip.maxTime = 1.5f;
+        chip.baseScale = {.2f, .15f, 1};
+        chip.shape = 7;
+        for (int frame = 1; frame <= fps / 2; ++frame) {
+            chip.lifeTime = static_cast<float>(frame) / fps;
+            SelectParticleMotion(chip).Update(chip, 1.f / fps);
+        }
+        assert(std::abs(chip.transform.translate.y - (5 - .4f * .5f - 4.9f * .25f)) < .0001f);
+        assert(chip.transform.translate.x > chip.origin.x && chip.transform.scale.x > 0);
+    }
     ResubmissionStateChecks::Run();
     StatePatternChecks::Run();
     PolymorphismChecks::Run();

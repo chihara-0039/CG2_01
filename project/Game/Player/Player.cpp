@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -55,6 +56,7 @@ void Player::Initialize(Object3dCommon *common, Model *model) {
 
     skinnedObject_.reset();
     isSkinned_ = false;
+    hasDedicatedMotions_ = false;
     actionFlow_.Reset();
     animationState_ = nullptr;
 }
@@ -62,6 +64,8 @@ void Player::Initialize(Object3dCommon *common, Model *model) {
 // glTFプレイヤーを読み込み、モーションと描画設定を準備する。
 void Player::InitializeWithSkinnedGltf(Object3dCommon *common, DirectXCommon *dxCommon, const std::string &gltfPath,
                                        TextureManager *textureManager) {
+    hasDedicatedMotions_ =
+        gltfPath.ends_with("/Explorer/explorer.gltf") || gltfPath.ends_with("\\Explorer\\explorer.gltf");
     skinnedObject_ = std::make_unique<SkinnedObject>();
     char legacy[8]{};
     GetEnvironmentVariableA("CG2_LEGACY_MODEL", legacy, sizeof(legacy));
@@ -84,6 +88,7 @@ void Player::InitializeWithSkinnedGltf(Object3dCommon *common, DirectXCommon *dx
 // 標準の人型モデルを用意し、スキニング付きプレイヤーとして初期化する。
 void Player::InitializeWithDefaultSkinned(Object3dCommon *common, DirectXCommon *dxCommon,
                                           TextureManager *textureManager) {
+    hasDedicatedMotions_ = false;
     skinnedObject_ = std::make_unique<SkinnedObject>();
     skinnedObject_->Initialize(common, dxCommon, textureManager);
     if (auto *model = skinnedObject_->GetModel()) {
@@ -120,7 +125,7 @@ PlayerActionFacts Player::ActionFacts() const {
         dir.z /= length;
     }
     return {isOnLadder_, isGrounded_, length > 0 || std::abs(velocity_.x) > .01f || std::abs(velocity_.z) > .01f,
-            length > 0 && IsRunInputActive(dir), IsJumpTriggered()};
+            length > 0 && IsRunInputActive(), IsJumpTriggered()};
 }
 // 梯子状態から呼ばれる衝突付きの登攀処理。出口判定は従来の手順を維持する。
 void Player::MoveLadder() {
@@ -356,6 +361,7 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 void Player::Update(const Input *input, StageMap &map, float cameraRotY, const Matrix4x4 &lightVP,
                     DirectXCommon *dxCommon, bool deferFailure, bool deferTransform) {
     input_ = input;
+    const Vector3 movementStart = position_;
 
     // UI表示フラグを毎フレームリセット
     isNearPSwitch_ = false;
@@ -512,11 +518,13 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     }
 collision_end:
 
+    animationDisplacement_ = Math::Subtract(position_, movementStart);
+
     // --- 表示更新 ---
     if (isSkinned_ && skinnedObject_) {
         skinnedObject_->SetPosition(position_);
         skinnedObject_->SetRotation(rotation_);
-        skinnedObject_->SetScale({1.0f, 1.0f, 1.0f});
+        skinnedObject_->SetScale({GetVisualScale(), GetVisualScale(), GetVisualScale()});
 
         ApplySkinnedAnimation(actionFlow_.Current());
 
@@ -524,6 +532,7 @@ collision_end:
             skinnedObject_->Update(dxCommon, lightVP);
         }
     } else if (object_) {
+        object_->SetScale({GetVisualScale(), GetVisualScale(), GetVisualScale()});
         object_->SetPosition(position_);
         object_->SetRotation(rotation_);
         if (!deferTransform) {
@@ -537,14 +546,14 @@ void Player::UpdateTransform(const Matrix4x4 &lightVP, DirectXCommon *dxCommon) 
     if (isSkinned_ && skinnedObject_) {
         skinnedObject_->SetPosition(position_);
         skinnedObject_->SetRotation(rotation_);
-        skinnedObject_->SetScale({presentationScale_, presentationScale_, presentationScale_});
+        skinnedObject_->SetScale({GetVisualScale(), GetVisualScale(), GetVisualScale()});
         // 演出中もGPUスキニング頂点を生成する。nullptrでは着地まで未生成になる。
         skinnedObject_->Update(dxCommon, lightVP);
     } else if (object_) {
         // 物理更新を止めた到着演出でも、外部指定の座標を描画へ反映する。
         object_->SetPosition(position_);
         object_->SetRotation(rotation_);
-        object_->SetScale({presentationScale_, presentationScale_, presentationScale_});
+        object_->SetScale({GetVisualScale(), GetVisualScale(), GetVisualScale()});
         object_->Update(lightVP);
     }
 }
@@ -675,7 +684,7 @@ bool Player::IsInteractTriggered() const {
 }
 
 // キーやスティックの強さから、走行入力が有効かを判定する。
-bool Player::IsRunInputActive(const Vector3 &inputDir) const {
+bool Player::IsRunInputActive() const {
     if (!input_) {
         return false;
     }
@@ -684,8 +693,8 @@ bool Player::IsRunInputActive(const Vector3 &inputDir) const {
         return true;
     }
 
-    const float stickPower = std::sqrt(inputDir.x * inputDir.x + inputDir.z * inputDir.z);
     const GamePadState &gamePad = input_->GetGamePadState();
+    const float stickPower = std::hypot(gamePad.leftStickX, gamePad.leftStickY);
     return input_->IsGamePadConnected() && (stickPower > 0.85f || gamePad.rightTrigger > 0.35f);
 }
 
@@ -702,6 +711,11 @@ void Player::ApplySkinnedAnimation(const IPlayerState &state) {
 
     const auto &motions = model->GetMotions();
     if (motions.empty()) {
+        return;
+    }
+
+    if (hasDedicatedMotions_) {
+        ApplyDedicatedAnimation(state);
         return;
     }
 
@@ -745,7 +759,9 @@ void Player::ApplySkinnedAnimation(const IPlayerState &state) {
     }
 
     int targetMotionIndex = FindMotionIndexByName(motions, state.MotionHints());
-    if (targetMotionIndex < 0) { targetMotionIndex = FindMotionIndexByName(motions, state.FallbackHints()); }
+    if (targetMotionIndex < 0) {
+        targetMotionIndex = FindMotionIndexByName(motions, state.FallbackHints());
+    }
     if (targetMotionIndex < 0) {
         targetMotionIndex = state.FallbackMotion(static_cast<int>(motions.size()));
     }
@@ -763,6 +779,35 @@ void Player::ApplySkinnedAnimation(const IPlayerState &state) {
     // バインドポーズ（Tポーズ）が渡るため、待機中も有効な姿勢を維持する。
     skinnedObject_->SetAnimationSpeed(state.AnimationSpeed());
     skinnedObject_->SetPlayCustomAnimation(true);
+}
+
+// 行動ごとの専用クリップを選び、短い補間で滑らかに切り替える。
+void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
+    auto *model = skinnedObject_->GetModel();
+    std::string_view name = state.Name();
+    if (name == "Jump" && velocity_.y < 0) {
+        name = "Fall";
+    }
+    const int target = FindMotionIndexByName(model->GetMotions(), {ToLower(std::string(name))});
+    if (target < 0) {
+        return;
+    }
+    const int selected = skinnedObject_->IsMotionBlending() ? skinnedObject_->GetBlendTargetMotionIndex()
+                                                            : model->GetActiveMotionIndex();
+    if (selected != target) {
+        skinnedObject_->StartMotionBlend(target, .14f);
+        skinnedObject_->SetCurrentKeyframeTime(0);
+    }
+    skinnedObject_->SetLoopCustomAnimation(name != "Jump");
+    float speed = 1;
+    if (name == "Ladder") {
+        const float distance = std::abs(animationDisplacement_.x) + std::abs(animationDisplacement_.y) +
+                               std::abs(animationDisplacement_.z);
+        speed = distance < .0001f ? 0.f : animationDisplacement_.y < 0 ? -1.f : 1.f;
+    }
+    skinnedObject_->SetAnimationSpeed(speed);
+    skinnedObject_->SetPlayCustomAnimation(true);
+    animationState_ = &state;
 }
 
 // 衝突判定ロジック

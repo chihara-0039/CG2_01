@@ -1,4 +1,4 @@
-﻿# ステージ選択・鍵HUD・操作説明など、探検手帳風のUI画像を生成する。
+# ステージ選択・鍵HUD・操作説明など、探検手帳風のUI画像を生成する。
 """Sky-travel UI: rounded blue panels, golden stars and friendly Japanese headings."""
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
@@ -31,7 +31,7 @@ def key(d,x,y,scale=1,color=GOLD):
 # 交互の半径から星の輪郭を作り、アイコンを描く。
 def star(d,x,y,r=24):
     badge_star(d,x,y,r)
-names=['はじめての探検','鍵とスイッチの庭','空中回廊','総合探検']
+names=['風見の橋','天空の回転遺跡','空中回廊','総合探検']
 
 # 通常プレイの操作帯だけを再生成できるよう、他のUI生成から分離する。
 def build_play_controls(pad):
@@ -42,8 +42,47 @@ def build_play_controls(pad):
 # 配置中も同じフリールック操作を案内する。
 def build_placement_controls(pad):
     im=Image.new('RGBA',(1200,44));d=sheet(im,(0,0,1196,39))
-    text(d,(15,7),'左スティック  位置    LB/RB  高さ    X  回転    A  配置    右スティック  視点    B  戻る' if pad else 'WASD  位置    Q/E  高さ    R  回転    左クリック / Enter  配置    マウス  視点    Alt  カーソル    Z  取消    B  戻る',18)
+    text(d,(15,7),'左スティック  位置    LB/RB  高さ    X  回転    A  配置    右スティック  視点    B  戻る' if pad else 'WASD 位置   Q/E 高さ   R 回転   Enter / Space / 左クリック 配置   マウス 視点   Alt カーソル   Z 取消   B 戻る',18)
     im.save(out/f'place{"-pad" if pad else ""}.png')
+
+# 選択中の行を同じ青い枠で示し、キーだけで辿れるメニューを生成する。
+def build_keyboard_menus():
+    for pad in (False,True):
+        suffix='-pad' if pad else ''
+        for selected in range(3):
+            im=Image.new('RGBA',(1280,720));d=ImageDraw.Draw(im)
+            d.rectangle((0,0,1280,720),fill=(12,27,48,100))
+            d=sheet(im,(360,177,920,556));badge_star(d,414,219,19)
+            text(d,(457,190),'ひとやすみ',38,INK,True)
+            for row,label in enumerate(('探検を続ける','行き先を選ぶ','タイトルへ')):
+                y=278+row*64
+                if row==selected:
+                    d.rounded_rectangle((393,y-5,887,y+49),radius=17,fill='#269cda',outline='white',width=2)
+                    badge_star(d,420,y+23,12)
+                text(d,(452,y+4),label,25,'white' if row==selected else INK)
+            text(d,(401,491),'十字キー  選択    A  決定    B  続ける' if pad else '矢印 / WASD  選択    Enter  決定',17,TEAL)
+            text(d,(401,521),'START  続ける' if pad else 'Space  決定    Esc  続ける',16,MUTED)
+            im.save(out/f'pause-{selected}{suffix}.png')
+            if selected==0:im.save(out/f'pause{suffix}.png')
+        for selected in range(2):
+            im=Image.new('RGBA',(1280,720));d=sheet(im,(160,606,1120,713))
+            for row,label in enumerate(('次の行き先へ','タイトルへ')):
+                x=190+row*450
+                if row==selected:
+                    d.rounded_rectangle((x,617,x+427,660),radius=15,fill='#269cda',outline='white',width=2)
+                    badge_star(d,x+22,638,11)
+                text(d,(x+48,621),label,22,'white' if row==selected else INK)
+            text(d,(187,675),'十字キー  選択   A  決定   X  手帳を開閉   B  タイトル' if pad else '矢印 / WASD  選択   Enter / Space  決定   Tab  手帳を開閉   Esc  タイトル',17,TEAL)
+            im.save(out/f'result-{selected}{suffix}.png')
+        im=Image.new('RGBA',(220,70));d=ImageDraw.Draw(im)
+        text(d,(0,0),'十字キー  選択 / A  配置へ' if pad else '矢印 / WASD  選択',14,TEAL)
+        text(d,(0,25),'B  閉じる' if pad else 'Enter / Space  配置へ',14,TEAL)
+        if not pad:text(d,(0,49),'B / Esc  閉じる',13,MUTED)
+        im.save(out/f'inventory-guide{suffix}.png')
+
+if __name__=='__main__' and '--menus-only' in sys.argv:
+    build_keyboard_menus()
+    raise SystemExit(0)
 
 if __name__=='__main__' and ('--play-only' in sys.argv or '--controls-only' in sys.argv):
     for pad in (False,True):build_play_controls(pad)
@@ -51,8 +90,8 @@ if __name__=='__main__' and ('--play-only' in sys.argv or '--controls-only' in s
         for pad in (False,True):build_placement_controls(pad)
     raise SystemExit(0)
 
-sub=['足場づくりの第一歩','仕掛けの先にある道','高い島へ、もう一歩','すべての経験をひとつに']
-files=['beginnerTrail.txt','mechanismGardens.txt','skylineRelay.txt','expeditionGrandTour.txt']
+sub=['島を回して、道をつなぐ','三つの回廊、その先の神殿','高い島へ、もう一歩','すべての経験をひとつに']
+files=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt']
 counts=[]
 for f in files:
     cells=[l.split() for l in (root/'Resources/Stages'/f).read_text().splitlines()[1:]]
@@ -138,3 +177,6 @@ mesh.box((.065,-.30,0),(.19,.08,.11));mesh.box((.065,-.42,0),(.19,.08,.11))
 (modeldir/'key.obj').write_text('\n'.join(mesh.lines)+'\n')
 
 im=Image.new('RGBA',(220,70));d=ImageDraw.Draw(im);text(d,(0,0),'十字キーで選択 / A 持ち出す',14,TEAL);text(d,(0,27),'B で閉じる',14,MUTED);im.save(out/'inventory-guide-pad.png')
+
+# 通常の全生成でも、選択枠付きメニューを最新状態に保つ。
+build_keyboard_menus()

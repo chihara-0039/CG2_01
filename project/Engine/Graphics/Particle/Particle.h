@@ -26,7 +26,8 @@ struct Particle {
         Accent,
         StormCloud,
         StormRain,
-        StormWind
+        StormWind,
+        Debris
     };
     Type type = Type::Fall;
     Transform transform; // 位置、回転、スケール

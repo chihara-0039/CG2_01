@@ -1,4 +1,4 @@
-﻿#include "SkinnedObject.h"
+#include "SkinnedObject.h"
 #include "MyMath.h"
 #include "externals/imgui/imgui.h"
 #include <algorithm>
@@ -329,6 +329,7 @@ void SkinnedObject::ResetModelDependentResources() {
     selectedJointIndex_ = -1;
     lastDrawnBoneCount_ = 0;
     skinningDispatchedThisFrame_ = false;
+    loopCustomAnimation_ = true;
 }
 
 // 関節と骨の位置を確認するデバッグ形状を作成する。
@@ -370,14 +371,19 @@ void SkinnedObject::Update(DirectXCommon *dxCommon, const Matrix4x4 &lightVP) {
         if (!std::isfinite(motionDuration) || motionDuration <= 0.0f) {
             motionDuration = 0.001f;
         }
-        currentKeyframeTime_ = std::fmod(animationTime_, motionDuration);
-        if (currentKeyframeTime_ < 0.0f) {
-            currentKeyframeTime_ += motionDuration;
+        if (loopCustomAnimation_) {
+            currentKeyframeTime_ = std::fmod(animationTime_, motionDuration);
+            if (currentKeyframeTime_ < 0.0f) {
+                currentKeyframeTime_ += motionDuration;
+            }
+        } else {
+            // ジャンプは最後の姿勢で待ち、空中で踏み切りを繰り返さない。
+            currentKeyframeTime_ = std::clamp(animationTime_, 0.0f, motionDuration);
         }
 
         if (playBlendAnimation_) {
             // モーション切り替え時は、現在のモーションからターゲットへ一定時間で補間する。
-            blendElapsed_ += deltaTime;
+            blendElapsed_ += 1.0f / 60.0f;
             blendRate_ = blendDuration_ > 0.0f ? std::clamp(blendElapsed_ / blendDuration_, 0.0f, 1.0f) : 1.0f;
             skinnedModel_->ApplyMotionBlend(blendFromMotionIndex_, blendTargetMotionIndex_, currentKeyframeTime_,
                                             blendRate_);
@@ -788,7 +794,12 @@ void SkinnedObject::StartMotionBlend(int targetMotionIndex, float duration) {
     const auto &motions = skinnedModel_->GetMotions();
     int activeMotionIndex = skinnedModel_->GetActiveMotionIndex();
     if (targetMotionIndex < 0 || targetMotionIndex >= static_cast<int>(motions.size()) || activeMotionIndex < 0 ||
-        activeMotionIndex >= static_cast<int>(motions.size()) || targetMotionIndex == activeMotionIndex) {
+        activeMotionIndex >= static_cast<int>(motions.size())) {
+        return;
+    }
+
+    if (targetMotionIndex == activeMotionIndex) {
+        playBlendAnimation_ = false;
         return;
     }
 

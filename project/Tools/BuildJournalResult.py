@@ -18,9 +18,9 @@ def page():
  d.line((54,72,712,72),fill='#b6a987',width=2)
  for y in range(790,950,37):d.line((60,y,705,y),fill='#d0c5ab')
  return im,d
-files=['beginnerTrail.txt','mechanismGardens.txt','skylineRelay.txt','expeditionGrandTour.txt','rotationTrial.txt','rotationBridge.txt','rotationRelay.txt']
-names=['はじめての探検','鍵とスイッチの庭','空中回廊','総合探検','回転する島の実験','風見の橋と寄り道の鍵','三つの橋をつなぐ空路']
-title_lines=['はじめての\n探検','鍵とスイッチの\n庭','空中回廊','総合探検','回転する島の\n実験','風見の橋と\n寄り道の鍵','三つの橋を\nつなぐ空路']
+files=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt','rotationTrial.txt','rotationBridge.txt','rotationRelay.txt']
+names=['風見の橋','天空の回転遺跡','空中回廊','総合探検','回転する島の実験','風見の橋と寄り道の鍵','三つの橋をつなぐ空路']
+title_lines=['風見の橋','天空の\n回転遺跡','空中回廊','総合探検','回転する島の\n実験','風見の橋と\n寄り道の鍵','三つの橋を\nつなぐ空路']
 
 # 表紙と扉ページに、長いステージ名も中央揃えで読みやすく配置する。
 def stage_title(d,label,y,color,size=64):

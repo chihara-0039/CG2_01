@@ -1,4 +1,4 @@
-﻿// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
+// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
 #include "GameRuntime.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"
@@ -36,19 +36,13 @@ void GameRuntime::EnterStageSelectFromTitle() {
 
 // 操作・移動・ギミック・回転・失敗・ゴール判定を順に進める。
 void GameRuntime::UpdateGamePlay() {
-    const Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
-    bool rotationControlInReach = false;
-    if (player_) {
-        const auto p = player_->GetPosition();
-        for (const auto &r : stageMap_.GetRotationRegions()) {
-            for (const auto &c : {r.control, r.alternate}) {
-                if (c.x >= 0 && std::abs(p.x - c.x) < 1.8f && std::abs(p.z - c.z) < 1.8f &&
-                    std::abs(p.y - c.y) < 2.0f) {
-                    rotationControlInReach = true;
-                }
-            }
-        }
+    // 地形の補間中は物理と再操作を止め、見た目と衝突形状の食い違いを踏ませない。
+    if (stageRenderer_ && stageRenderer_->IsTurning()) {
+        return;
     }
+    const Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
+    const int selectedRotation = player_ ? RotationIsland::NearestControl(stageMap_, player_->GetPosition()) : -1;
+    const bool rotationControlInReach = selectedRotation >= 0;
     EnsurePostProcessInitialized();
     postEffectShowcaseController_.UpdateGameplay(*input, postProcess_);
 
@@ -156,25 +150,21 @@ void GameRuntime::UpdateGamePlay() {
         gameplayUIManager_->UpdateCameraGuide(currentMode_ == AppMode::GamePlay, input.get(), winApp.get());
     }
 
-    if (!stageMap_.GetRotationRegions().empty() && (!blockInventoryUI_ || !blockInventoryUI_->IsActive()) && player_ &&
+    if (selectedRotation >= 0 && (!blockInventoryUI_ || !blockInventoryUI_->IsActive()) && player_ &&
         player_->IsGrounded() && (input->TriggerKey(DIK_F) || input->TriggerControllerButton(XINPUT_GAMEPAD_Y))) {
-        const auto p = player_->GetPosition();
-        for (const auto &r : stageMap_.GetRotationRegions()) {
-            const auto nearControl = [&](const Int3 &c) {
-                return c.x >= 0 && std::abs(p.x - c.x) < 1.8f && std::abs(p.z - c.z) < 1.8f &&
-                       std::abs(p.y - c.y) < 2.0f;
-            };
-            if (nearControl(r.control) || nearControl(r.alternate)) {
-                const bool reverse = input->PushKey(DIK_LSHIFT) ||
-                                     (input->GetGamePadState().buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
-                if (RotationIsland::Apply(stageMap_, p, reverse, r)) {
-                    blockPlacementController_.RotateUndo(reverse, r);
-                    if (particleManager) {
-                        particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Switch, p);
-                    }
-                }
-                break;
+        const auto &region = stageMap_.GetRotationRegions()[selectedRotation];
+        const auto position = player_->GetPosition();
+        const bool reverse =
+            input->PushKey(DIK_LSHIFT) || (input->GetGamePadState().buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
+        if (RotationIsland::Apply(stageMap_, position, reverse, region)) {
+            blockPlacementController_.RotateUndo(reverse, region);
+            stageRenderer_->BuildFromStageMap(stageMap_);
+            stageMap_.ClearRebuildFlag();
+            stageRenderer_->BeginRegionTurn(stageMap_, region, reverse);
+            if (particleManager) {
+                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Switch, position);
             }
+            return;
         }
     }
 
@@ -322,11 +312,20 @@ void GameRuntime::UpdateGoalCelebration() {
     if (dioramaCapture_) {
         return; // Keep the wide shot and final pose until recording ends.
     }
-
 }
 
+// 回転コースの設定とステージ選択から、結果に使う手帳ページを決める。
 int GameRuntime::GetResultPageIndex() const {
-    return rotationTrial_ ? rotationResultPage_ : stageSelect_ ? stageSelect_->GetSelectedIndex() : 0;
+    if (stageSelect_ && stageSelect_->GetSelectedFileName() == "rotationHarbor.txt") {
+        return 0;
+    }
+    if (rotationTrial_) {
+        return rotationResultPage_;
+    }
+    if (stageSelect_) {
+        return stageSelect_->GetSelectedIndex();
+    }
+    return 0;
 }
 bool GameRuntime::IsResultAnimationVisible() {
     return sceneFade_.CurrentPhase() == SceneFadePhase::None && !IsWindowInactive();
@@ -366,7 +365,6 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
     if (clearGuideXboxSprite_) {
         clearGuideXboxSprite_->Update();
     }
-
 }
 
 // 配置中のカーソル・高さ・回転・確定・取り消しとカメラを更新する。
@@ -423,11 +421,13 @@ bool GameRuntime::UpdateGamePlayBlockPlace() {
         mouseTrigger = true;
     }
 
-    if (input->TriggerKey(DIK_RETURN) || input->TriggerControllerButton(XINPUT_GAMEPAD_A) || mouseTrigger) {
+    if (MenuNavigation::Confirm(*input) || mouseTrigger) {
         if (blockPlacementController_.TryPlace(cursor, placeRotationY_)) {
             bool hasRest =
                 (selectedType == BlockType::Ground) || blockInventory_.HasBlock(selectedType, selectedCustomId);
-            if (!hasRest) { return true; }
+            if (!hasRest) {
+                return true;
+            }
         }
     }
 
@@ -501,7 +501,7 @@ bool GameRuntime::UpdateStageSelect() {
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
             objectiveGuideActive_ = true;
             const auto selectedFile = stageSelect_->GetSelectedFileName();
-            const char *campaignFiles[] = {"beginnerTrail.txt", "mechanismGardens.txt", "skylineRelay.txt",
+            const char *campaignFiles[] = {"rotationHarbor.txt", "rotationCitadel.txt", "skylineRelay.txt",
                                            "expeditionGrandTour.txt"};
             uint32_t guideTexture = objectiveGuideTexture_;
             for (int i = 0; i < 4; ++i) {
@@ -515,6 +515,11 @@ bool GameRuntime::UpdateStageSelect() {
                 objectiveGuideSprite_->SetTexture(guideTexture);
                 objectiveGuideSprite_->SetSize({960.0f, 72.0f});
                 objectiveGuideSprite_->SetPosition({24.0f, 24.0f});
+            }
+            if (!stageMap_.GetRotationRegions().empty()) {
+                tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-play.png"));
+                controllerTutorialSprite_->SetTexture(
+                    textureManager->LoadTexture("Resources/UI/campaign/rotation-play-pad.png"));
             }
             startIntroPending_ = true;
         }
@@ -583,22 +588,47 @@ void GameRuntime::UpdateSceneTransition() {
 
     if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_START)) {
         isGamePaused_ = !isGamePaused_;
+        pauseMenuSelection_ = 0;
         return;
     }
 
     if (isGamePaused_) {
-        if (input->TriggerKey(DIK_T) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
-            isGamePaused_ = false;
-            RequestSceneChange(SceneType::Title);
-            return;
-        }
-        if (input->TriggerKey(DIK_RETURN) || input->TriggerControllerButton(XINPUT_GAMEPAD_Y)) {
-            ReturnToStageSelect();
-            return;
-        }
-        if (input->TriggerControllerButton(XINPUT_GAMEPAD_A) || input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
-            isGamePaused_ = false;
-        }
+        UpdatePauseMenu();
+    }
+}
+
+// ポーズ中だけ選択と決定を受け付け、選択した行の操作を実行する。
+void GameRuntime::UpdatePauseMenu() {
+    const int itemCount = static_cast<int>(PauseMenuAction::Count);
+    pauseMenuSelection_ = MenuNavigation::Move(pauseMenuSelection_, itemCount, *input);
+    if (input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+        isGamePaused_ = false;
+        return;
+    }
+
+    // 従来のショートカットも、同じメニュー操作として扱う。
+    auto action = static_cast<PauseMenuAction>(pauseMenuSelection_);
+    if (input->TriggerKey(DIK_T) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
+        action = PauseMenuAction::Title;
+    } else if (input->TriggerControllerButton(XINPUT_GAMEPAD_Y)) {
+        action = PauseMenuAction::StageSelect;
+    } else if (!MenuNavigation::Confirm(*input)) {
+        return;
+    }
+
+    switch (action) {
+    case PauseMenuAction::Resume:
+        isGamePaused_ = false;
+        break;
+    case PauseMenuAction::StageSelect:
+        ReturnToStageSelect();
+        break;
+    case PauseMenuAction::Title:
+        isGamePaused_ = false;
+        RequestSceneChange(SceneType::Title);
+        break;
+    case PauseMenuAction::Count:
+        break;
     }
 }
 
@@ -628,7 +658,6 @@ void GameRuntime::PrepareReturnToStageSelect() {
     if (player_) {
         player_->Respawn();
     }
-
 }
 
 // メニューなどシーン外からの明示的な復帰コマンドを受け付ける。
@@ -672,5 +701,26 @@ void GameRuntime::BeginGameOver(bool fall, float fallVelocity) {
 // 配置シーンを離れる際に、一時的な回転とプレビューを片付ける。
 void GameRuntime::FinishBlockPlacement() {
     placeRotationY_ = 0;
-    if (stageRenderer_) { stageRenderer_->ClearPlacementPreview(); }
+    if (stageRenderer_) {
+        stageRenderer_->ClearPlacementPreview();
+    }
+}
+
+// リザルトの選択位置と、その選択枠を同じタイミングで更新する。
+void GameRuntime::SetResultMenuSelection(int selection) {
+    resultMenuSelection_ = std::clamp(selection, 0, 1);
+    const auto prefix = "Resources/UI/adventure/result-" + std::to_string(resultMenuSelection_);
+    RefreshMenuSprites(prefix, clearGuideSprite_.get(), clearGuideXboxSprite_.get());
+}
+
+// キーボードとパッドの表示をまとめて更新し、選択枠のずれを防ぐ。
+void GameRuntime::RefreshMenuSprites(const std::string &texturePrefix, Sprite *keyboardSprite, Sprite *gamepadSprite) {
+    if (keyboardSprite) {
+        keyboardSprite->SetTexture(textureManager->LoadTexture(texturePrefix + ".png"));
+        keyboardSprite->Update();
+    }
+    if (gamepadSprite) {
+        gamepadSprite->SetTexture(textureManager->LoadTexture(texturePrefix + "-pad.png"));
+        gamepadSprite->Update();
+    }
 }

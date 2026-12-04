@@ -1,4 +1,6 @@
-﻿#include "StageRenderer.h"
+#include "StageRenderer.h"
+#include "IslandTurnDustSources.h"
+#include <array>
 #include "StageWallTransparencyController.h"
 #include "StagePlacementPreviewBuilder.h"
 #include "StageOnOffVisualController.h"
@@ -52,6 +54,12 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
                                          object3dCommon_->GetTextureManager());
     dioramaBridge_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
                                           "bridge.obj", object3dCommon_->GetTextureManager());
+    // 全素材で同じアトラスを共有し、ブロックごとの画像読込を増やさない。
+    for (size_t index = 0; index < TerrainMaterials::Catalog.size(); ++index) {
+        terrainMaterialModels_[index] =
+            Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/TerrainPalette",
+                                 TerrainMaterials::Catalog[index].file, object3dCommon_->GetTextureManager());
+    }
     // 壁モデル。通常壁、Pブロック、ON/OFFブロックなど複数用途で使い回す。
     wallModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
                                       object3dCommon_->GetTextureManager());
@@ -89,19 +97,19 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
     // 動く足場
     movingFloorModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
                                              object3dCommon_->GetTextureManager());
-    // ▼ 追加：鍵モデル設定
+    // 鍵モデル設定
     keyModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/key", "key.obj",
                                      object3dCommon_->GetTextureManager());
 
-    // ▼ 追加：鍵ブロックモデル設定
+    // 鍵ブロックモデル設定
     keyBlockModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
                                           object3dCommon_->GetTextureManager());
 
-    // ▼ 追加：中間地点モデル設定
+    // 中間地点モデル設定
     checkpointModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/midpoint", "midpoint.obj",
                                             object3dCommon_->GetTextureManager());
 
-    // ▼ 追加：トゲモデル設定
+    // トゲモデル設定
     spikeModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/spike", "spike.obj",
                                        object3dCommon_->GetTextureManager());
 
@@ -155,8 +163,9 @@ void StageRenderer::UpdateEffect(const StageMap &stageMap) {
 }
 
 // StageMap の全セルを読み取り、描画用 Object3d を再構築する。
-// ステージ編集やロード後など、ブロック構成が大きく変わった時に呼ぶ。
+// マップの作り直しでは、同じステージの雲の移動状態を保ってから地形を再構築する。
 void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
+
     // Collecting/placing/turning terrain must not restart the sky's drift or reallocate its meshes.
     std::vector<CloudInstance> preservedClouds;
     if (UsesDioramaStyle(stageMap) && clouds_.size() == 10 && cloudWidth_ == stageMap.GetWidth() &&
@@ -166,6 +175,15 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
     // 既存のオブジェクトがあれば全て削除してから新しいオブジェクトを生成する
     Clear();
 
+    clouds_ = std::move(preservedClouds);
+    BuildCloudVisuals(stageMap);
+    BuildCellVisuals(stageMap);
+    // リビルド後にインスタンス描画グループを再構築する
+    RebuildTransparencyGroups();
+}
+
+// ステージ周囲の近景の雲を用意する。既存の雲があれば再生成しない。
+void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
     // ステージ寸法を元に、背景装飾の雲をステージ周辺へ配置する。
     int mapWidth = stageMap.GetWidth();
     int mapHeight = stageMap.GetHeight();
@@ -180,7 +198,6 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
     auto randomFloat = [&randomEngine, &dist01]() { return dist01(randomEngine); };
 
     // Nearby shaped clouds complement the distant volumetric cloud sea.
-    clouds_ = std::move(preservedClouds);
     cloudWidth_ = mapWidth;
     cloudHeight_ = mapHeight;
     cloudDepth_ = mapDepth;
@@ -240,7 +257,10 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
 
         clouds_.push_back(std::move(cloud));
     }
+}
 
+// セルの種類と編集モードから、表示オブジェクトと更新対象の索引を構築する。
+void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
     // ステージマップの全セルを走査して、ブロックがある場所に対応するモデルのオブジェクトを生成していく
     for (int y = 0; y < stageMap.GetHeight(); y++) {
         // 深さ方向もループして、全てのセルをチェック
@@ -273,22 +293,16 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
                 switch (cell->type) {
                 // ブロックの種類が Ground（地面）の場合
                 case BlockType::Ground:
-                    CreateStageObject(UsesDioramaStyle(stageMap)
-                                          ? (stageMap.GetCell(x, y + 1, z) && stageMap.GetCell(x, y + 1, z)->isSolid
-                                                 ? dioramaStone_.get()
-                                                 : dioramaGrass_.get())
-                                          : groundModel_.get(),
-                                      position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::Ground);
+                    CreateStageObject(ResolveTerrainModel(stageMap, *cell, {x, y, z}), position, blockScale_, {0, 0, 0},
+                                      BlockType::Ground);
                     break;
 
                 // ブロックの種類が Wall（壁）の場合
                 case BlockType::Wall: {
-                    Object3d *obj = CreateStageObject(
-                        UsesDioramaStyle(stageMap) ? (cell->variant == 1 ? dioramaBridge_.get() : dioramaStone_.get())
-                                                   : wallModel_.get(),
-                        position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::Wall);
+                    Object3d *obj = CreateStageObject(ResolveTerrainModel(stageMap, *cell, {x, y, z}), position,
+                                                      blockScale_, {0, 0, 0}, BlockType::Wall);
 
-                    // ▼ 追加：Wallだけを透明化対象として保存
+                    // Wallだけを透明化対象として保存
                     if (obj) {
                         wallObjects_.push_back(obj);
                     }
@@ -460,7 +474,7 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
                     key->SetEmissive(cell->variant == 1 ? .12f : .02f);
                     break;
                 }
-                    // ▼ 追加：鍵ブロックの場合
+                    // 鍵ブロックの場合
                 case BlockType::KeyBlock:
                     CreateStageObject(keyBlockModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f});
                     break;
@@ -521,7 +535,7 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
                 // ブロックの種類が EnemyShooter（弾を撃つ敵）の場合
                 case BlockType::OnOffSwitch: {
                     Object3d *obj =
-                        CreateStageObject(onOffSwichModel_.get(), // 🌟 専用モデルを使用
+                        CreateStageObject(onOffSwichModel_.get(), // 専用モデルを使用
                                           position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OnOffSwitch);
                     if (obj) {
                         if (stageMap.IsOnState()) {
@@ -534,7 +548,7 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
 
                 // ブロックの種類が OnBlock（ONブロック）の場合
                 case BlockType::OnBlock: {
-                    Object3d *obj = CreateStageObject(onBlockModel_.get(), // 🌟 専用モデルを使用
+                    Object3d *obj = CreateStageObject(onBlockModel_.get(), // 専用モデルを使用
                                                       position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OnBlock);
                     if (obj) {
                         if (stageMap.IsOnState()) {
@@ -547,7 +561,7 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
 
                 // ブロックの種類が OffBlock（OFFブロック）の場合
                 case BlockType::OffBlock: {
-                    Object3d *obj = CreateStageObject(offBlockModel_.get(), // 🌟 専用モデルを使用
+                    Object3d *obj = CreateStageObject(offBlockModel_.get(), // 専用モデルを使用
                                                       position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OffBlock);
                     if (obj) {
                         if (!stageMap.IsOnState()) {
@@ -575,8 +589,6 @@ void StageRenderer::BuildFromStageMap(const StageMap &stageMap) {
             }
         }
     }
-    // リビルド後にインスタンス描画グループを再構築する
-    RebuildTransparencyGroups();
 }
 
 // カメラ設定を全てのオブジェクトに伝える
@@ -600,7 +612,7 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
     lastLightVP_ = lightVP;
 
     // -------------------------------------------------------------
-    // ★追加：崩れる足場の毎フレーム演出更新（色・透明度・消去）
+    // 崩れる足場の毎フレーム演出更新（色・透明度・消去）
     // -------------------------------------------------------------
     for (auto &instance : crumblingFloorInstances_) {
         const MapCell *cell = stageMap.GetCell(instance.cellIndex.x, instance.cellIndex.y, instance.cellIndex.z);
@@ -727,8 +739,14 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
         }
     }
 
-    // ▼ この一行を追加して、ON / OFF状態を同期する
+    // ON / OFFブロックの表示を現在の状態へ同期する
     ApplyOnOffVisualState(stageMap);
+    if (turnMotion_.Active()) {
+        const auto now = std::chrono::steady_clock::now();
+        const float delta = std::clamp(std::chrono::duration<float>(now - turnUpdated_).count(), 0.f, .05f);
+        turnUpdated_ = now;
+        AdvanceRegionTurn(delta, lightVP);
+    }
 }
 
 // 全てのオブジェクトの影描画処理を呼び出す
@@ -993,17 +1011,22 @@ ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT num
 
 // 既存のオブジェクトを全て削除してリストをクリアする
 void StageRenderer::Clear() {
+    turningObjects_.clear();
+    turnEmitters_.clear();
+    turnEffectPhase_ = TurnFeedbackPhaseCount;
+    turnEffectsTime_ = 0;
+    turnMotion_.Reset();
     goalObjects_.clear();
     goalVisual_ = -1;
     onOffVisualObjects_.clear();
     onOffVisualInitialized_ = false;
-    activeObjectCount_ = 0;  // objects_.clear(); avoided for pooling
-    previewObjects_.clear(); // 🌟 プレビューも一緒にクリア
+    activeObjectCount_ = 0;  // 再利用するモデルを残し、使用中の範囲だけリセットする。
+    previewObjects_.clear(); // プレビューも一緒にクリア
     crumblingFloorInstances_.clear();
-    movingFloorInstances_.clear(); // ★追加：動く足場の管理リストもクリアしてダングリングポインタを防ぐ
-    enemyInstances_.clear();       // ★追加：敵の管理リストもクリア
-    clouds_.clear();               // ★追加：背景雲のリストもクリア
-    timedBlockInstances_.clear();  // ★追加：時間差ブロックリストをクリア
+    movingFloorInstances_.clear(); // 動く足場の管理リストもクリアしてダングリングポインタを防ぐ
+    enemyInstances_.clear();       // 敵の管理リストもクリア
+    clouds_.clear();               // 背景雲のリストもクリア
+    timedBlockInstances_.clear();  // 時間差ブロックリストをクリア
 
     pSwitchObjects_.clear();
     pBlockObjects_.clear();
@@ -1587,4 +1610,114 @@ void StageRenderer::UpdateCloudTransparency(const Vector3 &cameraPos, const Vect
             }
         }
     }
+}
+
+// 回転後のモデル姿勢を保存し、対象の島だけを元の見た目へ戻して補間を始める。
+void StageRenderer::BeginRegionTurn(const StageMap &map, const RotationRegion &region, bool reverse) {
+    turningObjects_.clear();
+    PrepareTurnEmitters(map, region);
+    turnEffectsTime_ = 0;
+    turnEffectPhase_ = 0;
+    turnReverse_ = reverse;
+    turnPivot_ = {(region.x + (region.size - 1) * .5f) * blockScale_.x, 0,
+                  (region.z + (region.size - 1) * .5f) * blockScale_.z};
+    for (size_t i = 0; i < activeObjectCount_; ++i) {
+        auto *obj = objects_[i].get();
+        const auto target = obj->GetTransform();
+        const float x = target.translate.x / blockScale_.x, z = target.translate.z / blockScale_.z;
+        if (x >= region.x - .5f && x < region.x + region.size - .5f && z >= region.z - .5f &&
+            z < region.z + region.size - .5f) {
+            turningObjects_.push_back({obj, target});
+        }
+    }
+    turnMotion_.Begin(reverse);
+    turnUpdated_ = std::chrono::steady_clock::now();
+    AdvanceRegionTurn(0, lastLightVP_);
+}
+// インスタンス描画と影の両方へ、同じ回転途中の行列を渡す。
+void StageRenderer::AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP) {
+    turnMotion_.Advance(deltaTime);
+    UpdateTurnFeedback(deltaTime);
+    for (const auto &entry : turningObjects_) {
+        const auto pose = turnMotion_.Sample(entry.target, turnPivot_);
+        entry.object->SetPosition(pose.translate);
+        entry.object->SetRotation(pose.rotate);
+        entry.object->Update(lightVP);
+        MarkDirty(entry.object);
+    }
+    if (!turnMotion_.Active()) {
+        turningObjects_.clear();
+    }
+}
+
+// 外縁は砂埃と落石、地形の表面は砂埃だけを発生させる。
+void StageRenderer::PrepareTurnEmitters(const StageMap &map, const RotationRegion &region) {
+    turnEmitters_.clear();
+    const auto addSources = [&](const std::vector<Vector3> &sources, bool emitStones) {
+        for (const auto &source : sources) {
+            const Vector3 position{source.x * blockScale_.x, source.y * blockScale_.y, source.z * blockScale_.z};
+            turnEmitters_.push_back({position, emitStones});
+        }
+    };
+    addSources(IslandTurnDustSources::FindEdges(map, region), true);
+    addSources(IslandTurnDustSources::FindSurfaces(map, region), false);
+}
+
+// 始動・回転途中・停止の4回だけ発生させ、フレーム数に粒数を依存させない。
+void StageRenderer::UpdateTurnFeedback(float deltaTime) {
+    struct Burst {
+        float time;
+        float strength;
+    };
+    static constexpr std::array<Burst, TurnFeedbackPhaseCount> bursts{
+        {{0, 1.1f}, {.17f, .6f}, {.36f, .6f}, {IslandTurnMotion::Duration, 1.5f}}};
+    if (std::isfinite(deltaTime) && deltaTime > 0) {
+        turnEffectsTime_ += deltaTime;
+    }
+    while (turnEffectPhase_ < bursts.size() && turnEffectsTime_ >= bursts[turnEffectPhase_].time) {
+        EmitTurnFeedback(bursts[turnEffectPhase_].strength);
+        ++turnEffectPhase_;
+    }
+}
+
+// 回転途中の表面位置へ、外向きの動きと回転方向の勢いを重ねて通知する。
+void StageRenderer::EmitTurnFeedback(float strength) {
+    if (!turnFeedback_) {
+        return;
+    }
+    constexpr float quarterTurn = 1.5707963f;
+    constexpr float outwardSpeed = .8f;
+    constexpr float inheritedRotation = .06f;
+    const float progress = std::clamp(turnEffectsTime_ / IslandTurnMotion::Duration, 0.f, 1.f);
+    const float direction = turnReverse_ ? -1.f : 1.f;
+    const float angularSpeed = direction * quarterTurn * 6 * progress * (1 - progress) / IslandTurnMotion::Duration;
+    for (const auto &emitter : turnEmitters_) {
+        const Transform target{{1, 1, 1}, {0, 0, 0}, emitter.position};
+        const auto position = turnMotion_.Sample(target, turnPivot_).translate;
+        const float offsetX = position.x - turnPivot_.x;
+        const float offsetZ = position.z - turnPivot_.z;
+        const float radius = (std::max)(1.f, std::hypot(offsetX, offsetZ));
+        const Vector3 velocity{offsetX / radius * outwardSpeed - offsetZ * angularSpeed * inheritedRotation, -.2f,
+                               offsetZ / radius * outwardSpeed + offsetX * angularSpeed * inheritedRotation};
+        turnFeedback_(position, velocity, strength, emitter.emitStones);
+    }
+}
+
+// 床・壁の素材を一箇所で解決し、従来の草地や橋の指定との互換性を保つ。
+Model *StageRenderer::ResolveTerrainModel(const StageMap &map, const MapCell &cell, const Int3 &position) const {
+    const int materialIndex = TerrainMaterials::Index(cell.variant);
+    if (materialIndex >= 0) {
+        return terrainMaterialModels_[materialIndex].get();
+    }
+    if (cell.type == BlockType::Ground) {
+        if (!UsesDioramaStyle(map)) {
+            return groundModel_.get();
+        }
+        const auto *above = map.GetCell(position.x, position.y + 1, position.z);
+        return above && above->isSolid ? dioramaStone_.get() : dioramaGrass_.get();
+    }
+    if (!UsesDioramaStyle(map)) {
+        return wallModel_.get();
+    }
+    return cell.variant == 1 ? dioramaBridge_.get() : dioramaStone_.get();
 }

@@ -1,3 +1,6 @@
+#include "../Scene/EditorWorkspaceLayout.h"
+#include "StageEditorLabels.h"
+#include "TerrainMaterialCatalog.h"
 #include "StageEditorController.h"
 #include "../Environment/WeatherPresetManager.h"
 #include "RotationIsland.h"
@@ -9,42 +12,13 @@
 #include "externals/imgui/imgui.h"
 #endif
 
-#ifdef USE_IMGUI
-namespace {
-// エディタ用のウィンドウレイアウト情報をまとめる構造体
-struct StageEditorLayout {
-    float rightPanelWidth = 320.0f;
-    float toolbarHeight = 38.0f;
-    float panelHeight = 1080.0f;
-};
-
-// ディスプレイサイズに応じて、エディタ用のウィンドウレイアウトを計算する。
-StageEditorLayout MakeStageEditorLayout(const ImVec2 &displaySize) {
-    StageEditorLayout layout;
-    const float width = (std::max)(displaySize.x, 1.0f);
-    const float height = (std::max)(displaySize.y, 1.0f);
-
-    // 画面幅に応じて右側パネルの幅を調整する。最小300px、最大380pxの範囲でスケーリングする。
-    float sidePanel = std::clamp(width * 0.20f, 320.0f, 400.0f);
-    if (width < 1360.0f) {
-        sidePanel = std::clamp(width * 0.25f, 280.0f, 340.0f);
-    }
-
-    layout.rightPanelWidth = sidePanel;
-    layout.toolbarHeight = 38.0f;
-    layout.panelHeight = (std::max)(300.0f, height - layout.toolbarHeight);
-    return layout;
-}
-}
-#endif
-
 // マップの読み込み成功後だけ、描画とプレイヤー開始位置を更新する。
 bool StageEditorController::LoadStage(StageMap &map, StageRenderer *renderer, Player *player, const std::string &path) {
     if (!map.LoadFromFile(path)) {
-        stageSizeStatus_ = "Stage load failed. Current map is unchanged.";
+        stageSizeStatus_ = "読み込めませんでした。今のステージはそのまま残っています。";
         return false;
     }
-    stageSizeStatus_ = "Stage loaded.";
+    stageSizeStatus_ = "ステージを開きました。";
     rotationEditingRegion_ = -1;
     if (renderer) {
         renderer->BuildFromStageMap(map);
@@ -308,20 +282,22 @@ void StageEditorController::Update(Input *input, StageMap &stageMap, StageRender
     }
 
     // 長押しフレームの更新
-    if (input->PushKey(DIK_RETURN) || input->PushKey(DIK_SPACE) || input->PushKey(DIK_A) || input->PushKey(DIK_D) ||
-        input->PushKey(DIK_W) || input->PushKey(DIK_S) || input->PushKey(DIK_Q) || input->PushKey(DIK_E)) {
+    if (input->PushKey(DIK_RETURN) || input->PushKey(DIK_SPACE) || input->PushKey(DIK_DELETE) ||
+        input->PushKey(DIK_A) || input->PushKey(DIK_D) || input->PushKey(DIK_W) || input->PushKey(DIK_S) ||
+        input->PushKey(DIK_Q) || input->PushKey(DIK_E)) {
         holdFrame_++;
     } else {
         holdFrame_ = 0;
     }
 
     // 3. ブロック配置 (Enter)
-    if (input->TriggerKey(DIK_RETURN) || RepeatKey(input, DIK_RETURN, 20, 5)) {
+    if (input->TriggerKey(DIK_RETURN) || RepeatKey(input, DIK_RETURN, 20, 5) || input->TriggerKey(DIK_SPACE) ||
+        RepeatKey(input, DIK_SPACE, 20, 5)) {
         ApplyPlacement(stageMap, stageRenderer, mapCursor, player);
     }
 
-    // 4. ブロック削除 (Space)
-    if (input->TriggerKey(DIK_SPACE) || RepeatKey(input, DIK_SPACE, 20, 5)) {
+    // 4. ブロック削除 (Delete)
+    if (input->TriggerKey(DIK_DELETE) || RepeatKey(input, DIK_DELETE, 20, 5)) {
         if (mapCursor) {
             stageMap.RemoveBlock(mapCursor->GetIndex());
             if (stageRenderer) {
@@ -354,132 +330,268 @@ void StageEditorController::Update(Input *input, StageMap &stageMap, StageRender
 void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
                                       Player *player) {
 #ifdef USE_IMGUI
-    ImGuiIO &io = ImGui::GetIO();
-    const StageEditorLayout layout = MakeStageEditorLayout(io.DisplaySize);
+    const auto display = ImGui::GetIO().DisplaySize;
+    const auto layout = EditorWorkspaceLayout::Make(display.x, display.y, true);
+    ImGui::SetNextWindowPos({display.x - layout.rightPanelWidth, layout.toolbarHeight}, ImGuiCond_Always);
+    ImGui::SetNextWindowSize({layout.rightPanelWidth, layout.sidePanelHeight}, ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(1);
+    ImGui::Begin("ステージの設定", nullptr,
+                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
+    ImGui::TextColored({.55f, .83f, 1, 1}, "保存して、何度でも試そう");
+    ImGui::Text("広さ  %d × %d × %d マス", stageMap.GetWidth(), stageMap.GetHeight(), stageMap.GetDepth());
+    ImGui::Separator();
+    if (ImGui::BeginTabBar("StageSettingsTabs")) {
+        const auto fileFlags = showFilesRequested_ ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+        if (ImGui::BeginTabItem("ファイル", nullptr, fileFlags)) {
+            DrawFilesPanel(stageMap, stageRenderer, mapCursor, player);
+            DrawPlaylistPanel(stageMap, stageRenderer, player);
+            ImGui::EndTabItem();
+        }
+        showFilesRequested_ = false;
+        if (ImGui::BeginTabItem("回転")) {
+            DrawRotationPanel(stageMap, stageRenderer, mapCursor);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("パーツ")) {
+            DrawPartsPanel(stageMap, stageRenderer);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("環境")) {
+            DrawAppearancePanel(stageMap, stageRenderer);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
+    ImGui::End();
+#endif
+}
 
-    // 右側パネルに配置：ステージの保存・読み込み管理
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - layout.rightPanelWidth, layout.toolbarHeight), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(layout.rightPanelWidth, layout.panelHeight), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(1.0f); // 透過なし
-    ImGui::Begin("Stage Editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+// 制作の入口となるパレットと、選んだ物に必要な設定だけを表示する。
+void StageEditorController::DrawPalette(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
+                                        Player *player) {
+#ifdef USE_IMGUI
+    DrawEditorToolbar(stageMap, stageRenderer, mapCursor, player);
+    DrawBlockSettings(stageMap);
+#endif
+}
 
-    // --- 天候・環境設定 UI ---
-    if (ImGui::CollapsingHeader("Weather / Environment")) {
-        auto &wpMgr = WeatherPresetManager::GetInstance();
-        const auto &presets = wpMgr.GetPresets();
-
-        // プリセットが存在しない場合のメッセージ表示
-        if (presets.empty()) {
-            ImGui::Text("No presets available.");
-        } else {
-            // 現在のプリセット名を取得
-            std::string currentPresetName = stageMap.GetWeatherPresetName();
-            if (currentPresetName.empty()) {
-                currentPresetName = presets[0].name;
-                stageMap.SetWeatherPresetName(currentPresetName);
+// ステージの保存・読込と、必要なときだけ使う広さの変更を表示する。
+void StageEditorController::DrawFilesPanel(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
+                                           Player *player) {
+#ifdef USE_IMGUI
+    if (!stageSizeStatus_.empty()) {
+        ImGui::TextWrapped("%s", stageSizeStatus_.c_str());
+    }
+    ImGui::TextColored({.55f, .83f, 1, 1}, "3 作ったステージを保存する");
+    {
+        ImGui::InputText("保存する名前", newStageName_, IM_ARRAYSIZE(newStageName_));
+        // 新規保存ボタン
+        if (ImGui::Button("別名で保存する")) {
+            const std::string name(newStageName_);
+            const std::string path = "Resources/Stages/" + name + ".txt";
+            if (name.empty() || name.find_first_of("/\\:") != std::string::npos || name == "." || name == "..") {
+                stageSizeStatus_ = "名前には / や \\ などの記号を使えません。";
+            } else if (std::filesystem::exists(path)) {
+                stageSizeStatus_ = "同じ名前があります。別の名前なら両方を残せます。";
+            } else {
+                stageMap.SaveToFile(path);
+                RefreshStageList();
+                stageSizeStatus_ = "別のステージとして保存しました。";
             }
+        }
 
-            // ドロップダウン
-            if (ImGui::BeginCombo("Preset", currentPresetName.c_str())) {
-                for (const auto &p : presets) {
-                    bool isSelected = (currentPresetName == p.name);
-                    if (ImGui::Selectable(p.name.c_str(), isSelected)) {
-                        stageMap.SetWeatherPresetName(p.name);
-                        // 選んだ瞬間にパラメータをステージに反映
-                        stageMap.SetClearColor(p.clearColor);
-                        stageMap.SetLightIntensity(p.lightIntensity);
-                        stageMap.SetLightColor(p.lightColor);
-                        stageMap.SetLightDirection(p.lightDirection);
-                    }
-                    if (isSelected) {
-                        ImGui::SetItemDefaultFocus();
-                    }
+        ImGui::Separator();
+        ImGui::Text("保存したステージ");
+        // 保存されているステージファイルの一覧をリストボックス表示
+        if (ImGui::BeginListBox("##StageList", ImVec2(-FLT_MIN, 100))) {
+            for (int n = 0; n < (int)stageFiles_.size(); n++) {
+                const bool is_selected = (selectedStageIndex_ == n);
+                if (ImGui::Selectable(stageFiles_[n].c_str(), is_selected)) {
+                    selectedStageIndex_ = n;
                 }
-                ImGui::EndCombo();
             }
+            ImGui::EndListBox();
+        }
 
-            // 現在のプリセットを編集する
-            const WeatherPreset *storedPreset = wpMgr.GetPresetByName(currentPresetName);
-            WeatherPreset editedPreset = storedPreset ? *storedPreset : WeatherPreset{};
-            WeatherPreset *currentPreset = storedPreset ? &editedPreset : nullptr;
-            if (currentPreset) {
-                ImGui::Separator();
-                ImGui::Text("Lighting Settings");
-                ImGui::ColorEdit3("Light Color", &currentPreset->lightColor.x);
-                ImGui::SliderFloat("Light Intensity", &currentPreset->lightIntensity, 0.0f, 5.0f);
-                ImGui::SliderFloat3("Light Direction", &currentPreset->lightDirection.x, -1.0f, 1.0f);
-                ImGui::ColorEdit4("Clear Color", &currentPreset->clearColor.x);
-
-                ImGui::Separator();
-                ImGui::Text("Sky Settings");
-                ImGui::ColorEdit4("Sky Color", &currentPreset->skyColor.x);
-                ImGui::SliderFloat("Sky Brightness", &currentPreset->skyBrightness, 0.0f, 2.0f);
-
-                ImGui::Separator();
-                ImGui::Text("Particle Cloud Settings");
-                ImGui::Checkbox("Enable Particle Clouds", &currentPreset->cloudEnabled);
-                if (currentPreset->cloudEnabled) {
-                    ImGui::ColorEdit4("Cloud Color", &currentPreset->cloudColor.x);
-                    ImGui::SliderFloat("Cloud Density", &currentPreset->cloudDensity, 0.02f, 2.0f);
-                    ImGui::SliderFloat("Cloud Size", &currentPreset->cloudSize, 0.2f, 4.0f);
-                    ImGui::SliderFloat("Cloud Height Above Stage", &currentPreset->cloudAltitudeOffset, 2.0f, 30.0f);
-                }
-
-                ImGui::Separator();
-                ImGui::Text("Particle Settings");
-                ImGui::Checkbox("Enable Particle", &currentPreset->particleEnabled);
-                if (currentPreset->particleEnabled) {
-                    // Texture is a string, we might just provide a predefined list or text input for now
-                    // ImGui::InputText("Texture", &currentPreset->particleTexture...); (skipped for simplicity, just use white.png)
-                    ImGui::SliderFloat("Emit Rate", &currentPreset->emitRate, 0.0f, 1000.0f);
-                    ImGui::SliderFloat3("Emit Size", &currentPreset->emitSize.x, 0.1f, 100.0f);
-                    ImGui::SliderFloat3("Velocity", &currentPreset->velocity.x, -20.0f, 20.0f);
-                    ImGui::SliderFloat3("Velocity Random", &currentPreset->velocityRandom.x, 0.0f, 10.0f);
-                    ImGui::SliderFloat3("Particle Size", &currentPreset->particleSize.x, 0.01f, 2.0f);
-                    ImGui::SliderFloat("LifeTime", &currentPreset->particleLife, 0.1f, 10.0f);
-                    ImGui::ColorEdit4("Particle Color", &currentPreset->particleColor.x);
-                    const char *impactNames[] = {"None", "Rain", "Snow"};
-                    int impactIndex = currentPreset->impactEffect == "Rain"   ? 1
-                                      : currentPreset->impactEffect == "Snow" ? 2
-                                                                              : 0;
-                    if (ImGui::Combo("Ground Impact", &impactIndex, impactNames, IM_ARRAYSIZE(impactNames))) {
-                        currentPreset->impactEffect = impactNames[impactIndex];
-                    }
-                }
-
-                if (!currentPreset->stormPreset.empty()) {
-                    ImGui::Text("Storm Effect: %s", currentPreset->stormPreset.c_str());
-                    ImGui::TextDisabled("Parameters come from the Effect Editor preset.");
-                }
-
-                if (ImGui::Button("Save Preset Changes")) {
-                    wpMgr.UpdatePreset(*currentPreset);
-                    wpMgr.SavePresets();
+        // リストから選択されているステージに対するアクション（ロード・上書き・削除）
+        if (selectedStageIndex_ != -1 && selectedStageIndex_ < (int)stageFiles_.size()) {
+            std::string fullPath = "Resources/Stages/" + stageFiles_[selectedStageIndex_] + ".txt";
+            const float fileActionWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * .5f;
+            if (ImGui::Button("選んだステージを開く", {-FLT_MIN, 34})) {
+                LoadStage(stageMap, stageRenderer, player, fullPath);
+            }
+            if (ImGui::Button("上書き保存", {fileActionWidth, 34})) {
+                ImGui::OpenPopup("上書き保存の確認");
+            }
+            if (ImGui::BeginPopupModal("上書き保存の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextWrapped("選んだファイルへ、今の編集内容を保存します。");
+                if (ImGui::Button("保存する")) {
+                    stageMap.SaveToFile(fullPath);
+                    stageSizeStatus_ = "上書き保存しました。";
+                    ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Save as New Preset")) {
-                    WeatherPreset newPreset = *currentPreset;
-                    newPreset.name = currentPreset->name + " (Copy)";
-                    wpMgr.AddPreset(newPreset);
-                    wpMgr.SavePresets();
-                    stageMap.SetWeatherPresetName(newPreset.name);
+                if (ImGui::Button("やめる")) {
+                    ImGui::CloseCurrentPopup();
                 }
-
-                // 編集中の内容をリアルタイムでステージに反映する
-                stageMap.SetClearColor(currentPreset->clearColor);
-                stageMap.SetLightIntensity(currentPreset->lightIntensity);
-                stageMap.SetLightColor(currentPreset->lightColor);
-                stageMap.SetLightDirection(currentPreset->lightDirection);
-                wpMgr.UpdatePreset(*currentPreset);
+                ImGui::EndPopup();
             }
+            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.0f, 0.6f, 0.6f));
+            if (ImGui::Button("ファイルを削除", {fileActionWidth, 34})) {
+                ImGui::OpenPopup("ファイル削除の確認");
+            }
+            if (ImGui::BeginPopupModal("ファイル削除の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextWrapped("選んだ保存ファイルを削除します。この操作は取り消せません。");
+                if (ImGui::Button("削除する")) {
+                    std::filesystem::remove(fullPath);
+                    RefreshStageList();
+                    selectedStageIndex_ = -1;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("やめる")) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            ImGui::PopStyleColor();
+        }
+        // ステージ一覧を再スキャンするボタン
+        if (ImGui::Button("一覧を更新")) {
+            RefreshStageList();
+        }
+        if (ImGui::CollapsingHeader("広さ・新規作成・カーソル（詳細）")) {
+            ImGui::Text("広さを変える・まっさらなステージを作る");
+            ImGui::Text("今の広さ：横 %d × 高さ %d × 奥行 %d", stageMap.GetWidth(), stageMap.GetHeight(),
+                        stageMap.GetDepth());
+            const char *styleNames[] = {"Auto", "Classic", "Miniature"};
+            int styleIndex = stageMap.GetVisualStyle() == "Miniature" ? 2
+                             : stageMap.GetVisualStyle() == "Classic" ? 1
+                                                                      : 0;
+            if (ImGui::Combo("見た目の方式", &styleIndex, styleNames, 3)) {
+                stageMap.SetVisualStyle(styleNames[styleIndex]);
+                if (stageRenderer) {
+                    stageRenderer->BuildFromStageMap(stageMap);
+                }
+            }
+            if (ImGui::Button("今の広さを使う")) {
+                newStageWidth_ = stageMap.GetWidth();
+                newStageHeight_ = stageMap.GetHeight();
+                newStageDepth_ = stageMap.GetDepth();
+            }
+            if (ImGui::Button("64 x 16 x 64")) {
+                newStageWidth_ = 64;
+                newStageHeight_ = 16;
+                newStageDepth_ = 64;
+            }
+            if (ImGui::Button("128 x 32 x 128")) {
+                newStageWidth_ = 128;
+                newStageHeight_ = 32;
+                newStageDepth_ = 128;
+            }
+            if (ImGui::Button("256 x 16 x 256")) {
+                newStageWidth_ = 256;
+                newStageHeight_ = 16;
+                newStageDepth_ = 256;
+            }
+
+            ImGui::InputInt("横幅 X", &newStageWidth_);
+            ImGui::InputInt("高さ Y", &newStageHeight_);
+            ImGui::InputInt("奥行 Z", &newStageDepth_);
+
+            // std::max は Windows の max マクロと衝突することがあるので使わない
+            if (newStageWidth_ < 1) {
+                newStageWidth_ = 1;
+            }
+            if (newStageHeight_ < 1) {
+                newStageHeight_ = 1;
+            }
+            if (newStageDepth_ < 1) {
+                newStageDepth_ = 1;
+            }
+
+            // 新しい空のステージを作成するボタン
+            const bool validSize = StageMap::IsValidSize(newStageWidth_, newStageHeight_, newStageDepth_);
+            ImGui::TextWrapped("各方向256マスまで。大きなステージはメモリを多く使います。");
+            if (validSize) {
+                ImGui::Text("マップのメモリ目安：%.1f MiB", static_cast<double>(newStageWidth_) * newStageHeight_ *
+                                                                newStageDepth_ * sizeof(MapCell) / (1024.0 * 1024.0));
+            }
+            ImGui::BeginDisabled(!validSize);
+            if (ImGui::Button("今のブロックを残して広げる")) {
+                if (stageMap.Expand(newStageWidth_, newStageHeight_, newStageDepth_)) {
+                    if (stageRenderer) {
+                        stageRenderer->BuildFromStageMap(stageMap);
+                    }
+                    stageSizeStatus_ = "ブロックとパーツを残して広げました。別名保存なら元のステージも残せます。";
+                } else {
+                    stageSizeStatus_ =
+                        "小さくする変更や、メモリ不足のため変更できませんでした。元のステージは残っています。";
+                }
+            }
+            if (ImGui::Button("まっさらなステージを作る")) {
+                ImGui::OpenPopup("新規作成の確認");
+            }
+            ImGui::EndDisabled();
+            if (ImGui::BeginPopupModal("新規作成の確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextWrapped(
+                    "編集中のステージが新しくなります。残したい内容は先に保存してください。保存済みファイルは変更しません。");
+                if (ImGui::Button("新規作成する")) {
+                    stageMap.Initialize(newStageWidth_, newStageHeight_, newStageDepth_);
+
+                    // 新しいステージを作成したら、ステージレンダラーを更新して表示する
+                    if (stageRenderer) {
+                        stageRenderer->BuildFromStageMap(stageMap);
+                    }
+
+                    ResetPlayerToStartCell(stageMap, player);
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("やめる")) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+            if (!stageSizeStatus_.empty()) {
+                ImGui::TextWrapped("%s", stageSizeStatus_.c_str());
+            }
+            if (mapCursor) {
+                const auto current = mapCursor->GetIndex();
+                ImGui::Text("カーソル：%d, %d, %d", current.x, current.y, current.z);
+                ImGui::InputInt3("移動先 X / Y / Z", cursorTarget_);
+                if (ImGui::Button("指定した場所へカーソルを移動")) {
+                    mapCursor->SetIndex({cursorTarget_[0], cursorTarget_[1], cursorTarget_[2]}, stageMap);
+                    focusCursorRequested_ = true;
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("今のカーソル位置を入れる")) {
+                    cursorTarget_[0] = current.x;
+                    cursorTarget_[1] = current.y;
+                    cursorTarget_[2] = current.z;
+                }
+                if (ImGui::Button("カーソルの場所を見る [ F ]")) {
+                    focusCursorRequested_ = true;
+                }
+                ImGui::TextWrapped("カメラは I/K で前後、J/L で見回し、U/O で上下。Shiftで速く動きます。");
+            }
+
+            // 保存されているステージファイルの一覧を表示
         }
     }
 
-    if (ImGui::CollapsingHeader("Rotation islands", ImGuiTreeNodeFlags_DefaultOpen)) {
+#endif
+}
+
+// 回転する島の範囲・台座・プレビューを設定する。
+void StageEditorController::DrawRotationPanel(StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor) {
+#ifdef USE_IMGUI
+    if (ImGui::CollapsingHeader("回転する島の設定", ImGuiTreeNodeFlags_DefaultOpen)) {
         static int regionOrigin[2] = {11, 8}, regionSize = 9, control[3] = {8, 2, 12}, alternate[3] = {-1, -1, -1};
         int &editingRegion = rotationEditingRegion_;
         ImGui::TextWrapped(
-            "Square islands turn 90 degrees. Place controls on fixed ground outside every island. F / Y in play; Shift+F / LB+Y reverses.");
+            "四角い範囲を90度回せます。台座は回転範囲の外に置きます。ゲーム中は台座の近くでF、Shift+Fで逆回転。");
         const ImVec2 mapOrigin = ImGui::GetCursorScreenPos();
         const float scale = (std::min)(250.0f / stageMap.GetWidth(), 140.0f / stageMap.GetDepth());
         const ImVec2 mapEnd{mapOrigin.x + stageMap.GetWidth() * scale, mapOrigin.y + stageMap.GetDepth() * scale};
@@ -507,11 +619,19 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             }
         }
         ImGui::Dummy({mapEnd.x - mapOrigin.x, mapEnd.y - mapOrigin.y});
-        ImGui::InputInt2("Origin X / Z", regionOrigin);
-        ImGui::InputInt("Odd island size", &regionSize);
-        ImGui::InputInt3("Control X / Y / Z", control);
-        ImGui::InputInt3("Second control (-1=none)", alternate);
-        if (ImGui::Button(editingRegion < 0 ? "Add rotation island" : "Apply island definition")) {
+        ImGui::TextUnformatted("島の左下 X / Z");
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputInt2("##島の左下 X / Z", regionOrigin);
+        ImGui::TextUnformatted("島の一辺（奇数）");
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputInt("##島の一辺（奇数）", &regionSize);
+        ImGui::TextUnformatted("台座 X / Y / Z");
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputInt3("##台座 X / Y / Z", control);
+        ImGui::TextUnformatted("反対側の台座（-1なら無し）");
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputInt3("##反対側の台座（-1なら無し）", alternate);
+        if (ImGui::Button(editingRegion < 0 ? "回転する島を追加" : "島の設定を反映")) {
             const RotationRegion definition{regionOrigin[0],
                                             regionOrigin[1],
                                             regionSize,
@@ -519,21 +639,21 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
                                             {alternate[0], alternate[1], alternate[2]}};
             if (editingRegion < 0 ? stageMap.AddRotationRegion(definition)
                                   : stageMap.UpdateRotationRegion(editingRegion, definition)) {
-                stageSizeStatus_ = "Rotation island added. Save As New to keep the original.";
+                stageSizeStatus_ = "島の設定を反映しました。別名保存なら元のステージも残せます。";
                 editingRegion = -1;
             } else {
-                stageSizeStatus_ = "Invalid bounds, overlap or control inside an island.";
+                stageSizeStatus_ = "範囲の重なりと台座の場所を確認してください。";
             }
         }
-        if (editingRegion >= 0 && ImGui::Button("Cancel definition edit")) {
+        if (editingRegion >= 0 && ImGui::Button("島の編集をやめる")) {
             editingRegion = -1;
         }
         for (int i = 0; i < static_cast<int>(stageMap.GetRotationRegions().size()); ++i) {
             const auto r = stageMap.GetRotationRegions()[i];
             ImGui::PushID(i);
-            ImGui::Text("%d: X%d Z%d / %d cells; control %d,%d,%d", i + 1, r.x, r.z, r.size, r.control.x, r.control.y,
+            ImGui::Text("島%d：X%d Z%d / %dマス　台座 %d,%d,%d", i + 1, r.x, r.z, r.size, r.control.x, r.control.y,
                         r.control.z);
-            if (ImGui::Button("Edit definition")) {
+            if (ImGui::Button("この島を編集")) {
                 editingRegion = i;
                 regionOrigin[0] = r.x;
                 regionOrigin[1] = r.z;
@@ -545,227 +665,179 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
                 alternate[1] = r.alternate.y;
                 alternate[2] = r.alternate.z;
             }
-            if (ImGui::Button("Focus island") && mapCursor) {
+            if (ImGui::Button("この島を見る") && mapCursor) {
                 mapCursor->SetIndex({r.x + r.size / 2, 2, r.z + r.size / 2}, stageMap);
                 focusCursorRequested_ = true;
             }
-            if (ImGui::Button("Preview +90")) {
+            if (ImGui::Button("右へ90度回して見る")) {
                 if (RotationIsland::Apply(stageMap, {-100, -100, -100}, false, r) && stageRenderer) {
                     stageRenderer->BuildFromStageMap(stageMap);
                 }
             }
             ImGui::SameLine();
-            if (ImGui::Button("Preview -90")) {
+            if (ImGui::Button("左へ90度回して見る")) {
                 if (RotationIsland::Apply(stageMap, {-100, -100, -100}, true, r) && stageRenderer) {
                     stageRenderer->BuildFromStageMap(stageMap);
                 }
             }
             ImGui::PopID();
         }
-        if (ImGui::Button("Remove last island definition")) {
+        if (ImGui::Button("最後の島の設定を外す")) {
             stageMap.RemoveLastRotationRegion();
             editingRegion = -1;
         }
         ImGui::TextWrapped(
-            "Preview changes the editable map. Reverse to restore before saving. Island cells and placed parts rotate together; parts cannot cross the boundary.");
+            "回して見ると地形も変わります。元に戻すときは逆向きに回してください。範囲内のパーツも一緒に回ります。");
     }
     // --- ステージの保存・読み込み管理 UI ---
-    if (ImGui::CollapsingHeader("Stage Manager", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::InputText("Save Name", newStageName_, IM_ARRAYSIZE(newStageName_));
-        // 新規保存ボタン
-        if (ImGui::Button("Save As New")) {
-            const std::string name(newStageName_);
-            const std::string path = "Resources/Stages/" + name + ".txt";
-            if (name.empty() || name.find_first_of("/\\:") != std::string::npos || name == "." || name == "..") {
-                stageSizeStatus_ = "Choose a simple file name without slashes.";
-            } else if (std::filesystem::exists(path)) {
-                stageSizeStatus_ = "That stage already exists. Choose a different name to keep both files.";
-            } else {
-                stageMap.SaveToFile(path);
-                RefreshStageList();
-                stageSizeStatus_ = "Saved as a separate stage.";
+#endif
+}
+
+// 空・天候・光と描画の詳細を一つのタブへまとめる。
+void StageEditorController::DrawAppearancePanel(StageMap &stageMap, StageRenderer *stageRenderer) {
+#ifdef USE_IMGUI
+    // --- 天候・環境設定 UI ---
+    if (ImGui::CollapsingHeader("天候プリセット")) {
+        auto &wpMgr = WeatherPresetManager::GetInstance();
+        const auto &presets = wpMgr.GetPresets();
+
+        // プリセットが存在しない場合のメッセージ表示
+        if (presets.empty()) {
+            ImGui::Text("プリセットがありません。");
+        } else {
+            // 現在のプリセット名を取得
+            std::string currentPresetName = stageMap.GetWeatherPresetName();
+            if (currentPresetName.empty()) {
+                currentPresetName = presets[0].name;
+                stageMap.SetWeatherPresetName(currentPresetName);
             }
-        }
 
-        ImGui::Separator();
-        ImGui::Text("New Blank Stage");
-        ImGui::Text("Current: %d x %d x %d", stageMap.GetWidth(), stageMap.GetHeight(), stageMap.GetDepth());
-        const char *styleNames[] = {"Auto", "Classic", "Miniature"};
-        int styleIndex = stageMap.GetVisualStyle() == "Miniature" ? 2 : stageMap.GetVisualStyle() == "Classic" ? 1 : 0;
-        if (ImGui::Combo("Visual style", &styleIndex, styleNames, 3)) {
-            stageMap.SetVisualStyle(styleNames[styleIndex]);
-            if (stageRenderer) {
-                stageRenderer->BuildFromStageMap(stageMap);
-            }
-        }
-        if (ImGui::Button("Use current size")) {
-            newStageWidth_ = stageMap.GetWidth();
-            newStageHeight_ = stageMap.GetHeight();
-            newStageDepth_ = stageMap.GetDepth();
-        }
-        if (ImGui::Button("64 x 16 x 64")) {
-            newStageWidth_ = 64;
-            newStageHeight_ = 16;
-            newStageDepth_ = 64;
-        }
-        if (ImGui::Button("128 x 32 x 128")) {
-            newStageWidth_ = 128;
-            newStageHeight_ = 32;
-            newStageDepth_ = 128;
-        }
-        if (ImGui::Button("256 x 16 x 256")) {
-            newStageWidth_ = 256;
-            newStageHeight_ = 16;
-            newStageDepth_ = 256;
-        }
-
-        ImGui::InputInt("Width", &newStageWidth_);
-        ImGui::InputInt("Height", &newStageHeight_);
-        ImGui::InputInt("Depth", &newStageDepth_);
-
-        // std::max は Windows の max マクロと衝突することがあるので使わない
-        if (newStageWidth_ < 1) {
-            newStageWidth_ = 1;
-        }
-        if (newStageHeight_ < 1) {
-            newStageHeight_ = 1;
-        }
-        if (newStageDepth_ < 1) {
-            newStageDepth_ = 1;
-        }
-
-        // 新しい空のステージを作成するボタン
-        const bool validSize = StageMap::IsValidSize(newStageWidth_, newStageHeight_, newStageDepth_);
-        ImGui::TextWrapped("Max axis: 256. Max cells: 2,097,152. Larger grids cost more memory and frame time.");
-        if (validSize) {
-            ImGui::Text("Cell memory: %.1f MiB", static_cast<double>(newStageWidth_) * newStageHeight_ *
-                                                     newStageDepth_ * sizeof(MapCell) / (1024.0 * 1024.0));
-        }
-        ImGui::BeginDisabled(!validSize);
-        if (ImGui::Button("Expand (keep all blocks)")) {
-            if (stageMap.Expand(newStageWidth_, newStageHeight_, newStageDepth_)) {
-                if (stageRenderer) {
-                    stageRenderer->BuildFromStageMap(stageMap);
+            // ドロップダウン
+            if (ImGui::BeginCombo("プリセット", currentPresetName.c_str())) {
+                for (const auto &p : presets) {
+                    bool isSelected = (currentPresetName == p.name);
+                    if (ImGui::Selectable(p.name.c_str(), isSelected)) {
+                        stageMap.SetWeatherPresetName(p.name);
+                        // 選んだ瞬間にパラメータをステージに反映
+                        stageMap.SetClearColor(p.clearColor);
+                        stageMap.SetLightIntensity(p.lightIntensity);
+                        stageMap.SetLightColor(p.lightColor);
+                        stageMap.SetLightDirection(p.lightDirection);
+                    }
+                    if (isSelected) {
+                        ImGui::SetItemDefaultFocus();
+                    }
                 }
-                stageSizeStatus_ = "Expanded. Existing cells and parts preserved. Save As New to keep a separate file.";
-            } else {
-                stageSizeStatus_ = "Cannot shrink, or not enough memory. Original stage preserved.";
+                ImGui::EndCombo();
             }
-        }
-        if (ImGui::Button("Create Blank Stage")) {
-            ImGui::OpenPopup("Create empty stage?");
-        }
-        ImGui::EndDisabled();
-        if (ImGui::BeginPopupModal("Create empty stage?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::TextWrapped("This replaces the stage in memory. Save your edits first. Files are not overwritten.");
-            if (ImGui::Button("Create")) {
-                stageMap.Initialize(newStageWidth_, newStageHeight_, newStageDepth_);
 
-                // 新しいステージを作成したら、ステージレンダラーを更新して表示する
-                if (stageRenderer) {
-                    stageRenderer->BuildFromStageMap(stageMap);
+            // 現在のプリセットを編集する
+            const WeatherPreset *storedPreset = wpMgr.GetPresetByName(currentPresetName);
+            WeatherPreset editedPreset = storedPreset ? *storedPreset : WeatherPreset{};
+            WeatherPreset *currentPreset = storedPreset ? &editedPreset : nullptr;
+            if (currentPreset) {
+                ImGui::Separator();
+                ImGui::Text("光の設定");
+                ImGui::ColorEdit3("光の色", &currentPreset->lightColor.x);
+                ImGui::SliderFloat("光の強さ", &currentPreset->lightIntensity, 0.0f, 5.0f);
+                ImGui::SliderFloat3("光の方向", &currentPreset->lightDirection.x, -1.0f, 1.0f);
+                ImGui::ColorEdit4("背景の色", &currentPreset->clearColor.x);
+
+                ImGui::Separator();
+                ImGui::Text("空の設定");
+                ImGui::ColorEdit4("空の色", &currentPreset->skyColor.x);
+                ImGui::SliderFloat("空の明るさ", &currentPreset->skyBrightness, 0.0f, 2.0f);
+
+                ImGui::Separator();
+                ImGui::Text("雲の設定");
+                ImGui::Checkbox("雲を表示する", &currentPreset->cloudEnabled);
+                if (currentPreset->cloudEnabled) {
+                    ImGui::ColorEdit4("雲の色", &currentPreset->cloudColor.x);
+                    ImGui::SliderFloat("雲の量", &currentPreset->cloudDensity, 0.02f, 2.0f);
+                    ImGui::SliderFloat("雲の大きさ", &currentPreset->cloudSize, 0.2f, 4.0f);
+                    ImGui::SliderFloat("雲の高さ", &currentPreset->cloudAltitudeOffset, 2.0f, 30.0f);
                 }
 
-                ResetPlayerToStartCell(stageMap, player);
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel")) {
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-        if (!stageSizeStatus_.empty()) {
-            ImGui::TextWrapped("%s", stageSizeStatus_.c_str());
-        }
-        if (mapCursor) {
-            const auto current = mapCursor->GetIndex();
-            ImGui::Text("Cursor: %d, %d, %d", current.x, current.y, current.z);
-            ImGui::InputInt3("Jump XYZ", cursorTarget_);
-            if (ImGui::Button("Jump to cell")) {
-                mapCursor->SetIndex({cursorTarget_[0], cursorTarget_[1], cursorTarget_[2]}, stageMap);
-                focusCursorRequested_ = true;
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Copy cursor")) {
-                cursorTarget_[0] = current.x;
-                cursorTarget_[1] = current.y;
-                cursorTarget_[2] = current.z;
-            }
-            if (ImGui::Button("Focus cursor (F)")) {
-                focusCursorRequested_ = true;
-            }
-            ImGui::TextWrapped("I/K: camera forward/back; U/O: up/down. Hold Shift for 8x speed.");
-        }
-
-        // 保存されているステージファイルの一覧を表示
-        ImGui::Text("Saved Stages:");
-        // 保存されているステージファイルの一覧をリストボックス表示
-        if (ImGui::BeginListBox("##StageList", ImVec2(-FLT_MIN, 100))) {
-            for (int n = 0; n < (int)stageFiles_.size(); n++) {
-                const bool is_selected = (selectedStageIndex_ == n);
-                if (ImGui::Selectable(stageFiles_[n].c_str(), is_selected)) {
-                    selectedStageIndex_ = n;
+                ImGui::Separator();
+                ImGui::Text("天候の粒子");
+                ImGui::Checkbox("粒子を表示する", &currentPreset->particleEnabled);
+                if (currentPreset->particleEnabled) {
+                    // Texture is a string, we might just provide a predefined list or text input for now
+                    // ImGui::InputText("Texture", &currentPreset->particleTexture...); (skipped for simplicity, just use white.png)
+                    ImGui::SliderFloat("一秒に出す数", &currentPreset->emitRate, 0.0f, 1000.0f);
+                    ImGui::SliderFloat3("発生する範囲", &currentPreset->emitSize.x, 0.1f, 100.0f);
+                    ImGui::SliderFloat3("動く方向と速さ", &currentPreset->velocity.x, -20.0f, 20.0f);
+                    ImGui::SliderFloat3("速さのばらつき", &currentPreset->velocityRandom.x, 0.0f, 10.0f);
+                    ImGui::SliderFloat3("粒の大きさ", &currentPreset->particleSize.x, 0.01f, 2.0f);
+                    ImGui::SliderFloat("消えるまでの秒数", &currentPreset->particleLife, 0.1f, 10.0f);
+                    ImGui::ColorEdit4("粒子の色", &currentPreset->particleColor.x);
+                    const char *impactNames[] = {"None", "Rain", "Snow"};
+                    int impactIndex = currentPreset->impactEffect == "Rain"   ? 1
+                                      : currentPreset->impactEffect == "Snow" ? 2
+                                                                              : 0;
+                    if (ImGui::Combo("Ground Impact", &impactIndex, impactNames, IM_ARRAYSIZE(impactNames))) {
+                        currentPreset->impactEffect = impactNames[impactIndex];
+                    }
                 }
-            }
-            ImGui::EndListBox();
-        }
 
-        // リストから選択されているステージに対するアクション（ロード・上書き・削除）
-        if (selectedStageIndex_ != -1 && selectedStageIndex_ < (int)stageFiles_.size()) {
-            std::string fullPath = "Resources/Stages/" + stageFiles_[selectedStageIndex_] + ".txt";
-            if (ImGui::Button("Load Selected")) {
-                LoadStage(stageMap, stageRenderer, player, fullPath);
+                if (!currentPreset->stormPreset.empty()) {
+                    ImGui::Text("Storm Effect: %s", currentPreset->stormPreset.c_str());
+                    ImGui::TextDisabled("詳細はエフェクト画面のプリセットで調整できます。");
+                }
+
+                if (ImGui::Button("このプリセットを更新")) {
+                    wpMgr.UpdatePreset(*currentPreset);
+                    wpMgr.SavePresets();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("新しいプリセットとして保存")) {
+                    WeatherPreset newPreset = *currentPreset;
+                    newPreset.name = currentPreset->name + " (Copy)";
+                    wpMgr.AddPreset(newPreset);
+                    wpMgr.SavePresets();
+                    stageMap.SetWeatherPresetName(newPreset.name);
+                }
+
+                // 編集中の内容をリアルタイムでステージに反映する
+                stageMap.SetClearColor(currentPreset->clearColor);
+                stageMap.SetLightIntensity(currentPreset->lightIntensity);
+                stageMap.SetLightColor(currentPreset->lightColor);
+                stageMap.SetLightDirection(currentPreset->lightDirection);
+                wpMgr.UpdatePreset(*currentPreset);
             }
-            ImGui::SameLine();
-            if (ImGui::Button("Overwrite")) {
-                stageMap.SaveToFile(fullPath);
-            }
-            ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.0f, 0.6f, 0.6f));
-            if (ImGui::Button("Delete")) {
-                std::filesystem::remove(fullPath);
-                RefreshStageList();
-                selectedStageIndex_ = -1;
-            }
-            ImGui::PopStyleColor();
-        }
-        // ステージ一覧を再スキャンするボタン
-        if (ImGui::Button("Refresh List")) {
-            RefreshStageList();
         }
     }
 
     // --- 環境・ライティング設定 UI ---
-    if (ImGui::CollapsingHeader("Environment & Lighting", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader("空と光の調整", ImGuiTreeNodeFlags_DefaultOpen)) {
         Vector4 clearColor = stageMap.GetClearColor();
-        if (ImGui::ColorEdit4("Sky/Clear Color", &clearColor.x)) {
+        if (ImGui::ColorEdit4("空・背景の色", &clearColor.x)) {
             stageMap.SetClearColor(clearColor);
         }
 
         Vector3 lightColor = stageMap.GetLightColor();
-        if (ImGui::ColorEdit3("Light Color", &lightColor.x)) {
+        if (ImGui::ColorEdit3("光の色", &lightColor.x)) {
             stageMap.SetLightColor(lightColor);
         }
 
         float lightIntensity = stageMap.GetLightIntensity();
-        if (ImGui::SliderFloat("Light Intensity", &lightIntensity, 0.0f, 3.0f)) {
+        if (ImGui::SliderFloat("光の強さ", &lightIntensity, 0.0f, 3.0f)) {
             stageMap.SetLightIntensity(lightIntensity);
         }
 
         Vector3 lightDir = stageMap.GetLightDirection();
         bool dirChanged = false;
-        dirChanged |= ImGui::SliderFloat("Light Dir X", &lightDir.x, -1.0f, 1.0f);
-        dirChanged |= ImGui::SliderFloat("Light Dir Y", &lightDir.y, -1.0f, 1.0f);
-        dirChanged |= ImGui::SliderFloat("Light Dir Z", &lightDir.z, -1.0f, 1.0f);
+        dirChanged |= ImGui::SliderFloat("光の向き X", &lightDir.x, -1.0f, 1.0f);
+        dirChanged |= ImGui::SliderFloat("光の向き Y", &lightDir.y, -1.0f, 1.0f);
+        dirChanged |= ImGui::SliderFloat("光の向き Z", &lightDir.z, -1.0f, 1.0f);
         if (dirChanged) {
             stageMap.SetLightDirection(lightDir);
         }
     }
 
-    if (ImGui::CollapsingHeader("Stage Editor Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader("描画の詳細設定")) {
         // ブロック全体の均等スケール調整用スライダー
-        if (ImGui::SliderFloat("Uniform Block Scale", &editorUniformBlockScale_, 0.1f, 3.0f)) {
+        if (ImGui::SliderFloat("全ブロックの大きさ", &editorUniformBlockScale_, 0.1f, 3.0f)) {
             editorBlockScale_ = {editorUniformBlockScale_, editorUniformBlockScale_, editorUniformBlockScale_};
             if (stageRenderer) {
                 stageRenderer->SetBlockScale(editorBlockScale_);
@@ -774,9 +846,15 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         }
     }
 
+#endif
+}
+
+// シャボン玉に入れる立体パーツを作成する。
+void StageEditorController::DrawPartsPanel(StageMap &stageMap, StageRenderer *stageRenderer) {
+#ifdef USE_IMGUI
     // --- 自分でブロックパーツを作成・カスタマイズする UI ---
-    if (ImGui::CollapsingHeader("Custom Block Maker", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Text("Select Custom Slot:");
+    if (ImGui::CollapsingHeader("シャボン玉に入れる立体パーツ", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::Text("作るパーツを選ぶ");
         for (int i = 1; i <= 5; ++i) {
             char label[16];
             sprintf_s(label, "Part %d", i);
@@ -810,14 +888,14 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             // 1. パーツ名編集
             char nameBuf[32];
             strcpy_s(nameBuf, part->name.c_str());
-            if (ImGui::InputText("Part Name", nameBuf, sizeof(nameBuf))) {
+            if (ImGui::InputText("パーツの名前", nameBuf, sizeof(nameBuf))) {
                 part->name = nameBuf;
                 changed = true;
             }
 
             // 2. カラー編集
             float color[3] = {part->colorR, part->colorG, part->colorB};
-            if (ImGui::ColorEdit3("Color (RGB)", color)) {
+            if (ImGui::ColorEdit3("パーツの色", color)) {
                 part->colorR = color[0];
                 part->colorG = color[1];
                 part->colorB = color[2];
@@ -825,12 +903,12 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             }
 
             ImGui::Separator();
-            ImGui::Text("--- 3x3x3 Shape Assembly Editor ---");
-            ImGui::Text("Click cells to cycle: None -> Wall -> Ladder");
+            ImGui::Text("3 × 3 × 3 マスで形を作る");
+            ImGui::Text("マスを押すと 空 → 石 → はしご の順に変わります。");
 
             // 編集対象のY座標（レイヤー 0〜2）
             static int editY = 0;
-            ImGui::Text("Layer (Height Y):");
+            ImGui::Text("編集する高さ：");
             for (int ly = 0; ly < 3; ++ly) {
                 char layerLabel[16];
                 sprintf_s(layerLabel, "Y = %d", ly);
@@ -891,7 +969,7 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             ImGui::PopStyleVar();
 
             // 一括クリアボタン
-            if (ImGui::Button("Clear Entire Shape")) {
+            if (ImGui::Button("このパーツの全マスを空にする")) {
                 for (int y = 0; y < 3; ++y) {
                     for (int z = 0; z < 3; ++z) {
                         for (int x = 0; x < 3; ++x) {
@@ -909,16 +987,21 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         }
     }
 
+#endif
+}
+
+// 選択したブロックに固有の設定だけを表示する。
+void StageEditorController::DrawBlockSettings(StageMap &stageMap) {
+#ifdef USE_IMGUI
     // --- ブロックタイプ別の追加設定 UI ---
     if (selectedBlockType_ == BlockType::Key) {
-        ImGui::Checkbox("Star unlock key (touch to collect)", &collectibleKey_);
-        ImGui::TextWrapped(
-            "Unchecked: door key picked up with F. Both count toward star unlock; bubbles only store building parts.");
+        ImGui::Checkbox("触れると拾える、ゴールを開ける鍵", &collectibleKey_);
+        ImGui::TextWrapped("チェックを外すとFで拾う扉用の鍵になります。シャボン玉には配置用の道具を入れます。");
     }
     if (selectedBlockType_ == BlockType::BubblePickup) {
         // バブルの中身を選択するUI
-        if (ImGui::CollapsingHeader("Bubble Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGui::Text("Bubble Contents:");
+        if (ImGui::CollapsingHeader("シャボン玉の中身", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::Text("入れる道具・パーツ：");
 
             int currentItem = 0;
             // bubbleInsideCustomSlot_ が 1〜5 の場合はカスタムパーツ、0 はデフォルトブロック
@@ -930,11 +1013,11 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             }
 
             // コンボボックスの選択肢を作成
-            std::vector<std::string> comboItems = {"Default Wall", "Default Ladder"};
+            std::vector<std::string> comboItems = {"石ブロック", "はしご"};
             for (int i = 1; i <= 5; ++i) {
                 // カスタムパーツの名前を取得して表示名に反映
                 const auto *part = stageMap.GetCustomPart(i);
-                std::string displayName = "Custom " + std::to_string(i);
+                std::string displayName = "作ったパーツ " + std::to_string(i);
                 // カスタムパーツの名前が空でなければ、表示名に追加
                 if (part && !part->name.empty()) {
                     displayName += " (" + part->name + ")";
@@ -949,7 +1032,8 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
             }
 
             // コンボボックスを描画し、選択が変更された場合の処理
-            if (ImGui::Combo("Inside Block", &currentItem, itemsPtr.data(), static_cast<int>(itemsPtr.size()))) {
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::Combo("##中に入れる物", &currentItem, itemsPtr.data(), static_cast<int>(itemsPtr.size()))) {
                 if (currentItem == 0) {
                     bubbleInsideBlockType_ = BlockType::Wall;
                     bubbleInsideCustomSlot_ = 0;
@@ -972,41 +1056,45 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
     // ドアの設定 UI
     if (selectedBlockType_ == BlockType::Door) {
         // ドアの設定を表示する折りたたみヘッダー
-        if (ImGui::CollapsingHeader("Door Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::CollapsingHeader("ワープ扉の設定", ImGuiTreeNodeFlags_DefaultOpen)) {
             // ドアの番号を 1 〜 9 の間で選べるスライダー（または InputInt）
-            ImGui::SliderInt("Door ID Number", &selectedDoorId_, 1, 9, "ID: %d");
-            ImGui::Text("Doors with the same ID will connect to each other.");
+            ImGui::SliderInt("つながる扉の番号", &selectedDoorId_, 1, 9, "ID: %d");
+            ImGui::Text("同じ番号の扉を2つ置くとつながります。");
         }
     }
 
     if (selectedBlockType_ == BlockType::PSwitch || selectedBlockType_ == BlockType::PBlock ||
         selectedBlockType_ == BlockType::PBlockAppears) {
         // PスイッチとPブロックの設定を表示する折りたたみヘッダー
-        if (ImGui::CollapsingHeader("P Switch Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGui::SliderInt("P Switch ID Number", &selectedPSwitchId_, 1, 9, "ID: %d");
-            ImGui::Text("PSwitch and PBlock with the same ID will connect.");
+        if (ImGui::CollapsingHeader("Pスイッチの設定", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::SliderInt("連動する番号", &selectedPSwitchId_, 1, 9, "ID: %d");
+            ImGui::Text("同じ番号のスイッチとブロックが連動します。");
         }
     }
 
     if (selectedBlockType_ == BlockType::TimedBlock) {
-        if (ImGui::CollapsingHeader("Timed Block Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGui::SliderInt("Group ID", &selectedTimedGroupId_, 1, 9, "Group: %d");
-            ImGui::SliderInt("Order ID", &selectedTimedOrderId_, 0, 9, "Order: %d");
-            ImGui::Text("Blocks in the same group appear sequentially.");
+        if (ImGui::CollapsingHeader("時間差の足場の設定", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::SliderInt("グループ番号", &selectedTimedGroupId_, 1, 9, "Group: %d");
+            ImGui::SliderInt("出る順番", &selectedTimedOrderId_, 0, 9, "Order: %d");
+            ImGui::Text("同じグループの足場が順番に現れます。");
         }
     }
 
     // ツールバー描画
-    DrawEditorToolbar(stageMap, stageRenderer, mapCursor, player);
+#endif
+}
 
-    if (ImGui::CollapsingHeader("Playlist Manager")) {
-        ImGui::Text("Resources/Stages/sequence.txt");
+// ステージ選択へ表示する順番を編集する。
+void StageEditorController::DrawPlaylistPanel(StageMap &stageMap, StageRenderer *stageRenderer, Player *player) {
+#ifdef USE_IMGUI
+    if (ImGui::CollapsingHeader("ステージ選択に出す順番（詳細）")) {
+        ImGui::TextWrapped("ここで保存した順番が、ゲームのステージ選択に使われます。");
         ImGui::Separator();
 
         ImGui::Columns(2, "PlaylistColumns");
-        ImGui::Text("Available Stages");
+        ImGui::Text("保存されているステージ");
         ImGui::NextColumn();
-        ImGui::Text("Campaign Stages");
+        ImGui::Text("ゲームに登場する順番");
         ImGui::NextColumn();
         ImGui::Separator();
 
@@ -1018,14 +1106,14 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         }
         ImGui::EndChild();
 
-        if (ImGui::Button("Add ->") && selectedAvailableIndex_ >= 0 &&
+        if (ImGui::Button("順番に追加 →") && selectedAvailableIndex_ >= 0 &&
             selectedAvailableIndex_ < availableFiles_.size()) {
             campaignFiles_.push_back(availableFiles_[selectedAvailableIndex_]);
             availableFiles_.erase(availableFiles_.begin() + selectedAvailableIndex_);
             selectedAvailableIndex_ = -1;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Load##Available") && selectedAvailableIndex_ >= 0 &&
+        if (ImGui::Button("開く##Available") && selectedAvailableIndex_ >= 0 &&
             selectedAvailableIndex_ < availableFiles_.size()) {
             std::string fullPath = "Resources/Stages/" + availableFiles_[selectedAvailableIndex_];
             LoadStage(stageMap, stageRenderer, player, fullPath);
@@ -1042,7 +1130,7 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         }
         ImGui::EndChild();
 
-        if (ImGui::Button("<- Remove") && selectedCampaignIndex_ >= 0 &&
+        if (ImGui::Button("← 順番から外す") && selectedCampaignIndex_ >= 0 &&
             selectedCampaignIndex_ < campaignFiles_.size()) {
             availableFiles_.push_back(campaignFiles_[selectedCampaignIndex_]);
             campaignFiles_.erase(campaignFiles_.begin() + selectedCampaignIndex_);
@@ -1050,20 +1138,20 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Load##Campaign") && selectedCampaignIndex_ >= 0 &&
+        if (ImGui::Button("開く##Campaign") && selectedCampaignIndex_ >= 0 &&
             selectedCampaignIndex_ < campaignFiles_.size()) {
             std::string fullPath = "Resources/Stages/" + campaignFiles_[selectedCampaignIndex_];
             LoadStage(stageMap, stageRenderer, player, fullPath);
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Up") && selectedCampaignIndex_ > 0 && selectedCampaignIndex_ < campaignFiles_.size()) {
+        if (ImGui::Button("上へ") && selectedCampaignIndex_ > 0 && selectedCampaignIndex_ < campaignFiles_.size()) {
             std::swap(campaignFiles_[selectedCampaignIndex_], campaignFiles_[selectedCampaignIndex_ - 1]);
             selectedCampaignIndex_--;
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Down") && selectedCampaignIndex_ >= 0 &&
+        if (ImGui::Button("下へ") && selectedCampaignIndex_ >= 0 &&
             selectedCampaignIndex_ < campaignFiles_.size() - 1) {
             std::swap(campaignFiles_[selectedCampaignIndex_], campaignFiles_[selectedCampaignIndex_ + 1]);
             selectedCampaignIndex_++;
@@ -1072,16 +1160,14 @@ void StageEditorController::DrawImGui(StageMap &stageMap, StageRenderer *stageRe
         ImGui::Columns(1);
         ImGui::Separator();
 
-        if (ImGui::Button("Save Playlist")) {
+        if (ImGui::Button("この順番を保存")) {
             SaveCampaignSequence();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Reload Playlist")) {
+        if (ImGui::Button("保存済みの順番に戻す")) {
             LoadCampaignSequence();
         }
     }
-
-    ImGui::End(); // Stage Editor Window の End
 
 #endif
 }
@@ -1093,150 +1179,120 @@ void StageEditorController::DrawEditorToolbar(StageMap &stageMap, StageRenderer 
     if (!mapCursor) {
         return;
     }
-
-    ImGui::Text("1. Select Type");
-    ImGui::Separator();
-
-    // カテゴリー定義
+    ImGui::TextColored({.55f, .83f, 1, 1}, "1 置くものを選ぶ");
+    ImGui::BeginChild("SelectedBlockCard", {0, 104}, true);
+    ImGui::TextColored({1, .84f, .40f, 1}, "選択中：%s", StageEditorLabels::Name(selectedBlockType_));
+    if (bubbleInsideCustomSlot_ > 0) {
+        const auto *part = stageMap.GetCustomPart(bubbleInsideCustomSlot_);
+        if (part) {
+            ImGui::TextWrapped("パーツ：%s", part->name.c_str());
+        }
+    }
+    ImGui::TextWrapped("%s", StageEditorLabels::Hint(selectedBlockType_));
+    ImGui::EndChild();
+    const float tileWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * .5f;
     struct Category {
         const char *name;
         std::vector<BlockType> types;
     };
-
-    std::vector<Category> categories = {
-        {"Basic Blocks", // ブロック類
-         {BlockType::Ground, BlockType::Wall, BlockType::PBlock, BlockType::PBlockAppears, BlockType::CrumblingFloor,
-          BlockType::IceBlock, BlockType::MovingFloor, BlockType::KeyBlock, BlockType::TimedBlock, BlockType::OnBlock,
-          BlockType::OffBlock, BlockType::TransparentBlock}},
-        {"Gimmicks & Interactables", // ギミック類
-         {BlockType::Ladder, BlockType::Star, BlockType::BubblePickup, BlockType::Goal, BlockType::Door,
-          BlockType::PSwitch, BlockType::Key, BlockType::OnOffSwitch}},
-        {"Enemies", // 敵キャラクター
-         {BlockType::EnemyWalker, BlockType::EnemyFlyer, BlockType::EnemyChaser}},
-        {"System", //  その他
-         {BlockType::PlayerStart, BlockType::Checkpoint}}};
-
-    // タブバーを使ってカテゴリを分ける
+    const Category categories[]{
+        {"地形",
+         {BlockType::Ground, BlockType::Wall, BlockType::Ladder, BlockType::CrumblingFloor, BlockType::IceBlock,
+          BlockType::MovingFloor, BlockType::TransparentBlock}},
+        {"仕掛け",
+         {BlockType::Goal, BlockType::Key, BlockType::BubblePickup, BlockType::Door, BlockType::PSwitch,
+          BlockType::PBlock, BlockType::PBlockAppears, BlockType::OnOffSwitch, BlockType::OnBlock, BlockType::OffBlock,
+          BlockType::KeyBlock, BlockType::TimedBlock}},
+        {"敵", {BlockType::Spike, BlockType::EnemyWalker, BlockType::EnemyFlyer, BlockType::EnemyChaser}},
+        {"開始", {BlockType::PlayerStart, BlockType::Checkpoint, BlockType::Star}}};
     if (ImGui::BeginTabBar("BlockCategoryTabs")) {
-        for (const auto &cat : categories) {
-            if (ImGui::BeginTabItem(cat.name)) {
-
-                float window_visible_x2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-                for (int n = 0; n < cat.types.size(); n++) {
-                    BlockType type = cat.types[n];
-                    // 通常ブロックかつ bubbleInsideCustomSlot_ が 0 の場合のみ選択中とみなす
-                    bool isSelected = (selectedBlockType_ == type && bubbleInsideCustomSlot_ == 0);
-
-                    if (isSelected) {
-                        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.2f, 1.0f));
+        for (const auto &category : categories) {
+            if (ImGui::BeginTabItem(category.name)) {
+                for (size_t index = 0; index < category.types.size(); ++index) {
+                    const auto type = category.types[index];
+                    const bool selected = selectedBlockType_ == type && bubbleInsideCustomSlot_ == 0;
+                    if (selected) {
+                        ImGui::PushStyleColor(ImGuiCol_Button, {.16f, .43f, .60f, 1});
                     }
-
-                    if (ImGui::Button(BlockTypeToString(type), ImVec2(140, 30))) {
+                    if (ImGui::Button(StageEditorLabels::Name(type), {tileWidth, 40})) {
                         selectedBlockType_ = type;
-                        bubbleInsideCustomSlot_ = 0; // 通常選択時はカスタムIDを解除
+                        bubbleInsideCustomSlot_ = 0;
                     }
-
-                    if (isSelected) {
+                    if (selected) {
                         ImGui::PopStyleColor();
                     }
-
-                    float last_button_x2 = ImGui::GetItemRectMax().x;
-                    float next_button_x2 = last_button_x2 + ImGui::GetStyle().ItemSpacing.x + 140;
-                    if (n + 1 < cat.types.size() && next_button_x2 < window_visible_x2) {
+                    if (ImGui::IsItemHovered()) {
+                        ImGui::SetTooltip("%s", StageEditorLabels::Hint(type));
+                    }
+                    if (index % 2 == 0 && index + 1 < category.types.size()) {
                         ImGui::SameLine();
                     }
                 }
                 ImGui::EndTabItem();
             }
         }
-
-        // --- 新しいカテゴリタブ「Custom Blocks」を追加 ---
-        if (ImGui::BeginTabItem("Custom Blocks")) {
-            float window_visible_x2 = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-            const auto &parts = stageMap.GetCustomParts();
-            for (int i = 1; i <= 5; ++i) {
-                const auto &part = parts[i - 1];
-
-                // ボタンの選択状態：選択中ブロックタイプが part.baseType 且つ bubbleInsideCustomSlot_ == i
-                bool isSelected = (selectedBlockType_ == part.baseType && bubbleInsideCustomSlot_ == i);
-
-                if (isSelected) {
-                    ImGui::PushStyleColor(ImGuiCol_Button,
-                                          ImVec4(0.2f, 0.4f, 0.8f, 1.0f)); // カスタムブロック選択は青色
+        if (ImGui::BeginTabItem("パーツ")) {
+            ImGui::TextWrapped("右の「パーツ」で形を作ると、ここから置けます。");
+            for (int slot = 1; slot <= 5; ++slot) {
+                const auto *part = stageMap.GetCustomPart(slot);
+                if (!part) {
+                    continue;
                 }
-
-                // ボタンラベルはカスタムパーツの名前、空の場合は "Part i" とする
-                std::string btnLabel = part.name;
-                if (btnLabel.empty()) {
-                    btnLabel = "Part " + std::to_string(i);
+                ImGui::PushID(slot);
+                const auto label = part->name.empty() ? std::string("パーツ ") + std::to_string(slot) : part->name;
+                if (ImGui::Button(label.c_str(), {-FLT_MIN, 36})) {
+                    selectedBlockType_ = part->baseType;
+                    bubbleInsideCustomSlot_ = slot;
                 }
-
-                // カスタムパーツボタンを描画し、クリックされたら選択中のブロックタイプとカスタムIDを更新
-                if (ImGui::Button(btnLabel.c_str(), ImVec2(140, 30))) {
-                    selectedBlockType_ = part.baseType;
-                    bubbleInsideCustomSlot_ = i; // カスタムIDを適用
-                }
-
-                // 選択中のカスタムパーツの色を元に戻す
-                if (isSelected) {
-                    ImGui::PopStyleColor();
-                }
-
-                // 横並びのレイアウト調整
-                float last_button_x2 = ImGui::GetItemRectMax().x;
-                float next_button_x2 = last_button_x2 + ImGui::GetStyle().ItemSpacing.x + 140;
-                if (i < 5 && next_button_x2 < window_visible_x2) {
-                    ImGui::SameLine();
-                }
+                ImGui::PopID();
             }
             ImGui::EndTabItem();
         }
-
-        // ブロック選択UIの近くに追加
-        if (selectedBlockType_ == BlockType::MovingFloor) {
-            ImGui::Separator();
-            ImGui::Text("Moving Floor Settings");
-            // X, Y, Z の移動量を設定するスライダー（-10マス 〜 10マス の範囲など）
-            ImGui::SliderInt("Move X", &currentMoveOffset_.x, -10, 10);
-            ImGui::SliderInt("Move Y", &currentMoveOffset_.y, -10, 10);
-            ImGui::SliderInt("Move Z", &currentMoveOffset_.z, -10, 10);
-        }
         ImGui::EndTabBar();
     }
-
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    ImGui::Text("2. Action");
-    // 回転ボタン（Rキーと同等）
-    if (ImGui::Button("Rotate (R)", ImVec2(-FLT_MIN, 30))) {
-        const Int3 &cursor = mapCursor->GetIndex();
-        const MapCell *cell = stageMap.GetCell(cursor.x, cursor.y, cursor.z);
-        if (cell && cell->type != BlockType::None) {
-            stageMap.EditCell(cursor, [](MapCell &value) { value.rotationY += 1.5708f; });
-            if (stageRenderer) {
-                stageRenderer->BuildFromStageMap(stageMap);
-            }
-        }
+    if ((selectedBlockType_ == BlockType::Ground || selectedBlockType_ == BlockType::Wall) &&
+        bubbleInsideCustomSlot_ == 0) {
+        const char *names[]{"基本の素材", "苔むした石", "砂岩",         "敷石",  "木材",
+                            "赤レンガ",   "青灰色の石", "青緑のタイル", "大理石"};
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::Combo("##TerrainMaterial", &terrainMaterialSelection_, names, IM_ARRAYSIZE(names));
+        ImGui::TextDisabled("↑ 地面・壁の素材");
     }
-
+    if (selectedBlockType_ == BlockType::MovingFloor) {
+        ImGui::Text("足場の移動先（今の場所から何マス）");
+        ImGui::SliderInt("横 X", &currentMoveOffset_.x, -10, 10);
+        ImGui::SliderInt("高さ Y", &currentMoveOffset_.y, -10, 10);
+        ImGui::SliderInt("奥行 Z", &currentMoveOffset_.z, -10, 10);
+    }
     ImGui::Spacing();
-
-    // 配置実行ボタン（Enterキーと同等）
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.6f, 0.2f, 0.2f, 1.0f));
-    if (ImGui::Button("PLACE (Enter)", ImVec2(-FLT_MIN, 40))) {
+    ImGui::Separator();
+    ImGui::TextColored({.55f, .83f, 1, 1}, "2 カーソルの場所へ置く");
+    ImGui::PushStyleColor(ImGuiCol_Button, {.12f, .40f, .53f, 1});
+    if (ImGui::Button("置く  [ Enter / Space ]", {-FLT_MIN, 42})) {
         ApplyPlacement(stageMap, stageRenderer, mapCursor, player);
     }
     ImGui::PopStyleColor();
-
-    // 削除ボタン（Spaceキーと同等）
-    if (ImGui::Button("REMOVE (Space)", ImVec2(-FLT_MIN, 40))) {
-        stageMap.RemoveBlock(mapCursor->GetIndex());
+    const auto cursor = mapCursor->GetIndex();
+    const auto *cell = stageMap.GetCell(cursor.x, cursor.y, cursor.z);
+    const bool empty = !cell || cell->type == BlockType::None;
+    ImGui::TextWrapped("この場所：%s", empty ? "まだ何もありません" : StageEditorLabels::Name(cell->type));
+    ImGui::BeginDisabled(empty);
+    if (ImGui::Button("向きを変える  [ R ]", {-FLT_MIN, 32})) {
+        stageMap.EditCell(cursor, [](MapCell &value) { value.rotationY += 1.5708f; });
         if (stageRenderer) {
             stageRenderer->BuildFromStageMap(stageMap);
         }
     }
-
+    ImGui::PushStyleColor(ImGuiCol_Button, {.48f, .22f, .22f, 1});
+    if (ImGui::Button("消す  [ Delete ]", {-FLT_MIN, 32})) {
+        stageMap.RemoveBlock(cursor);
+        if (stageRenderer) {
+            stageRenderer->BuildFromStageMap(stageMap);
+        }
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+    ImGui::Spacing();
 #endif
 }
 
@@ -1289,6 +1345,10 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
     } else {
         // 通常のブロック配置
         int variant = selectedBlockType_ == BlockType::Key && collectibleKey_ ? 1 : 0;
+        if ((selectedBlockType_ == BlockType::Ground || selectedBlockType_ == BlockType::Wall) &&
+            bubbleInsideCustomSlot_ == 0 && terrainMaterialSelection_ > 0) {
+            variant = TerrainMaterials::FirstVariant + terrainMaterialSelection_ - 1;
+        }
         if (selectedBlockType_ == BlockType::BubblePickup) {
             // シャボン玉の場合：中身のベースタイプとカスタムIDをパックして variant に仕込む
             variant = PackBubbleContents(bubbleInsideBlockType_, bubbleInsideCustomSlot_);

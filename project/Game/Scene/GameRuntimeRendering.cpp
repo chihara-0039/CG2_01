@@ -1,4 +1,5 @@
-﻿// 描画パスと可視化処理を、更新・ゲーム進行から分離する。
+#include "EditorWorkspaceLayout.h"
+// 描画パスと可視化処理を、更新・ゲーム進行から分離する。
 #include "GameRuntime.h"
 #include <algorithm>
 #include <cmath>
@@ -18,25 +19,15 @@ struct EditorViewportRect {
 };
 
 // エディタのパネルを除いた、3D表示領域の矩形を求める。
-EditorViewportRect GetEditorViewportRect() {
-    const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
-    const float width = (std::max)(displaySize.x, 1.0f);
-    const float height = (std::max)(displaySize.y, 1.0f);
-
-    const float leftPanel = std::clamp(width * 0.15f, 240.0f, 300.0f);
-    const float rightPanel = std::clamp(width * 0.20f, 340.0f, 400.0f);
-    const float toolbarHeight = 38.0f;
-    float bottomPanel = std::clamp(height * 0.32f, 280.0f, 420.0f);
-    if (height < 820.0f) {
-        bottomPanel = std::clamp(height * 0.28f, 220.0f, 320.0f);
-    }
-    return {leftPanel, toolbarHeight, (std::max)(480.0f, width - leftPanel - rightPanel),
-            (std::max)(300.0f, height - toolbarHeight - bottomPanel)};
+EditorViewportRect GetEditorViewportRect(bool stageEditor) {
+    const auto display = ImGui::GetIO().DisplaySize;
+    const auto layout = EditorWorkspaceLayout::Make(display.x, display.y, stageEditor);
+    return {layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight};
 }
 
 // エディタの表示領域へ、ビューポートと描画範囲を設定する。
-void SetEditorSceneViewport(ID3D12GraphicsCommandList *commandList) {
-    const EditorViewportRect rect = GetEditorViewportRect();
+void SetEditorSceneViewport(ID3D12GraphicsCommandList *commandList, bool stageEditor) {
+    const EditorViewportRect rect = GetEditorViewportRect(stageEditor);
     const D3D12_VIEWPORT viewport = {rect.x, rect.y, rect.width, rect.height, 0.0f, 1.0f};
     const D3D12_RECT scissor = {static_cast<LONG>(rect.x), static_cast<LONG>(rect.y),
                                 static_cast<LONG>(rect.x + rect.width), static_cast<LONG>(rect.y + rect.height)};
@@ -67,7 +58,7 @@ void GameRuntime::DrawCollisionDebugBoxes() {
     const float viewportWidth = ImGui::GetIO().DisplaySize.x;
     const float viewportHeight = ImGui::GetIO().DisplaySize.y;
 #else
-    const EditorViewportRect editorViewport = GetEditorViewportRect();
+    const EditorViewportRect editorViewport = GetEditorViewportRect(currentMode_ == AppMode::StageEditor);
     const float viewportLeft = editorViewport.x;
     const float viewportTop = editorViewport.y;
     const float viewportWidth = editorViewport.width;
@@ -244,7 +235,7 @@ void GameRuntime::Draw() {
         postProcess_.EndRender(commandList);
         dxCommon->PreDraw(false);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-        SetEditorSceneViewport(commandList);
+        SetEditorSceneViewport(commandList, currentMode_ == AppMode::StageEditor);
 #endif
         postProcess_.DrawToBackBuffer(commandList, camera->GetProjectionMatrix());
     } else {
@@ -252,7 +243,7 @@ void GameRuntime::Draw() {
         D3D12_VIEWPORT viewport = {0.0f, 0.0f, (float)WinApp::kWindowWidth, (float)WinApp::kWindowHeight, 0.0f, 1.0f};
         D3D12_RECT scissor = {0, 0, WinApp::kWindowWidth, WinApp::kWindowHeight};
 #else
-        const EditorViewportRect editorViewport = GetEditorViewportRect();
+        const EditorViewportRect editorViewport = GetEditorViewportRect(currentMode_ == AppMode::StageEditor);
         D3D12_VIEWPORT viewport = {
             editorViewport.x, editorViewport.y, editorViewport.width, editorViewport.height, 0.0f, 1.0f};
         D3D12_RECT scissor = {static_cast<LONG>(editorViewport.x), static_cast<LONG>(editorViewport.y),
@@ -622,7 +613,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     float left = 0, top = 0, width = static_cast<float>(WinApp::kWindowWidth),
           height = static_cast<float>(WinApp::kWindowHeight);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    const auto viewport = GetEditorViewportRect();
+    const auto viewport = GetEditorViewportRect(currentMode_ == AppMode::StageEditor);
     left = viewport.x;
     top = viewport.y;
     width = viewport.width;

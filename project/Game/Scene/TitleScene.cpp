@@ -205,7 +205,8 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
 
         Input *input = game.GetInput();
         if (showPressSpace_ && input &&
-            (input->TriggerKey(DIK_SPACE) || input->TriggerControllerButton(XINPUT_GAMEPAD_A))) {
+            (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) ||
+             input->TriggerControllerButton(XINPUT_GAMEPAD_A))) {
             startRequested_ = true;
             startAnimationTimer_ = 0.0f;
             showPressSpace_ = false;

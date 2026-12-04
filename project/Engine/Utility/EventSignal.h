@@ -38,6 +38,7 @@ template <class Event> class EventSignal {
         }
 
       private:
+        // 接続を発行する通知元だけが、非公開コンストラクタを利用する。
         friend class EventSignal;
         Connection(std::weak_ptr<Storage> storage, size_t id) : storage_(std::move(storage)), id_(id) {}
         std::weak_ptr<Storage> storage_;

@@ -1,4 +1,4 @@
-beginnerTrail.txt
-mechanismGardens.txt
+rotationHarbor.txt
+rotationCitadel.txt
 skylineRelay.txt
 expeditionGrandTour.txt

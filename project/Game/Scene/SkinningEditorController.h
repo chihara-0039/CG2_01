@@ -124,6 +124,15 @@ class SkinningEditorController {
     bool ReloadExternalLevel(const std::string &filePath);
 
   private:
+    // サイドパネルを役割ごとに構成する。
+    void DrawModelSelectionPanel(Player *player, Model *defaultObjModel);
+    void DrawAnimationSelectionPanel();
+    void DrawSkinnedMeshSettingsPanel();
+    void DrawWeaponSettingsPanel();
+    void DrawCameraPresetPanel(Camera *camera);
+    void DrawMotionEditorPanel();
+    void DrawBoneTransformPanel();
+
     // ========== 内部処理 ==========
 
     /// <summary>
@@ -242,6 +251,10 @@ class SkinningEditorController {
     std::string savedPreviewModelPath_;   ///< 再起動後に復元するモデルパス。
     std::vector<D3D12_GPU_DESCRIPTOR_HANDLE> assetThumbnailHandles_; ///< ImGui 用ヒープにコピー済みのサムネイルハンドル
     std::vector<bool> assetHasThumbnail_;                            ///< サムネイルが実在するかどうか
+    std::vector<std::string> assetThumbnailPaths_;
+    std::vector<bool> assetThumbnailAttempted_;
+    int thumbnailLoadsRemaining_ = 2;
+    void EnsureAssetThumbnail(int index);
     std::unordered_map<uint32_t, D3D12_GPU_DESCRIPTOR_HANDLE> assetThumbnailCache_;
     // OBJ と glTF の境界インデックスを記録しておく (ChangePreviewModel での分岐に使用)
     int objStartIndex_ = 1;        ///< OBJ ファイルが始まるインデックス (通常 1)

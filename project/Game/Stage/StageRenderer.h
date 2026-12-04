@@ -1,9 +1,13 @@
-﻿#pragma once
+#pragma once
 #include <vector>
 #include <memory>
 #include <unordered_map>
 #include "StageMap.h"
+#include "TerrainMaterialCatalog.h"
 #include "PlacementPreviewState.h"
+#include "IslandTurnMotion.h"
+#include <chrono>
+#include <functional>
 #include <optional>
 #include "Object3d.h"
 #include "Object3dCommon.h"
@@ -32,6 +36,12 @@ class StageRenderer {
 
     void UpdateEffect(const StageMap &stageMap);
     void SetGoalVisual(int state);
+    void BeginRegionTurn(const StageMap &map, const RotationRegion &region, bool reverse);
+    using TurnFeedback =
+        std::function<void(const Vector3 &position, const Vector3 &velocity, float strength, bool emitStones)>;
+    void SetTurnFeedback(TurnFeedback callback) { turnFeedback_ = std::move(callback); }
+    void AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP);
+    bool IsTurning() const { return turnMotion_.Active(); }
 
     void ApplyPSwitchVisualState(const StageMap &stageMap);
 
@@ -46,8 +56,35 @@ class StageRenderer {
     void ApplyOnOffVisualState(const StageMap &stageMap);
 
   private:
+    void BuildCloudVisuals(const StageMap &stageMap);
+    void BuildCellVisuals(const StageMap &stageMap);
+
+    struct TurningObject {
+        Object3d *object;
+        Transform target;
+    };
+    std::vector<TurningObject> turningObjects_;
+    IslandTurnMotion turnMotion_;
+    static constexpr size_t TurnFeedbackPhaseCount = 4;
+    // 発生位置と落石の有無を一組で保持する。配列の並び順には依存しない。
+    struct TurnEmitter {
+        Vector3 position;
+        bool emitStones;
+    };
+    Model *ResolveTerrainModel(const StageMap &map, const MapCell &cell, const Int3 &position) const;
+    void PrepareTurnEmitters(const StageMap &map, const RotationRegion &region);
+    void UpdateTurnFeedback(float deltaTime);
+    void EmitTurnFeedback(float strength);
+    std::vector<TurnEmitter> turnEmitters_;
+    TurnFeedback turnFeedback_;
+    float turnEffectsTime_ = 0;
+    size_t turnEffectPhase_ = 0;
+    bool turnReverse_ = false;
+    Vector3 turnPivot_{};
+    std::chrono::steady_clock::time_point turnUpdated_{};
     Object3dCommon *object3dCommon_ = nullptr;
 
+    std::array<std::unique_ptr<Model>, TerrainMaterials::Catalog.size()> terrainMaterialModels_;
     std::unique_ptr<Model> groundModel_;
     std::unique_ptr<Model> dioramaGrass_, dioramaStone_, dioramaBridge_, dioramaCloud_;
     std::unique_ptr<Model> wallModel_;
@@ -57,11 +94,9 @@ class StageRenderer {
     std::unique_ptr<Model> doorModel_;
     std::unique_ptr<Model> pSwichModel_;
     std::unique_ptr<Model> pBlockOnModel_;
-    //Model* PBlockOff_ = nullptr;
     std::unique_ptr<Model> crumbleModel_;
     std::unique_ptr<Model> iceBlockModel_;
     std::unique_ptr<Model> movingFloorModel_;
-    // ▼ 追加 ▼
     std::unique_ptr<Model> keyModel_;
     std::unique_ptr<Model> keyBlockModel_;
     // 中間地点
@@ -108,7 +143,7 @@ class StageRenderer {
     // ステージ内のすべての動く足場を管理するリスト
     std::vector<MovingFloorInstance> movingFloorInstances_;
 
-    // 動く足場の管理リストの近くに追加
+    // 時間差ブロックの描画対象。
     struct CrumblingFloorInstance {
         Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
         Int3 cellIndex;             // StageMap上での [x, y, z] 位置
