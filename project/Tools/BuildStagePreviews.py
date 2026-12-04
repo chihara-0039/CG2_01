@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 import recover_models
 
 root=Path(__file__).resolve().parents[1]
-names=['beginnerTrail.txt','mechanismGardens.txt','skylineRelay.txt','expeditionGrandTour.txt']
+names=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt']
 out=root/'Resources/Models/StagePreviews';out.mkdir(exist_ok=True)
 colors=[(0,0,0),(113,163,79),(213,213,188),(161,102,57),(255,205,75),(148,231,255),
         (255,222,65),(77,215,190),(164,100,221),(255,168,61),(255,205,78),(160,106,64),

@@ -1,4 +1,4 @@
-﻿#include "StarGetPresentation.h"
+#include "StarGetPresentation.h"
 #include <cstring>
 
 namespace {
@@ -106,8 +106,9 @@ float StarGetPresentation::DeltaTime() {
 void StarGetPresentation::Update(float time, Player &player, Camera &camera, const StageMap &map,
                                  ParticleManager *particles, const Matrix4x4 &lightVP, bool moveCamera) {
     const auto f = StarGet::Evaluate(time);
+    const float modelScale = player.GetVisualScale();
     const float angle = yaw_ + .22f * StarGet::Ease(time / StarGet::kDuration);
-    const Vector3 target{foot_.x, foot_.y + 1.15f, foot_.z};
+    const Vector3 target{foot_.x, foot_.y + 1.15f * modelScale, foot_.z};
     if (moveCamera) {
         const Vector3 offset{std::sin(angle) * 6.0f, 2, std::cos(angle) * 6.0f};
         const float fraction = ClearFraction(map, target, offset);
@@ -132,8 +133,9 @@ void StarGetPresentation::Update(float time, Player &player, Camera &camera, con
     }
     // 星を頭の真上から外し、掲げた右手の先へ置く。
     const float facing = player.GetRotation().y;
-    const Vector3 trophy{foot_.x - .72f * std::cos(facing) - .10f * std::sin(facing), foot_.y + 1.65f + f.hop,
-                         foot_.z + .72f * std::sin(facing) - .10f * std::cos(facing)};
+    const Vector3 trophy{foot_.x - (.72f * std::cos(facing) + .10f * std::sin(facing)) * modelScale,
+                         foot_.y + 1.65f * modelScale + f.hop,
+                         foot_.z + (.72f * std::sin(facing) - .10f * std::cos(facing)) * modelScale};
     starPosition_ = Mix(source_, trophy, f.lift);
     object_->SetPosition(starPosition_);
     object_->SetRotation({.08f * std::sin(time * 3), angle + f.spin, .08f * std::sin(time * 4)});

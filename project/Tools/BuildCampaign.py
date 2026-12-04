@@ -116,7 +116,7 @@ for x,z in [(3,3),(14,3),(32,3),(3,27),(32,27)]:
     for y in (3,4): c.put(x,y,z,2)
 c.save()
 
-campaign=[('beginnerTrail.txt','01 FIRST EXPEDITION'),('mechanismGardens.txt','02 KEY AND SWITCH'),
+campaign=[('rotationHarbor.txt','01 ROTATING HARBOR'),('rotationCitadel.txt','02 SKY CITADEL'),
           ('skylineRelay.txt','03 SKYLINE RELAY'),('expeditionGrandTour.txt','04 GRAND TOUR')]
 legacy=[('gameStage01.txt','05 ORIGINAL 01'),('gameStage02.txt','06 ORIGINAL 02'),('stage04.txt','07 ORIGINAL 04'),
         ('new_stage_03.txt','08 ORIGINAL 03 A'),('stage_03 .txt','09 ORIGINAL 03 B'),
@@ -145,7 +145,7 @@ guide('select-pad.png','ステージ選択　十字キー：選択　A：決定�
       '01 → 02 → 03 → 04 の順で要素を体験できます。旧ステージも自由に選べます。')
 guide('clear.png','クリア！　Space / Enter：ステージ選択へ', 'Esc：タイトルへ戻る',(704,64))
 guide('clear-pad.png','クリア！　A：ステージ選択へ', 'B：タイトルへ戻る',(704,64))
-hints=[('01 はじめての探検','シャボン玉を2個集めてゴールへ。Bで所持品、1でパーツ選択。梯子はW/S。'),
+hints=[('01 風見の橋','台座で島を回して北の鍵へ。3個そろえて東のスターへ。'),
        ('02 鍵とスイッチの庭','鍵はFで拾い、鍵の壁へ接触。PスイッチもF。シャボン玉は4個。'),
        ('03 空中回廊','細い道・時間足場・動く足場を見回そう。頂上へは梯子。回収は4個。'),
        ('04 総合探検','鍵・スイッチ・梯子・足場づくりを組み合わせ、10個回収して頂上へ。')]

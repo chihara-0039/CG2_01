@@ -38,4 +38,13 @@ class HitEffectEditorView {
     };
 
     void Draw(Context &context);
+
+  private:
+    static void DrawCoreShape(Context &context);
+    static void DrawDetail(Context &context);
+    static void DrawColors(Context &context);
+    static void DrawRandomization(Context &context);
+    static void DrawPresets(Context &context);
+    static void DrawSavedPresets(Context &context);
+    static void DrawSpawn(Context &context);
 };

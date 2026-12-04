@@ -1,8 +1,9 @@
-﻿#include "TextureManager.h"
+#include "TextureManager.h"
 #include <DirectXTex.h>
 #include <vector>
 #include <cassert>
 #include <format>
+#include <filesystem>
 
 using namespace Microsoft::WRL;
 
@@ -163,14 +164,46 @@ void TextureManager::Initialize(DirectXCommon *dxCommon, SrvManager *srvManager)
     textures_.push_back(defaultData);
 }
 
+namespace {
+// 区切り文字・相対要素・英字の大文字小文字を、キャッシュ用に統一する。
+std::string TextureCacheKey(const std::string &path) {
+    const std::u8string utf8(path.begin(), path.end());
+    const auto normalized = std::filesystem::path(utf8).lexically_normal().generic_u8string();
+    std::string key(normalized.begin(), normalized.end());
+    for (char &value : key) {
+        if (value >= 'A' && value <= 'Z') {
+            value += 'a' - 'A';
+        }
+    }
+    return key;
+}
+}
+
+// 容量の基準は共通SRVヒープに一本化し、満杯なら白画像へフォールバックする。
+bool TextureManager::HasFreeSlot() {
+    const bool available = srvManager_ && srvManager_->GetUseCount() < srvManager_->GetMaxCount();
+    if (!available && !capacityWarningReported_) {
+        OutputDebugStringA("[TextureManager] SRV capacity reached; using the default texture.\n");
+        capacityWarningReported_ = true;
+    }
+    return available;
+}
+
 // テクスチャの読み込み関数。指定されたファイルパスからテクスチャを読み込み、SRVを作成して管理する。既に同じファイルパスのテクスチャが読み込まれている場合は、そのテクスチャのハンドルを返す。
 uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     // 1. 既に読み込み済みかチェック
-    if (fileMap_.contains(filePath)) {
-        return fileMap_[filePath];
+    if (const auto loaded = fileMap_.find(filePath); loaded != fileMap_.end()) {
+        return loaded->second;
     }
-    // 新規読み込みの場合は、テクスチャ数の上限をチェックしてから読み込む。上限を超える場合は、assertで強制停止させる。
-    assert(textures_.size() < kMaxTextures);
+    const std::string key = TextureCacheKey(filePath);
+    if (const auto loaded = fileMap_.find(key); loaded != fileMap_.end()) {
+        const uint32_t handle = loaded->second;
+        fileMap_.emplace(filePath, handle);
+        return handle;
+    }
+    if (!HasFreeSlot()) {
+        return 0;
+    }
 
     // 2. ファイル読み込み (DirectXTex)
     DirectX::ScratchImage image;
@@ -389,6 +422,7 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     srvManager_->CreateSRV(index, data.resource.Get(), srvDesc);
 
     textures_.push_back(data);
+    fileMap_[key] = index;
     fileMap_[filePath] = index;
 
     return index;
@@ -428,7 +462,9 @@ ID3D12Resource *TextureManager::GetResource(uint32_t textureHandle) const {
 
 // 外部で作成したテクスチャを、通常の画像と同じ参照先に登録する。
 uint32_t TextureManager::RegisterExternalTexture(ID3D12Resource *resource) {
-    assert(textures_.size() < kMaxTextures);
+    if (!resource || !HasFreeSlot()) {
+        return 0;
+    }
 
     // 1. 新しい空きスロットを確保
     uint32_t index = srvManager_->Allocate();

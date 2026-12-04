@@ -341,6 +341,17 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
         preset.pivotYRate = 0.45f;
         break;
 
+    case 8:
+        // 大型マップでも足元を小さくしない。全景は開始演出と選択プレビューで見せる。
+        preset.enableWallTransparency = false;
+        preset.wallTransparencyAlpha = 1;
+        preset.angle = 2.f;
+        preset.pitch = .72f;
+        preset.distanceRate = 22.f / maxStageSize;
+        preset.heightRate = 16.f / maxStageSize;
+        preset.fov = .66f;
+        preset.pivotYRate = .35f;
+        break;
     case 7:
         // Grand tour: show the local challenge clearly; the arrival tour shows the whole island.
         preset.enableWallTransparency = false;

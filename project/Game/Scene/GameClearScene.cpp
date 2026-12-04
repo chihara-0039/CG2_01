@@ -1,4 +1,4 @@
-﻿#include "GameClearScene.h"
+#include "GameClearScene.h"
 #include "GameRuntime.h"
 #include <cmath>
 #include <cstring>
@@ -31,6 +31,7 @@ Sound::SoundData GameClearScene::MakeSound(bool stamp) {
 // クリア手帳を準備し、初期値と必要なリソースを設定する。
 void GameClearScene::Initialize(GameRuntime &game) {
     game.OnSceneEntered(SceneType::GameClear);
+    game.SetResultMenuSelection(0);
     elapsed_ = 0;
     inspection_ = {};
     lastUpdate_ = std::chrono::steady_clock::now();
@@ -170,13 +171,20 @@ void GameClearScene::Finalize(GameRuntime &game) {
 
 // 打刻が終わるまでは決定入力を受け付けず、完了後はこの状態が遷移先を選ぶ。
 void GameClearScene::HandleNavigation(GameRuntime &game, bool stampFinished) {
-    if (stampFinished) {
-        const auto *input = game.GetInput();
-        if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) || input->TriggerControllerButton(XINPUT_GAMEPAD_A)) {
+    if (!stampFinished) {
+        return;
+    }
+    const auto *input = game.GetInput();
+    const int selection = MenuNavigation::Move(game.GetResultMenuSelection(), 2, *input);
+    game.SetResultMenuSelection(selection);
+    if (MenuNavigation::Confirm(*input)) {
+        if (selection == 0) {
             game.PrepareReturnToStageSelect();
             game.RequestSceneChange(SceneType::StageSelect);
-        } else if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+        } else {
             game.RequestSceneChange(SceneType::Title);
         }
+    } else if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+        game.RequestSceneChange(SceneType::Title);
     }
 }

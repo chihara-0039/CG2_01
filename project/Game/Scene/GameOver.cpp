@@ -1,4 +1,5 @@
 #include "GameOver.h"
+#include "MenuNavigation.h"
 #include "ParticleManager.h"
 #include <algorithm>
 #include <cmath>
@@ -141,9 +142,7 @@ GameOver::Action GameOver::Update(Camera *camera, const Input &input, bool visib
     if (!flow_.MenuReady()) {
         return Action::None;
     }
-    if (input.TriggerKey(DIK_W) || input.TriggerKey(DIK_S) || input.TriggerKey(DIK_UP) || input.TriggerKey(DIK_DOWN) ||
-        input.TriggerControllerButton(XINPUT_GAMEPAD_DPAD_UP) ||
-        input.TriggerControllerButton(XINPUT_GAMEPAD_DPAD_DOWN)) {
+    if (MenuNavigation::Move(0, 2, input) != 0) {
         flow_.MoveSelection();
         sound_.SoundPlay(cursorSound_, .5f);
         UpdateSprites();

@@ -1,4 +1,4 @@
-﻿#include "BlockInventoryUI.h"
+#include "BlockInventoryUI.h"
 #include "InventoryNavigation.h"
 #include "DirectXCommon.h"
 #include <cassert>
@@ -425,10 +425,14 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
             }
             available.push_back(i);
         }
-        const int dx = (input->TriggerKey(DIK_RIGHT) || input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_RIGHT)) -
-                       (input->TriggerKey(DIK_LEFT) || input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_LEFT));
-        const int dy = (input->TriggerKey(DIK_DOWN) || input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_DOWN)) -
-                       (input->TriggerKey(DIK_UP) || input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_UP));
+        const int dx = (input->TriggerKey(DIK_RIGHT) || input->TriggerKey(DIK_D) ||
+                        input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_RIGHT)) -
+                       (input->TriggerKey(DIK_LEFT) || input->TriggerKey(DIK_A) ||
+                        input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_LEFT));
+        const int dy = (input->TriggerKey(DIK_DOWN) || input->TriggerKey(DIK_S) ||
+                        input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_DOWN)) -
+                       (input->TriggerKey(DIK_UP) || input->TriggerKey(DIK_W) ||
+                        input->TriggerControllerButton(XINPUT_GAMEPAD_DPAD_UP));
         const int position = InventoryNavigation::Move(selectedPosition, static_cast<int>(available.size()), dx, dy);
         if (position >= 0) {
             const auto &btn = buttons_[available[position]];
@@ -437,7 +441,8 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
         }
 
         if (panelFlow_.CurrentPhase() == State::Opened &&
-            (input->TriggerControllerButton(XINPUT_GAMEPAD_A) || input->TriggerKey(DIK_RETURN)) &&
+            (input->TriggerControllerButton(XINPUT_GAMEPAD_A) || input->TriggerKey(DIK_RETURN) ||
+             input->TriggerKey(DIK_SPACE)) &&
             selectedBlockType_ != BlockType::None) {
             ConfirmSelection();
         } else if (panelFlow_.CurrentPhase() == State::Opened &&

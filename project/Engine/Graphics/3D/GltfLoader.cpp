@@ -1,4 +1,4 @@
-﻿#define NOMINMAX
+#define NOMINMAX
 #define _CRT_SECURE_NO_WARNINGS
 #define TINYGLTF_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
@@ -173,41 +173,10 @@ bool HasExternalRotation(const Quaternion &rotation) {
 }
 
 // glTFのメッシュ・関節・アニメーションをエンジン側のデータへ変換する。
-bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureManager, const std::string &filePath,
-                               std::vector<SkinnedVertexData> &outVertices, std::vector<Joint> &outJoints,
-                               std::vector<MotionData> &outMotions, std::string &outTexturePath) {
-    tinygltf::Model model;
-    tinygltf::TinyGLTF loader;
-    std::string err;
-    std::string warn;
 
-    bool ret = false;
-    std::filesystem::path path(filePath);
-    std::string ext = path.extension().string();
-
-    if (ext == ".glb") {
-        ret = loader.LoadBinaryFromFile(&model, &err, &warn, filePath);
-    } else {
-        ret = loader.LoadASCIIFromFile(&model, &err, &warn, filePath);
-    }
-
-    if (!warn.empty()) {
-        OutputDebugStringA(("GltfLoader Warn: " + warn + "\n").c_str());
-    }
-    if (!err.empty()) {
-        OutputDebugStringA(("GltfLoader Error: " + err + "\n").c_str());
-    }
-
-    if (!ret) {
-        OutputDebugStringA(("GltfLoader: Failed to load glTF file: " + filePath + "\n").c_str());
-        return false;
-    }
-
-    if (model.meshes.empty()) {
-        OutputDebugStringA("GltfLoader: No meshes found in glTF file.\n");
-        return false;
-    }
-
+namespace {
+// モデルの画像参照を、モデルファイルからの相対パスとして解決する。
+void ExtractTexturePath(const tinygltf::Model &model, const std::filesystem::path &path, std::string &outTexturePath) {
     // 1. テクスチャパスの取得
     outTexturePath = "Resources/Models/Work/human/white.png";
     if (!model.images.empty()) {
@@ -234,7 +203,10 @@ bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureM
             }
         }
     }
+}
 
+// ジョイント階層・基準姿勢・逆バインド行列を構築する。
+void ExtractSkeleton(const tinygltf::Model &model, std::vector<Joint> &outJoints) {
     // 2. ジョイント（スケルトン）の構築
     outJoints.clear();
     if (!model.skins.empty()) {
@@ -352,7 +324,10 @@ bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureM
             outJoints.push_back(root);
         }
     }
+}
 
+// 形状・材質色・ウェイトを、描画用の頂点列へ展開する。
+void ExtractVertices(const tinygltf::Model &model, std::vector<SkinnedVertexData> &outVertices) {
     // 3. メッシュ（頂点・インデックス・スキンウェイト）のパース
     outVertices.clear();
 
@@ -519,7 +494,11 @@ bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureM
             }
         } // end for prim
     } // end for mesh
+}
 
+// 各アニメーションを、関節ごとの時刻順キーフレームへ変換する。
+void ExtractMotions(const tinygltf::Model &model, const std::vector<Joint> &outJoints,
+                    std::vector<MotionData> &outMotions) {
     // 4. アニメーションのパース
     outMotions.clear();
 
@@ -703,6 +682,49 @@ bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureM
             }
         }
     }
+}
 
+}
+
+// glTFの読込を行い、画像参照・骨格・頂点・モーションの順に取り出す。
+bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureManager, const std::string &filePath,
+                               std::vector<SkinnedVertexData> &outVertices, std::vector<Joint> &outJoints,
+                               std::vector<MotionData> &outMotions, std::string &outTexturePath) {
+    tinygltf::Model model;
+    tinygltf::TinyGLTF loader;
+    std::string err;
+    std::string warn;
+
+    bool ret = false;
+    std::filesystem::path path(filePath);
+    std::string ext = path.extension().string();
+
+    if (ext == ".glb") {
+        ret = loader.LoadBinaryFromFile(&model, &err, &warn, filePath);
+    } else {
+        ret = loader.LoadASCIIFromFile(&model, &err, &warn, filePath);
+    }
+
+    if (!warn.empty()) {
+        OutputDebugStringA(("GltfLoader Warn: " + warn + "\n").c_str());
+    }
+    if (!err.empty()) {
+        OutputDebugStringA(("GltfLoader Error: " + err + "\n").c_str());
+    }
+
+    if (!ret) {
+        OutputDebugStringA(("GltfLoader: Failed to load glTF file: " + filePath + "\n").c_str());
+        return false;
+    }
+
+    if (model.meshes.empty()) {
+        OutputDebugStringA("GltfLoader: No meshes found in glTF file.\n");
+        return false;
+    }
+
+    ExtractTexturePath(model, path, outTexturePath);
+    ExtractSkeleton(model, outJoints);
+    ExtractVertices(model, outVertices);
+    ExtractMotions(model, outJoints, outMotions);
     return true;
 }

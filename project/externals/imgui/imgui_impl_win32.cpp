@@ -83,6 +83,7 @@ typedef DWORD (WINAPI *PFN_XInputGetState)(DWORD, XINPUT_STATE*);
 
 struct ImGui_ImplWin32_Data
 {
+    ImVec2                      LogicalDisplaySize; // CG2: fixed render-target coordinates
     HWND                        hWnd;
     HWND                        MouseHwnd;
     int                         MouseTrackedArea;   // 0: not tracked, 1: client are, 2: non-client area
@@ -109,6 +110,26 @@ struct ImGui_ImplWin32_Data
 static ImGui_ImplWin32_Data* ImGui_ImplWin32_GetBackendData()
 {
     return ImGui::GetCurrentContext() ? (ImGui_ImplWin32_Data*)ImGui::GetIO().BackendPlatformUserData : nullptr;
+}
+
+// CG2: メッセージ経由・静止時の補完入力を、同じ座標系へ変換する。
+void ImGui_ImplWin32_SetLogicalDisplaySize(ImVec2 size)
+{
+    ImGui_ImplWin32_Data* bd = ImGui_ImplWin32_GetBackendData();
+    if (bd) {
+        bd->LogicalDisplaySize = size;
+    }
+}
+
+static ImVec2 ImGui_ImplWin32_MouseScale()
+{
+    ImGui_ImplWin32_Data* bd = ImGui_ImplWin32_GetBackendData();
+    RECT client{};
+    if (bd && bd->LogicalDisplaySize.x > 0 && bd->LogicalDisplaySize.y > 0 &&
+        ::GetClientRect(bd->hWnd, &client) && client.right > 0 && client.bottom > 0) {
+        return ImVec2(bd->LogicalDisplaySize.x / client.right, bd->LogicalDisplaySize.y / client.bottom);
+    }
+    return ImVec2(1.0f, 1.0f);
 }
 
 // Functions
@@ -262,7 +283,8 @@ static void ImGui_ImplWin32_UpdateMouseData()
         // (Optional) Set OS mouse position from Dear ImGui if requested (rarely used, only when ImGuiConfigFlags_NavEnableSetMousePos is enabled by user)
         if (io.WantSetMousePos)
         {
-            POINT pos = { (int)io.MousePos.x, (int)io.MousePos.y };
+            const ImVec2 scale = ImGui_ImplWin32_MouseScale();
+            POINT pos = { (int)(io.MousePos.x / scale.x), (int)(io.MousePos.y / scale.y) };
             if (::ClientToScreen(bd->hWnd, &pos))
                 ::SetCursorPos(pos.x, pos.y);
         }
@@ -273,7 +295,10 @@ static void ImGui_ImplWin32_UpdateMouseData()
         {
             POINT pos;
             if (::GetCursorPos(&pos) && ::ScreenToClient(bd->hWnd, &pos))
-                io.AddMousePosEvent((float)pos.x, (float)pos.y);
+            {
+                const ImVec2 scale = ImGui_ImplWin32_MouseScale();
+                io.AddMousePosEvent(pos.x * scale.x, pos.y * scale.y);
+            }
         }
     }
 }
@@ -344,7 +369,9 @@ void    ImGui_ImplWin32_NewFrame()
     // Setup display size (every frame to accommodate for window resizing)
     RECT rect = { 0, 0, 0, 0 };
     ::GetClientRect(bd->hWnd, &rect);
-    io.DisplaySize = ImVec2((float)(rect.right - rect.left), (float)(rect.bottom - rect.top));
+    io.DisplaySize = bd->LogicalDisplaySize.x > 0 && bd->LogicalDisplaySize.y > 0
+        ? bd->LogicalDisplaySize
+        : ImVec2((float)(rect.right - rect.left), (float)(rect.bottom - rect.top));
 
     // Setup time step
     INT64 current_time = 0;
@@ -534,7 +561,8 @@ IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARA
         POINT mouse_pos = { (LONG)GET_X_LPARAM(lParam), (LONG)GET_Y_LPARAM(lParam) };
         if (msg == WM_NCMOUSEMOVE && ::ScreenToClient(hwnd, &mouse_pos) == FALSE) // WM_NCMOUSEMOVE are provided in absolute coordinates.
             break;
-        io.AddMousePosEvent((float)mouse_pos.x, (float)mouse_pos.y);
+        const ImVec2 scale = ImGui_ImplWin32_MouseScale();
+        io.AddMousePosEvent(mouse_pos.x * scale.x, mouse_pos.y * scale.y);
         break;
     }
     case WM_MOUSELEAVE:

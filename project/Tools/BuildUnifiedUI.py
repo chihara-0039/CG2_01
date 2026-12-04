@@ -1,4 +1,4 @@
-﻿# 共通テーマを使って、ゲーム内のUI素材をまとめて生成する。
+# 共通テーマを使って、ゲーム内のUI素材をまとめて生成する。
 """Rebuild the rounded sky-travel UI while retaining the physical journal result."""
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -14,7 +14,7 @@ for pad in (False,True):
     im.save(out/f'title-controls{"-pad" if pad else ""}.png')
     im=Image.new('RGBA',(1000,120));d=sheet(im,(0,0,996,115))
     text(d,(24,19),'道具袋から、道をつくる',27,INK,True)
-    text(d,(24,66),'十字キーで選択 → Aで持ち出す　 Bで戻る' if pad else 'クリックで選んで配置へ　 1～0で直接選択　 B / Escで戻る',20,TEAL)
+    text(d,(24,66),'十字キーで選択 → Aで持ち出す　 Bで戻る' if pad else '矢印 / WASDで選択　 Enter / Spaceで配置へ　 B / Escで戻る',20,TEAL)
     im.save(out/f'inventory-help{"-pad" if pad else ""}.png')
     im=Image.new('RGBA',(1000,155));d=sheet(im,(0,0,996,150))
     text(d,(24,15),'探検の手帳',27,INK,True)
@@ -24,7 +24,7 @@ for pad in (False,True):
     im.save(out/f'help{"-pad" if pad else ""}.png')
 
 names=BuildAdventureUI.names
-details=['足場づくりを試しながら、2個の鍵を探そう。','扉とスイッチを見回して、4個の鍵へ。','細い道と動く足場を越えて、3個の鍵を探そう。','回収・配置・仕掛けを組み合わせ、6個の鍵と頂上の星へ。']
+details=['台座で島を回して北の鍵へ。3個集めて、東のスターへ。','3基の回転回廊をつなぎ、6個の鍵と神殿のスターへ。','細い道と動く足場を越えて、3個の鍵を探そう。','回収・配置・仕掛けを組み合わせ、6個の鍵と頂上の星へ。']
 for i,(title,detail) in enumerate(zip(names,details)):
     im=Image.new('RGBA',(960,72));d=sheet(im,(0,0,956,67))
     text(d,(20,10),f'{i+1:02}  {title}',23,INK,True);text(d,(20,40),detail,17,MUTED)

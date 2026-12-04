@@ -1,0 +1,45 @@
+#pragma once
+#include "MyMath.h"
+#include <algorithm>
+#include <cmath>
+// マップの90度回転後に、描画だけを元の位置から確定位置まで補間する。
+class IslandTurnMotion {
+  public:
+    static constexpr float Duration = .65f;
+    // 確定済みの地形を逆向き90度の表示から開始する。
+    void Begin(bool reverse) {
+        elapsed_ = 0;
+        direction_ = reverse ? 1.f : -1.f;
+        active_ = true;
+    }
+    void Reset() {
+        elapsed_ = Duration;
+        active_ = false;
+    }
+    bool Active() const { return active_; }
+    // 非アクティブ期間や異常な時間値を持ち越さず、最後は必ず確定角度へ止める。
+    void Advance(float delta) {
+        if (!active_ || !std::isfinite(delta) || delta <= 0) {
+            return;
+        }
+        elapsed_ = (std::min)(Duration, elapsed_ + delta);
+        active_ = elapsed_ < Duration;
+    }
+    float Angle() const {
+        const float t = std::clamp(elapsed_ / Duration, 0.f, 1.f);
+        return direction_ * 1.57079632679f * (1 - t * t * (3 - 2 * t));
+    }
+    // XZ平面の回転とモデルの向きを同じ進捗で変える。Yの高さは保つ。
+    Transform Sample(const Transform &target, const Vector3 &pivot) const {
+        auto pose = target;
+        const float a = Angle(), x = target.translate.x - pivot.x, z = target.translate.z - pivot.z;
+        pose.translate.x = pivot.x + x * std::cos(a) - z * std::sin(a);
+        pose.translate.z = pivot.z + x * std::sin(a) + z * std::cos(a);
+        pose.rotate.y -= a;
+        return pose;
+    }
+
+  private:
+    float elapsed_ = Duration, direction_ = 1;
+    bool active_ = false;
+};

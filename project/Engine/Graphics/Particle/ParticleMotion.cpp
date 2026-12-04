@@ -89,6 +89,19 @@ class AdventureMotion final : public ParticleMotion {
     }
 };
 // Firework用の移動・拡縮を、共通の更新契約から実行する。
+// 石片は発生点からの放物線と回転で落ちる。フレーム数ではなく経過時間から求める。
+class DebrisMotion final : public ParticleMotion {
+  public:
+    // 重力による落下と回転を、発生からの経過時間だけで計算する。
+    void Update(Particle &p, float) const override {
+        const float t = p.lifeTime;
+        p.transform.translate = {p.origin.x + p.velocity.x * t, p.origin.y + p.velocity.y * t - 4.9f * t * t,
+                                 p.origin.z + p.velocity.z * t};
+        p.transform.rotate.z = p.phase + t * (std::sin(p.phase) * 4.5f + (p.phase > 3.14159265f ? -2.f : 2.f));
+        const float remaining = 1.f - std::clamp(t / p.maxTime, 0.f, 1.f);
+        p.transform.scale = {p.baseScale.x * (.7f + .3f * remaining), p.baseScale.y * (.7f + .3f * remaining), 1};
+    }
+};
 class FireworkMotion final : public ParticleMotion {
   public:
     // 火花の移動に重力と寿命による縮小を加える。
@@ -110,15 +123,17 @@ const ParticleMotion &SelectParticleMotion(const Particle &p) {
     static const DustMotion dust;
     static const AdventureMotion adventure;
     static const FireworkMotion firework;
+    static const DebrisMotion debris;
     if (p.adventure != 0) {
         return adventure;
     }
     static const auto table = [] {
-        std::array<const ParticleMotion *, static_cast<size_t>(Particle::Type::StormWind) + 1> result{};
+        std::array<const ParticleMotion *, static_cast<size_t>(Particle::Type::Debris) + 1> result{};
         result.fill(&linear);
         result[static_cast<size_t>(Particle::Type::Firework)] = &firework;
         result[static_cast<size_t>(Particle::Type::Dust)] = &dust;
         result[static_cast<size_t>(Particle::Type::Accent)] = &accent;
+        result[static_cast<size_t>(Particle::Type::Debris)] = &debris;
         return result;
     }();
     const auto index = static_cast<size_t>(p.type);

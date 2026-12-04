@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Object3d.h"
 #include "PlayerActionFlow.h"
 #include "Input.h"
@@ -105,6 +105,7 @@ class Player : private IPlayerActionBody {
 
     // ── 座標・回転 ────────────────────────────────────────
 
+    float GetVisualScale() const { return .8f * presentationScale_; }
     void SetPresentationScale(float scale) { presentationScale_ = scale; }
     void SetPosition(const Vector3 &pos) { position_ = pos; }
     const Vector3 &GetPosition() const { return position_; }
@@ -245,13 +246,16 @@ class Player : private IPlayerActionBody {
     bool CheckExternalCollision(const Vector3 &pos) const;
     bool IsJumpTriggered() const;
     bool IsInteractTriggered() const;
-    bool IsRunInputActive(const Vector3 &inputDir) const;
+    bool IsRunInputActive() const;
     void ApplySkinnedAnimation(const IPlayerState &state);
+    void ApplyDedicatedAnimation(const IPlayerState &state);
 
   private:
     // ── 描画コンポーネント ────────────────────────────────
     std::unique_ptr<Object3d> object_;             // OBJ モデル用 (通常)
     std::unique_ptr<SkinnedObject> skinnedObject_; // glTF スキニング用
+    bool hasDedicatedMotions_ = false;
+    Vector3 animationDisplacement_{};
     bool isSkinned_ = false;                       // スキニングモードかどうか
     bool stageCollisionEnabled_ = true;            // StageMap による壁・床判定を使うか
     const IPlayerState *animationState_ = nullptr; // 最後に適用した不変の状態

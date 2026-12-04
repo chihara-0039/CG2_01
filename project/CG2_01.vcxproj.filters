@@ -1,228 +1,867 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
-    <FxCompile Include="Resources\shaders\hlsl\Particle.PS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\Particle.VS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\Object3d.PS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\Object3d.VS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\ShadowMap.PS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\ShadowMap.VS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\Sprite.PS.hlsl" />
-    <FxCompile Include="Resources\shaders\hlsl\Sprite.VS.hlsl" />
+    <Filter Include="Engine">
+      <UniqueIdentifier>{08B10E33-BDD0-5C17-B218-B0E522640D5D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Base">
+      <UniqueIdentifier>{CBF573A9-4D73-5F48-B2F1-D09A63A99AFD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Graphics">
+      <UniqueIdentifier>{A618545F-3CA2-5E05-837C-2D842F0E8F87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Graphics\2D">
+      <UniqueIdentifier>{24FC6D17-76A9-505B-A501-CF682CFE2362}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Graphics\3D">
+      <UniqueIdentifier>{750950C9-164C-5C9B-9B34-CC32F36B1F92}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Graphics\Particle">
+      <UniqueIdentifier>{8153A1BF-98E1-5FA3-8E0E-3DA5A9D8D78A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math">
+      <UniqueIdentifier>{7DC97C19-322F-57C7-8894-CC3E49A1A7F6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Utility">
+      <UniqueIdentifier>{79A3556C-68E0-5E5F-BD4C-B5ACC07D7DB7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game">
+      <UniqueIdentifier>{461B7BA8-8767-54C4-8A6E-58C87D0F1E5C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Block">
+      <UniqueIdentifier>{DBC91BED-FA07-5DE1-99CA-73EA0590C50F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Camera">
+      <UniqueIdentifier>{DC4BF2DE-CCE1-5EFF-A7F2-D6AB7271ADF0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Collision">
+      <UniqueIdentifier>{81AEA043-E02F-5E68-B01D-C1D6C2FC54DA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Entity">
+      <UniqueIdentifier>{07167643-D095-5BFA-A966-0430592437CA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Environment">
+      <UniqueIdentifier>{7A25F3B2-E89E-5EDB-83B3-A5B81DE6446E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Player">
+      <UniqueIdentifier>{462CB59D-CD6D-5A6E-B556-6CE0575A377B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene">
+      <UniqueIdentifier>{FAD70838-4F12-5449-9D61-7CBA7B079566}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Stage">
+      <UniqueIdentifier>{9473D717-5640-5D30-9C22-194DD41548EE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\UI">
+      <UniqueIdentifier>{2EE3A634-DF01-581B-9250-CD7CC89469E6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Legacy">
+      <UniqueIdentifier>{CC4837B2-449F-52F5-98BA-DD989F5FD408}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{CBB74D51-06FA-51E4-B4DA-6BCADA5CF959}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Levels">
+      <UniqueIdentifier>{0735470C-43C1-5241-B007-6CCDBC6E1D2F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\shaders">
+      <UniqueIdentifier>{8270CE1A-FA2C-5C2E-BC63-E4FE0359A7AE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\shaders\hlsl">
+      <UniqueIdentifier>{E02F766F-E965-5DA6-87DB-E085490FE5DF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sound">
+      <UniqueIdentifier>{FFD8180A-FCF4-5940-AABA-9313E7965120}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests">
+      <UniqueIdentifier>{377DDCE0-F284-5DA7-9FD1-4EBE430DE85E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{1671EDD3-F499-5B01-9EF0-6110F3D25820}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="externals">
+      <UniqueIdentifier>{CCDCAFA7-4E8A-5A92-AF27-1CBAD2AE931B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="externals\imgui">
+      <UniqueIdentifier>{DFF7090B-04AC-510B-A3F2-1C5D9FAC3D89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{BD8DAFD2-5AA3-5541-90E9-8F4A1DAB4738}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\app">
+      <UniqueIdentifier>{9746084E-6FA8-5998-8168-D42B9440470F}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Game\Scene\PostEffectShowcaseScene.cpp" />
-    <ClCompile Include="Game\Scene\EffectShowcaseScene.cpp" />
-    <ClCompile Include="Game\Scene\EffectPreviewScene.cpp" />
-    <ClCompile Include="Game\Scene\SkinningEditorScene.cpp" />
-    <ClCompile Include="Game\Scene\GamePlayBlockPlaceScene.cpp" />
-    <ClCompile Include="Game\Scene\GamePlayScene.cpp" />
-    <ClCompile Include="Game\Scene\StageEditorScene.cpp" />
-    <ClCompile Include="Game\Scene\DebugViewScene.cpp" />
-    <ClCompile Include="Game\Scene\StageSelectScene.cpp" />
-    <ClCompile Include="Engine\Utility\CameraControlFlow.cpp" />
-    <ClCompile Include="Game\Player\PlayerActionFlow.cpp" />
-    <ClCompile Include="Engine\Utility\Camera.cpp" />
-    <ClCompile Include="Engine\Utility\FrameRecorder.cpp" />
-    <ClCompile Include="Game\Environment\FogExplorer.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeCapture.cpp" />
-    <ClCompile Include="Engine\Utility\D3DResourceLeakChecker.cpp" />
-    <ClCompile Include="Engine\Base\DirectXCommon.cpp" />
-    <ClCompile Include="externals\imgui\imgui.cpp" />
-    <ClCompile Include="externals\imgui\imgui_demo.cpp" />
-    <ClCompile Include="externals\imgui\imgui_draw.cpp" />
-    <ClCompile Include="externals\imgui\imgui_impl_dx12.cpp" />
-    <ClCompile Include="externals\imgui\imgui_impl_win32.cpp" />
-    <ClCompile Include="externals\imgui\imgui_tables.cpp" />
-    <ClCompile Include="externals\imgui\imgui_widgets.cpp" />
-    <ClCompile Include="Game\Entity\Goal.cpp" />
-    <ClCompile Include="Engine\Base\Input.cpp" />
-    <ClCompile Include="Engine\Base\Logger.cpp" />
-    <ClCompile Include="Game\Entity\MapCursor.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\Model.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\SkinnedModel.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\SkinnedObject.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\ModelManager.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\SrvManager.cpp" />
-    <ClCompile Include="Game\Scene\MyGame.cpp" />
-    <ClCompile Include="Game\Scene\GameBgmController.cpp" />
-    <ClCompile Include="Game\Scene\EffectShowcaseController.cpp" />
-    <ClCompile Include="Game\Scene\PostEffectShowcaseController.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntime.cpp" />
-    <ClCompile Include="Game\Scene\GameOver.cpp" />
-    <ClCompile Include="Game\Scene\GameOverTimeline.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeEditor.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeEffects.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeGameplay.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeLifecycle.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeRendering.cpp" />
-    <ClCompile Include="Game\Scene\GameRuntimeScenes.cpp" />
-    <ClCompile Include="Game\Scene\StormEffectEditorController.cpp" />
-    <ClCompile Include="Game\Scene\HitEffectEditorView.cpp" />
-    <ClCompile Include="Game\Environment\WeatherRuntimeController.cpp" />
-    <ClCompile Include="Game\UI\GameplayUIManager.cpp" />
-    <ClCompile Include="Game\UI\BlockInventoryUI.cpp" />
-    <ClCompile Include="Game\Camera\GameplayCameraController.cpp" />
-    <ClCompile Include="Game\Stage\StageEditorController.cpp" />
-    <ClCompile Include="Engine\Math\MyMath.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\Object3d.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\Object3dCommon.cpp" />
-    <ClCompile Include="Engine\Graphics\Particle\ParticleManager.cpp" />
-    <ClCompile Include="Engine\Graphics\Particle\ParticleMotion.cpp" />
-    <ClCompile Include="Game\Stage\StageCellBehavior.cpp" />
-    <ClCompile Include="Game\Scene\SceneFadeFlow.cpp" />
-    <ClCompile Include="Game\UI\InventoryPanelFlow.cpp" />
-    <ClCompile Include="Game\Player\Player.cpp" />
-    <ClCompile Include="Engine\Graphics\2D\Sprite.cpp" />
-    <ClCompile Include="Engine\Graphics\2D\SpriteCommon.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\ShadowMap.cpp" />
-    <ClCompile Include="Engine\Utility\LightCamera.cpp" />
-    <ClCompile Include="src\app\main.cpp" />
-    <ClCompile Include="Game\Stage\StageMap.cpp" />
-    <ClCompile Include="Game\Stage\StageCrumblingFloorEffectUpdater.cpp" />
-    <ClCompile Include="Game\Stage\StageOnOffVisualController.cpp" />
-    <ClCompile Include="Game\Stage\StagePlacementPreviewBuilder.cpp" />
-    <ClCompile Include="Game\Stage\StagePSwitchVisualController.cpp" />
-    <ClCompile Include="Game\Stage\StageRenderer.cpp" />
-    <ClCompile Include="Game\Stage\StageTransparencyPolicy.cpp" />
-    <ClCompile Include="Game\Stage\StageWallTransparencyController.cpp" />
-    <ClCompile Include="Engine\Base\StringUtility.cpp" />
-    <ClCompile Include="Engine\Graphics\2D\TextureManager.cpp" />
-    <ClCompile Include="Engine\Base\WinApp.cpp" />
-    <ClCompile Include="Game\Block\BlockPlacementController.cpp" />
-    <ClCompile Include="Game\Block\PlaceBlocksCommand.cpp" />
-    <ClCompile Include="Game\Block\BubblePickupController.cpp" />
-    <ClCompile Include="Game\Block\BlockInventory.cpp" />
-    <ClCompile Include="Game\Scene\StageSelect.cpp" />
-    <ClCompile Include="Sound\Sound.cpp" />
-    <ClCompile Include="Game\Stage\StageRespawnController.cpp" />
-    <ClCompile Include="Engine\Graphics\3D\GltfLoader.cpp" />
-    <ClCompile Include="Game\Scene\EffectPresetStore.cpp" />
-    <ClCompile Include="Game\Scene\LevelDataLoader.cpp" />
-    <ClCompile Include="Game\Scene\BlenderRuntimeLevel.cpp" />
-    <ClCompile Include="Game\Scene\SceneFactory.cpp" />
-    <ClCompile Include="Game\Scene\SceneManager.cpp" />
-    <ClCompile Include="Game\Scene\GameClearScene.cpp" />
-    <ClCompile Include="Game\Scene\StarGetPresentation.cpp" />
-    <ClCompile Include="Game\Scene\TitleScene.cpp" />
-    <ClCompile Include="Game\Scene\SkinningEditorController.cpp" />
-    <ClCompile Include="Engine\Graphics\PostProcessRenderer.cpp" />
-    <ClCompile Include="Game\Scene\Skybox.cpp" />
-    <ClCompile Include="Game\Player\PlayerBasePosition.cpp" />
+    <FxCompile Include="Resources\shaders\hlsl\Particle.PS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\Particle.VS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\Object3d.PS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\Object3d.VS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\ShadowMap.PS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\ShadowMap.VS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\Sprite.PS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
+    <FxCompile Include="Resources\shaders\hlsl\Sprite.VS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Game\Scene\PostEffectShowcaseScene.h" />
-    <ClInclude Include="Game\Scene\EffectShowcaseScene.h" />
-    <ClInclude Include="Game\Scene\EffectPreviewScene.h" />
-    <ClInclude Include="Game\Scene\SkinningEditorScene.h" />
-    <ClInclude Include="Game\Scene\GamePlayBlockPlaceScene.h" />
-    <ClInclude Include="Game\Scene\GamePlayScene.h" />
-    <ClInclude Include="Game\Scene\StageEditorScene.h" />
-    <ClInclude Include="Game\Scene\DebugViewScene.h" />
-    <ClInclude Include="Game\Scene\StageSelectScene.h" />
-    <ClInclude Include="Engine\Utility\CameraControlFlow.h" />
-    <ClInclude Include="Game\Player\PlayerActionFlow.h" />
-    <ClInclude Include="Engine\Utility\Camera.h" />
-    <ClInclude Include="Engine\Utility\FrameRecorder.h" />
-    <ClInclude Include="Engine\Utility\LifecycleTrace.h" />
-    <ClInclude Include="Engine\Base\MouseLookPolicy.h" />
-    <ClInclude Include="Tests\MouseLookChecks.h" />
-    <ClInclude Include="Engine\Graphics\Particle\AdventureParticlePath.h" />
-    <ClInclude Include="Engine\Graphics\Particle\Particle.h" />
-    <ClInclude Include="Engine\Graphics\Particle\ParticleMotion.h" />
-    <ClInclude Include="Game\Stage\StageCellBehavior.h" />
-    <ClInclude Include="Game\Scene\SceneFadeFlow.h" />
-    <ClInclude Include="Game\UI\InventoryPanelFlow.h" />
-    <ClInclude Include="Game\Player\FootstepEmitter.h" />
-    <ClInclude Include="Game\Environment\FogExplorer.h" />
-    <ClInclude Include="Engine\Utility\D3DResourceLeakChecker.h" />
-    <ClInclude Include="Engine\Base\DirectXCommon.h" />
-    <ClInclude Include="externals\imgui\imconfig.h" />
-    <ClInclude Include="externals\imgui\imgui.h" />
-    <ClInclude Include="externals\imgui\imgui_impl_dx12.h" />
-    <ClInclude Include="externals\imgui\imgui_impl_win32.h" />
-    <ClInclude Include="externals\imgui\imgui_internal.h" />
-    <ClInclude Include="externals\imgui\imstb_rectpack.h" />
-    <ClInclude Include="externals\imgui\imstb_textedit.h" />
-    <ClInclude Include="externals\imgui\imstb_truetype.h" />
-    <ClInclude Include="Game\Entity\Goal.h" />
-    <ClInclude Include="Engine\Base\Input.h" />
-    <ClInclude Include="Engine\Base\Logger.h" />
-    <ClInclude Include="Game\Entity\MapCursor.h" />
-    <ClInclude Include="Engine\Graphics\3D\Model.h" />
-    <ClInclude Include="Engine\Graphics\3D\SkinnedModel.h" />
-    <ClInclude Include="Engine\Graphics\3D\SkinnedObject.h" />
-    <ClInclude Include="Engine\Graphics\3D\ModelManager.h" />
-    <ClInclude Include="Engine\Graphics\3D\SrvManager.h" />
-    <ClInclude Include="Game\Scene\EffectPresetStore.h" />
-    <ClInclude Include="Game\Scene\BaseScene.h" />
-    <ClInclude Include="Game\Scene\LevelDataLoader.h" />
-    <ClInclude Include="Game\Scene\BlenderRuntimeLevel.h" />
-    <ClInclude Include="Game\Collision\WorldCollisionBox.h" />
-    <ClInclude Include="Game\Scene\MyGame.h" />
-    <ClInclude Include="Game\Scene\GameBgmController.h" />
-    <ClInclude Include="Game\Scene\EffectShowcaseController.h" />
-    <ClInclude Include="Game\Scene\PostEffectShowcaseController.h" />
-    <ClInclude Include="Game\Scene\GameRuntime.h" />
-    <ClInclude Include="Game\Scene\GameOver.h" />
-    <ClInclude Include="Game\Scene\GameOverTimeline.h" />
-    <ClInclude Include="Game\Scene\StormEffectEditorController.h" />
-    <ClInclude Include="Game\Scene\HitEffectEditorView.h" />
-    <ClInclude Include="Game\Environment\WeatherRuntimeController.h" />
-    <ClInclude Include="Game\Scene\SceneFactory.h" />
-    <ClInclude Include="Game\Scene\SceneManager.h" />
-    <ClInclude Include="Game\Scene\SceneType.h" />
-    <ClInclude Include="Game\Scene\SceneUpdateContext.h" />
-    <ClInclude Include="Game\UI\GameplayUIManager.h" />
-    <ClInclude Include="Game\UI\BlockInventoryUI.h" />
-    <ClInclude Include="Game\Camera\GameplayCameraController.h" />
-    <ClInclude Include="Game\Stage\StageEditorController.h" />
-    <ClInclude Include="Engine\Math\MyMath.h" />
-    <ClInclude Include="Engine\Graphics\3D\Object3d.h" />
-    <ClInclude Include="Engine\Graphics\3D\Object3dCommon.h" />
-    <ClInclude Include="Engine\Graphics\Particle\ParticleManager.h" />
-    <ClInclude Include="Game\Player\Player.h" />
-    <ClInclude Include="Engine\Graphics\2D\Sprite.h" />
-    <ClInclude Include="Engine\Graphics\2D\SpriteCommon.h" />
-    <ClInclude Include="Game\Stage\StageMap.h" />
-    <ClInclude Include="Game\Stage\StageCrumblingFloorEffectUpdater.h" />
-    <ClInclude Include="Game\Stage\StageOnOffVisualController.h" />
-    <ClInclude Include="Game\Stage\StagePlacementPreviewBuilder.h" />
-    <ClInclude Include="Game\Stage\StagePSwitchVisualController.h" />
-    <ClInclude Include="Game\Stage\StageRenderer.h" />
-    <ClInclude Include="Game\Stage\StageTransparencyPolicy.h" />
-    <ClInclude Include="Game\Stage\StageWallTransparencyController.h" />
-    <ClInclude Include="Engine\Base\StringUtility.h" />
-    <ClInclude Include="Engine\Graphics\2D\TextureManager.h" />
-    <ClInclude Include="Engine\Base\WinApp.h" />
-    <ClInclude Include="Engine\Graphics\3D\ShadowMap.h" />
-    <ClInclude Include="Game\Scene\TitleScene.h" />
-    <ClInclude Include="Engine\Utility\LightCamera.h" />
-    <ClInclude Include="Game\Scene\GameClearScene.h" />
-    <ClInclude Include="Game\Scene\StarGetPresentation.h" />
-    <ClInclude Include="Game\Scene\StarGetTimeline.h" />
-    <ClInclude Include="Game\Block\BlockPlacementController.h" />
-    <ClInclude Include="Game\Block\PlacementPlan.h" />
-    <ClInclude Include="Game\Block\PlaceBlocksCommand.h" />
-    <ClInclude Include="Engine\Utility\EventSignal.h" />
-    <ClInclude Include="Engine\Utility\CameraMatrixCache.h" />
-    <ClInclude Include="Game\Block\BubblePickupController.h" />
-    <ClInclude Include="Game\Block\BlockInventory.h" />
-    <ClInclude Include="Game\Scene\StageSelect.h" />
-    <ClInclude Include="Sound\Sound.h" />
-    <ClInclude Include="Game\Stage\StageRespawnController.h" />
-    <ClInclude Include="Engine\Graphics\3D\GltfLoader.h" />
-    <ClInclude Include="Game\Scene\SkinningEditorController.h" />
-    <ClInclude Include="Engine\Graphics\PostProcessRenderer.h" />
-    <ClInclude Include="Game\Scene\Skybox.h" />
-    <ClInclude Include="Game\Player\PlayerBasePosition.h" />
+    <ClCompile Include="Game\Scene\PostEffectShowcaseScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\EffectShowcaseScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\EffectPreviewScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SkinningEditorScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GamePlayBlockPlaceScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GamePlayScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\StageEditorScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\DebugViewScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\StageSelectScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Utility\CameraControlFlow.cpp">
+      <Filter>Engine\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Player\PlayerActionFlow.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Utility\Camera.cpp">
+      <Filter>Engine\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Utility\FrameRecorder.cpp">
+      <Filter>Engine\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Environment\FogExplorer.cpp">
+      <Filter>Game\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeCapture.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Utility\D3DResourceLeakChecker.cpp">
+      <Filter>Engine\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Base\DirectXCommon.cpp">
+      <Filter>Engine\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_demo.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_draw.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_impl_dx12.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_impl_win32.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_tables.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_widgets.cpp">
+      <Filter>externals\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Entity\Goal.cpp">
+      <Filter>Game\Entity</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Base\Input.cpp">
+      <Filter>Engine\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Base\Logger.cpp">
+      <Filter>Engine\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Entity\MapCursor.cpp">
+      <Filter>Game\Entity</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\Model.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\SkinnedModel.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\SkinnedObject.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\ModelManager.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\SrvManager.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\MyGame.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameBgmController.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\EffectShowcaseController.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\PostEffectShowcaseController.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntime.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameOver.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameOverTimeline.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeEditor.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeEffects.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeGameplay.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeLifecycle.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeRendering.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeScenes.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\StormEffectEditorController.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\HitEffectEditorView.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Environment\WeatherRuntimeController.cpp">
+      <Filter>Game\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\UI\GameplayUIManager.cpp">
+      <Filter>Game\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\UI\BlockInventoryUI.cpp">
+      <Filter>Game\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Camera\GameplayCameraController.cpp">
+      <Filter>Game\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageEditorController.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Math\MyMath.cpp">
+      <Filter>Engine\Math</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\Object3d.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\Object3dCommon.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleManager.cpp">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleMotion.cpp">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageCellBehavior.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SceneFadeFlow.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\UI\InventoryPanelFlow.cpp">
+      <Filter>Game\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Player\Player.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\2D\Sprite.cpp">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\2D\SpriteCommon.cpp">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\ShadowMap.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Utility\LightCamera.cpp">
+      <Filter>Engine\Utility</Filter>
+    </ClCompile>
+    <ClCompile Include="src\app\main.cpp">
+      <Filter>src\app</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageMap.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageCrumblingFloorEffectUpdater.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageOnOffVisualController.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StagePlacementPreviewBuilder.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StagePSwitchVisualController.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageRenderer.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageTransparencyPolicy.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageWallTransparencyController.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Base\StringUtility.cpp">
+      <Filter>Engine\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\2D\TextureManager.cpp">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Base\WinApp.cpp">
+      <Filter>Engine\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Block\BlockPlacementController.cpp">
+      <Filter>Game\Block</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Block\PlaceBlocksCommand.cpp">
+      <Filter>Game\Block</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Block\BubblePickupController.cpp">
+      <Filter>Game\Block</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Block\BlockInventory.cpp">
+      <Filter>Game\Block</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\StageSelect.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Sound\Sound.cpp">
+      <Filter>Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Stage\StageRespawnController.cpp">
+      <Filter>Game\Stage</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\3D\GltfLoader.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\EffectPresetStore.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\LevelDataLoader.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\BlenderRuntimeLevel.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SceneFactory.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SceneManager.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameClearScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\StarGetPresentation.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\TitleScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SkinningEditorController.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\PostProcessRenderer.cpp">
+      <Filter>Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\Skybox.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Player\PlayerBasePosition.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Resources\shaders\hlsl\EmitParticle.CS.hlsl" />
-    <None Include="Resources\shaders\hlsl\InitializeParticle.CS.hlsl" />
-    <None Include="Resources\shaders\hlsl\UpdateParticle.CS.hlsl" />
-    <None Include="Resources\shaders\hlsl\Particle.hlsli" />
-    <None Include="Resources\shaders\hlsl\Object3d.hlsli" />
-    <None Include="Resources\Levels\sample_level.json" />
+    <ClInclude Include="Game\Scene\PostEffectShowcaseScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\EffectShowcaseScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\EffectPreviewScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SkinningEditorScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GamePlayBlockPlaceScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GamePlayScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StageEditorScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\DebugViewScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StageSelectScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\CameraControlFlow.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Player\PlayerActionFlow.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\Camera.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\FrameRecorder.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\LifecycleTrace.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\MouseLookPolicy.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="Tests\MouseLookChecks.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\AdventureParticlePath.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\Particle.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleMotion.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageCellBehavior.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneFadeFlow.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\UI\InventoryPanelFlow.h">
+      <Filter>Game\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Player\FootstepEmitter.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Environment\FogExplorer.h">
+      <Filter>Game\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\D3DResourceLeakChecker.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\DirectXCommon.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imconfig.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imgui.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imgui_impl_dx12.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imgui_impl_win32.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imgui_internal.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imstb_rectpack.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imstb_textedit.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\imgui\imstb_truetype.h">
+      <Filter>externals\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Entity\Goal.h">
+      <Filter>Game\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\Input.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\Logger.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Entity\MapCursor.h">
+      <Filter>Game\Entity</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\Model.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\SkinnedModel.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\SkinnedObject.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\ModelManager.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\SrvManager.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\EffectPresetStore.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\BaseScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\LevelDataLoader.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\BlenderRuntimeLevel.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Collision\WorldCollisionBox.h">
+      <Filter>Game\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\MyGame.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GameBgmController.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\EffectShowcaseController.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\PostEffectShowcaseController.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GameRuntime.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GameOver.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GameOverTimeline.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StormEffectEditorController.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\HitEffectEditorView.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Environment\WeatherRuntimeController.h">
+      <Filter>Game\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneFactory.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneManager.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneType.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneUpdateContext.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\UI\GameplayUIManager.h">
+      <Filter>Game\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\UI\BlockInventoryUI.h">
+      <Filter>Game\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Camera\GameplayCameraController.h">
+      <Filter>Game\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageEditorController.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Math\MyMath.h">
+      <Filter>Engine\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\Object3d.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\Object3dCommon.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleManager.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Player\Player.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\2D\Sprite.h">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\2D\SpriteCommon.h">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageMap.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageCrumblingFloorEffectUpdater.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageOnOffVisualController.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StagePlacementPreviewBuilder.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StagePSwitchVisualController.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageRenderer.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\IslandTurnMotion.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\IslandTurnDustSources.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageTransparencyPolicy.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageWallTransparencyController.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\StringUtility.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\2D\TextureManager.h">
+      <Filter>Engine\Graphics\2D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Base\WinApp.h">
+      <Filter>Engine\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\ShadowMap.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\TitleScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\LightCamera.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\GameClearScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StarGetPresentation.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StarGetTimeline.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\BlockPlacementController.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\PlacementPlan.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\PlaceBlocksCommand.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\EventSignal.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\CameraMatrixCache.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\BubblePickupController.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\BlockInventory.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\StageSelect.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Sound\Sound.h">
+      <Filter>Sound</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageRespawnController.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\GltfLoader.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SkinningEditorController.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\PostProcessRenderer.h">
+      <Filter>Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\Skybox.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Player\PlayerBasePosition.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\shaders\hlsl\EmitParticle.CS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </None>
+    <None Include="Resources\shaders\hlsl\InitializeParticle.CS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </None>
+    <None Include="Resources\shaders\hlsl\UpdateParticle.CS.hlsl">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </None>
+    <None Include="Resources\shaders\hlsl\Particle.hlsli">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </None>
+    <None Include="Resources\shaders\hlsl\Object3d.hlsli">
+      <Filter>Resources\shaders\hlsl</Filter>
+    </None>
+    <None Include="Resources\Levels\sample_level.json">
+      <Filter>Resources\Levels</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Game\UI\MenuNavigation.h">
+      <Filter>Game\UI</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Game\Stage\TerrainMaterialCatalog.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Game\Scene\EditorWorkspaceLayout.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageEditorLabels.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleRendering.cpp">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleWeather.cpp">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleEffects.cpp">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeVerification.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeCaptureScenarios.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Graphics\Particle\IParticleCollisionWorld.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleDrawOrder.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageParticleCollisionWorld.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\CaptureEnvironment.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Graphics\3D\SkinnedModelAnimation.cpp">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeEditorPanels.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Graphics\3D\SkeletonAnimation.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\3D\MotionSampler.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Tests\InputTestPlayback.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Game\Scene\SkinningAssetBrowser.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\SkinningEditorPanels.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeFog.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeDioramaCapture.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Scene\GameRuntimeBuildCapture.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClInclude Include="Game\Scene\EditorAssetPaths.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Engine\Graphics\3D\SkinnedObjectCommon.cpp">
+      <Filter>Legacy</Filter>
+    </None>
+    <ClInclude Include="Engine\Graphics\3D\SkinnedObjectCommon.h">
+      <Filter>Legacy</Filter>
+    </ClInclude>
+    <None Include="Tools\VerifyCodeQuality.ps1">
+      <Filter>Tools</Filter>
+    </None>
+    <None Include="Tools\AuditArchitecture.py">
+      <Filter>Tools</Filter>
+    </None>
+    <None Include="Tests\CodeQualityTests.vcxproj">
+      <Filter>Tests</Filter>
+    </None>
+    <None Include="Tests\CodeQualityTests.cpp">
+      <Filter>Tests</Filter>
+    </None>
+    <ClInclude Include="Tests\MotionSamplingReference.h">
+      <Filter>Tests</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

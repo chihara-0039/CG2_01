@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -418,6 +418,7 @@
     <ClInclude Include="Game\UI\GameplayUIManager.h" />
     <ClInclude Include="Game\UI\BlockInventoryUI.h" />
     <ClInclude Include="Game\UI\InventoryNavigation.h" />
+    <ClInclude Include="Game\UI\MenuNavigation.h" />
     <ClInclude Include="Game\Camera\GameplayCameraController.h" />
     <ClInclude Include="Game\Stage\StageEditorController.h" />
     <ClInclude Include="Engine\Math\MyMath.h" />
@@ -435,6 +436,8 @@
     <ClInclude Include="Game\Stage\StagePlacementPreviewBuilder.h" />
     <ClInclude Include="Game\Stage\StagePSwitchVisualController.h" />
     <ClInclude Include="Game\Stage\StageRenderer.h" />
+    <ClInclude Include="Game\Stage\IslandTurnMotion.h" />
+    <ClInclude Include="Game\Stage\IslandTurnDustSources.h" />
     <ClInclude Include="Game\Stage\StageTransparencyPolicy.h" />
     <ClInclude Include="Game\Stage\StageWallTransparencyController.h" />
     <ClInclude Include="Engine\Base\StringUtility.h" />
@@ -487,4 +490,46 @@
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <ItemGroup>
+    <ClInclude Include="Game\Stage\TerrainMaterialCatalog.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Game\Scene\EditorWorkspaceLayout.h" />
+    <ClInclude Include="Game\Stage\StageEditorLabels.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Graphics\Particle\ParticleRendering.cpp" />
+    <ClCompile Include="Engine\Graphics\Particle\ParticleWeather.cpp" />
+    <ClCompile Include="Engine\Graphics\Particle\ParticleEffects.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeVerification.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeCaptureScenarios.cpp" />
+    <ClInclude Include="Engine\Graphics\Particle\IParticleCollisionWorld.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ParticleDrawOrder.h" />
+    <ClInclude Include="Game\Stage\StageParticleCollisionWorld.h" />
+    <ClInclude Include="Game\Scene\CaptureEnvironment.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Graphics\3D\SkinnedModelAnimation.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeEditorPanels.cpp" />
+    <ClInclude Include="Engine\Graphics\3D\SkeletonAnimation.h" />
+    <ClInclude Include="Engine\Graphics\3D\MotionSampler.h" />
+    <ClInclude Include="Tests\InputTestPlayback.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Game\Scene\SkinningAssetBrowser.cpp" />
+    <ClCompile Include="Game\Scene\SkinningEditorPanels.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeFog.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeDioramaCapture.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeBuildCapture.cpp" />
+    <ClInclude Include="Game\Scene\EditorAssetPaths.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Engine\Graphics\3D\SkinnedObjectCommon.cpp" />
+    <ClInclude Include="Engine\Graphics\3D\SkinnedObjectCommon.h" />
+    <None Include="Tools\VerifyCodeQuality.ps1" />
+    <None Include="Tools\AuditArchitecture.py" />
+    <None Include="Tests\CodeQualityTests.vcxproj" />
+    <None Include="Tests\CodeQualityTests.cpp" />
+    <ClInclude Include="Tests\MotionSamplingReference.h" />
+  </ItemGroup>
 </Project>

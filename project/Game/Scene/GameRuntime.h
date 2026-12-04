@@ -1,11 +1,14 @@
-﻿#pragma once
+#pragma once
 #include <vector>
 #include <memory>
 #include <filesystem>
 #include <array>
 #include <string>
 #include <chrono>
+struct EditorWorkspaceLayout;
+
 #include "SceneType.h"
+#include "MenuNavigation.h"
 #include "SceneFactory.h"
 #include "SceneManager.h"
 #include "StarGetPresentation.h"
@@ -92,6 +95,8 @@ class GameRuntime {
     bool RunStageSelectScene();
     void RunGameClearScene(bool celebrationReady);
     int GetResultPageIndex() const;
+    int GetResultMenuSelection() const { return resultMenuSelection_; }
+    void SetResultMenuSelection(int selection);
     bool IsResultAnimationVisible();
     void RunDebugViewScene();
     void RunStageEditorScene();
@@ -108,6 +113,12 @@ class GameRuntime {
     void RunPostEffectShowcaseScene();
 
   private:
+    // 初期化は基盤 → ワールド状態 → 描画 → UIの順に行う。
+    void InitializePlatformSystems();
+    void InitializeWorldState();
+    void InitializeWorldGraphics();
+    void InitializeInterface();
+
     // 実行中の画面種別。SceneTypeとゲーム内部の更新分岐を対応付ける。
     enum class AppMode {
         Title,
@@ -265,6 +276,8 @@ class GameRuntime {
     Vector3 goalGuideTarget_ = {0.0f, 0.0f, 0.0f};
     bool hasGoalGuideTarget_ = false;
     bool isGamePaused_ = false;
+    int pauseMenuSelection_ = 0;
+    int resultMenuSelection_ = 0;
     bool isGoalBlocked_ = false;
     int placeableBlockCount_ = 0;
     float totalTime_ = 0.0f;
@@ -314,6 +327,16 @@ class GameRuntime {
 
     // 以下は責務別cppから呼ばれる内部処理。公開APIには露出させない。
     void UpdateImGui();
+    void DrawEditorToolbarImGui(const EditorWorkspaceLayout &layout);
+    void DrawEditorNavigationImGui(const EditorWorkspaceLayout &layout);
+    void DrawEditorBottomImGui(const EditorWorkspaceLayout &layout);
+    void DrawSkinningTimelineImGui();
+    void DrawEffectQuickControlsImGui();
+    void DrawGameplayStatusImGui();
+    void DrawStageQuickGuideImGui();
+    void DrawPlacementStatusImGui();
+    void DrawEffectShowcaseStatusImGui();
+    void DrawPostEffectStatusImGui();
     void UpdateDebugView();
     void UpdateEffectPreview();
     void UpdateEffectShowcase();
@@ -328,6 +351,15 @@ class GameRuntime {
     void UpdateTitle();
     bool UpdateStageSelect();
     void UpdateSceneTransition();
+    void FrameEditorStage();
+    void UpdatePauseMenu();
+    void RefreshMenuSprites(const std::string &texturePrefix, Sprite *keyboardSprite, Sprite *gamepadSprite);
+    enum class PauseMenuAction {
+        Resume,
+        StageSelect,
+        Title,
+        Count
+    };
     void UpdateSceneFade();
     void ApplySceneTypeToMode(SceneType sceneType);
     void ReturnToStageSelect();
@@ -376,6 +408,22 @@ class GameRuntime {
     std::unique_ptr<Sprite> playerOcclusionMarker_;
 
     void InitializeCaptureTools();
+    void VerifyPlayerMotions();
+    void VerifyPlacementKeys();
+    void VerifyImGuiInput();
+    void VerifyEditorKeys();
+    void VerifyBubblePickups();
+    void VerifyStageSession();
+    void VerifyPlacementCamera();
+    void VerifyExpeditionFlow();
+    void VerifyMenuNavigation();
+    void VerifyCampaignFlow();
+    void ConfigureExpeditionCapture(bool expeditionReview, bool placementReview);
+    void ConfigureRotationCapture();
+    void ConfigureCampaignCapture();
+    void VerifyExpeditionPhysics();
+    void VerifyMouseInput();
+    void VerifyTextureCapacity();
     void UpdateCaptureTools();
     void UpdateExplorationFog();
     void DrawCaptureOverlay();

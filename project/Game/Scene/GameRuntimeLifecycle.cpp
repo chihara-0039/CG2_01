@@ -1,4 +1,4 @@
-﻿// アプリケーション資源の生成・破棄と、外部レベルの寿命を管理する。
+// アプリケーション資源の生成・破棄と、外部レベルの寿命を管理する。
 #include "GameRuntime.h"
 #include "LifecycleTrace.h"
 #include "../Environment/WeatherPresetManager.h"
@@ -7,8 +7,44 @@
 #include <filesystem>
 #include <memory>
 
-// ゲーム全体を準備し、初期値と必要なリソースを設定する。
+// 依存する資源の順序を固定し、初期化の各段階を一か所で組み立てる。
 void GameRuntime::Initialize() {
+    InitializePlatformSystems();
+    InitializeWorldState();
+    InitializeWorldGraphics();
+    InitializeInterface();
+    gameplayCameraController_.Initialize();
+    stageEditorController_.Initialize();
+
+    sceneManager_ = SceneManager::GetInstance();
+    sceneManager_->Initialize(&sceneFactory_, GetCurrentSceneType(), *this);
+    LifecycleTrace::Mark("startup-scenes");
+    InitializeCaptureTools();
+#ifndef NDEBUG
+    wchar_t openEditor[2]{};
+    if (GetEnvironmentVariableW(L"CG2_OPEN_EDITOR", openEditor, 2) == 1 && openEditor[0] == L'1') {
+        char rotationEditor[16]{};
+        GetEnvironmentVariableA("CG2_ROTATION_COURSE", rotationEditor, sizeof(rotationEditor));
+        const std::string course(rotationEditor);
+        if (course == "citadel" || course == "harbor" || course == "bridge" || course == "relay") {
+            rotationTrial_ = true;
+            rotationResultPage_ = course == "citadel" ? 1 : course == "harbor" ? 0 : course == "bridge" ? 5 : 6;
+            stageMap_.LoadFromFile("Resources/Stages/" + std::string(course == "citadel"  ? "rotationCitadel.txt"
+                                                                     : course == "harbor" ? "rotationHarbor.txt"
+                                                                     : course == "bridge" ? "rotationBridge.txt"
+                                                                                          : "rotationRelay.txt"));
+            stageRenderer_->BuildFromStageMap(stageMap_);
+            backupMap_ = stageMap_;
+            stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
+        }
+        RequestSceneChange(SceneType::StageEditor);
+    }
+#endif
+}
+
+// 描画・入力・素材管理と、粒子の基盤を順に準備する。
+void GameRuntime::InitializePlatformSystems() {
+
     // Storm編集用のプリセット一覧は、UIが開かれる前にControllerへ読み込ませる。
     stormEffectEditor_.Initialize();
     WeatherPresetManager::GetInstance().LoadPresets();
@@ -44,6 +80,10 @@ void GameRuntime::Initialize() {
     particleManager->Initialize(dxCommon.get(), textureManager.get());
 
     LifecycleTrace::Mark("startup-particles");
+}
+
+// モデル、プレイヤー、カメラと初期ステージの状態を準備する。
+void GameRuntime::InitializeWorldState() {
     stageSelect_ = std::make_unique<StageSelect>();
     stageSelect_->Initialize(object3dCommon.get(), input.get(), 0, false);
 
@@ -80,7 +120,9 @@ void GameRuntime::Initialize() {
     bgmController_.Initialize();
 
     player_ = std::make_unique<Player>();
-    const std::string playerWalkGltfPath = "Resources/Models/Work/human/walk.gltf";
+    const std::string explorerPath = "Resources/Models/Explorer/explorer.gltf";
+    const std::string playerWalkGltfPath =
+        std::filesystem::exists(explorerPath) ? explorerPath : "Resources/Models/Work/human/walk.gltf";
     if (std::filesystem::exists(playerWalkGltfPath)) {
         player_->InitializeWithSkinnedGltf(object3dCommon.get(), dxCommon.get(), playerWalkGltfPath,
                                            textureManager.get());
@@ -127,6 +169,10 @@ void GameRuntime::Initialize() {
     }
 
     LifecycleTrace::Mark("startup-stage-data");
+}
+
+// 空・影・地形描画と、操作成功時の通知先を接続する。
+void GameRuntime::InitializeWorldGraphics() {
     skydomeModel_ = std::unique_ptr<Model>(
         Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/skydome", "skydome.obj", textureManager.get()));
     skydomeObject_ = std::make_unique<Object3d>();
@@ -144,6 +190,13 @@ void GameRuntime::Initialize() {
     LifecycleTrace::Mark("startup-sky");
     stageRenderer_ = std::make_unique<StageRenderer>();
     stageRenderer_->Initialize(object3dCommon.get());
+    // 回廊の動きに合わせた発生通知を、共通パーティクル管理へ接続する。
+    stageRenderer_->SetTurnFeedback(
+        [this](const Vector3 &position, const Vector3 &velocity, float strength, bool emitStones) {
+            if (particleManager) {
+                particleManager->EmitStoneDebris(position, velocity, strength, emitStones);
+            }
+        });
     stageRenderer_->SetBlockScale({1.0f, 1.0f, 1.0f});
     // タイトルでは初期ステージの描画オブジェクトを作らず、使用する画面まで待つ。
 
@@ -162,22 +215,24 @@ void GameRuntime::Initialize() {
     bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
     blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
     // 操作が成功した地点から光を出す。取消・回収は主人公の道具袋へ吸い込む。
-    placementEffects_ = blockPlacementController_.ObservePlacement([this](const BlockPlacementController::PlacementEvent &event) {
-        const auto &position = event.position;
-        const bool undo = event.undo;
-        if (particleManager && player_) {
-            auto target = player_->GetPosition();
-            target.y += .8f;
-            particleManager->EmitAdventureEffect(undo ? ParticleManager::AdventureEffect::Undo
-                                                      : ParticleManager::AdventureEffect::Place,
-                                                 position, target);
-        }
-    });
+    placementEffects_ =
+        blockPlacementController_.ObservePlacement([this](const BlockPlacementController::PlacementEvent &event) {
+            const auto &position = event.position;
+            const bool undo = event.undo;
+            if (particleManager && player_) {
+                auto target = player_->GetPosition();
+                target.y += .8f;
+                particleManager->EmitAdventureEffect(undo ? ParticleManager::AdventureEffect::Undo
+                                                          : ParticleManager::AdventureEffect::Place,
+                                                     position, target);
+            }
+        });
     // UIとエフェクトを独立したObserverとして登録する。
-    placementHud_ = blockPlacementController_.ObservePlacement([this](const BlockPlacementController::PlacementEvent &event) {
-        buildStatus_ = event.undo ? 4 : 3;
-        placementFeedbackUntil_ = std::chrono::steady_clock::now() + std::chrono::seconds(2);
-    });
+    placementHud_ =
+        blockPlacementController_.ObservePlacement([this](const BlockPlacementController::PlacementEvent &event) {
+            buildStatus_ = event.undo ? 4 : 3;
+            placementFeedbackUntil_ = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        });
     bubblePickupController_.SetCollectCallback([this](const Vector3 &position) {
         if (particleManager && player_) {
             auto target = player_->GetPosition();
@@ -188,7 +243,10 @@ void GameRuntime::Initialize() {
 
     gameplayUIManager_ = std::make_unique<GameplayUIManager>();
     gameplayUIManager_->Initialize(dxCommon.get(), textureManager.get(), spriteCommon.get(), object3dCommon.get());
+}
 
+// 操作案内・インベントリ・開始と失敗の演出を準備する。
+void GameRuntime::InitializeInterface() {
     blockInventory_.Initialize(0);
 
     blockInventoryUI_ = std::make_unique<BlockInventoryUI>();
@@ -337,31 +395,6 @@ void GameRuntime::Initialize() {
                             textureManager->LoadTexture("Resources/UI/gameover/sparkle.png"), object3dCommon.get());
 
     LifecycleTrace::Mark("startup-menu-ui");
-    gameplayCameraController_.Initialize();
-    stageEditorController_.Initialize();
-
-    sceneManager_ = SceneManager::GetInstance();
-    sceneManager_->Initialize(&sceneFactory_, GetCurrentSceneType(), *this);
-    LifecycleTrace::Mark("startup-scenes");
-    InitializeCaptureTools();
-#ifndef NDEBUG
-    wchar_t openEditor[2]{};
-    if (GetEnvironmentVariableW(L"CG2_OPEN_EDITOR", openEditor, 2) == 1 && openEditor[0] == L'1') {
-        char rotationEditor[16]{};
-        GetEnvironmentVariableA("CG2_ROTATION_COURSE", rotationEditor, sizeof(rotationEditor));
-        const std::string course(rotationEditor);
-        if (course == "bridge" || course == "relay") {
-            rotationTrial_ = true;
-            rotationResultPage_ = course == "bridge" ? 5 : 6;
-            stageMap_.LoadFromFile("Resources/Stages/" +
-                                   std::string(course == "bridge" ? "rotationBridge.txt" : "rotationRelay.txt"));
-            stageRenderer_->BuildFromStageMap(stageMap_);
-            backupMap_ = stageMap_;
-            stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
-        }
-        RequestSceneChange(SceneType::StageEditor);
-    }
-#endif
 }
 
 // モデルを持つ3Dオブジェクトを作り、初期位置を設定する。

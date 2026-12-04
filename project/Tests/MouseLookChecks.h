@@ -1,4 +1,7 @@
-﻿#pragma once
+#pragma once
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
+#endif
 #include "ExpeditionPhysicsChecks.h"
 #include "GameplayCameraController.h"
 #include <fstream>

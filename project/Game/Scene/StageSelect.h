@@ -30,8 +30,11 @@ class StageSelect {
     // Presentation presets follow the level, even when the selection order changes.
     int GetSelectedCameraPresetIndex() const {
         const auto file = GetSelectedFileName();
-        if (file == "expeditionGrandTour.txt" || file == "beginnerTrail.txt" || file == "mechanismGardens.txt" ||
-            file == "skylineRelay.txt") {
+        if (file == "rotationCitadel.txt") {
+            return 8;
+        }
+        if (file == "rotationHarbor.txt" || file == "expeditionGrandTour.txt" || file == "beginnerTrail.txt" ||
+            file == "mechanismGardens.txt" || file == "skylineRelay.txt") {
             return 7;
         }
         if (file == "tutorial.txt") {

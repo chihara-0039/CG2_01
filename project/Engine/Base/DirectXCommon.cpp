@@ -1,4 +1,4 @@
-﻿#include "DirectXCommon.h"
+#include "DirectXCommon.h"
 #include "WinApp.h"
 #include "LifecycleTrace.h"
 #include <vector>
@@ -134,12 +134,14 @@ void DirectXCommon::Initialize(WinApp *winApp) {
     ImGui::CreateContext();
     ImGui::StyleColorsDark();
 
-    // ImGuiの組み込みフォントは日本語グリフを持たないため、日本語UIが「?」になる。
-    // Windows標準のメイリオを日本語グリフ範囲付きで読み込み、ダイアログやエディタを
-    // UTF-8の日本語で表示できるようにする。
+    // 日本語の標準範囲だけでは「掴」などの漢字や矢印が欠けるため、UI用の範囲を含める。
+    // フォント構築まで参照されるので、範囲配列は静的に保持する。
+    static const ImWchar uiGlyphRanges[] = {
+        0x0020, 0x00FF, 0x2000, 0x27FF, 0x3000, 0x31FF, 0x4E00, 0x9FFF, 0xFF00, 0xFFEF, 0,
+    };
     ImGuiIO &imguiIO = ImGui::GetIO();
-    ImFont *japaneseFont = imguiIO.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/meiryo.ttc", 16.0f, nullptr,
-                                                             imguiIO.Fonts->GetGlyphRangesJapanese());
+    ImFont *japaneseFont =
+        imguiIO.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/meiryo.ttc", 16.0f, nullptr, uiGlyphRanges);
 
     // Windows側でフォントが削除・変更されていても、ImGui自体は起動できるようにする。
     if (japaneseFont != nullptr) {
@@ -151,6 +153,8 @@ void DirectXCommon::Initialize(WinApp *winApp) {
     LifecycleTrace::Mark("dx-imgui-font");
     // 2. Win32バックエンドの初期化
     ImGui_ImplWin32_Init(winApp_->GetHwnd());
+    ImGui_ImplWin32_SetLogicalDisplaySize(
+        ImVec2(static_cast<float>(WinApp::kWindowWidth), static_cast<float>(WinApp::kWindowHeight)));
 
     // 3. DX12用SRVヒープの作成 (ImGuiのフォントテクスチャ用)
     imguiSrvManager_.Initialize(this, kMaxImGuiSrvDescriptors);
@@ -741,26 +745,8 @@ void DirectXCommon::BeginImGui() {
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
 
-    ImGuiIO &io = ImGui::GetIO();
-
-    // スワップチェーンのサイズ（1920x1080）と実際のウィンドウサイズが異なる場合（最大化など）、
-    // ImGuiの内部解像度がズレるのを防ぐため、強制的に1920x1080の仮想解像度に固定する
-    RECT rect;
-    GetClientRect(winApp_->GetHwnd(), &rect);
-    float clientW = static_cast<float>(rect.right - rect.left);
-    float clientH = static_cast<float>(rect.bottom - rect.top);
-
-    if (clientW > 0.0f && clientH > 0.0f) {
-        io.DisplaySize = ImVec2(static_cast<float>(WinApp::kWindowWidth), static_cast<float>(WinApp::kWindowHeight));
-
-        // POINTで生のマウス座標を毎回再取得し、ウィンドウサイズに対する比率から仮想解像度にスケールする
-        POINT p;
-        GetCursorPos(&p);
-        ScreenToClient(winApp_->GetHwnd(), &p);
-        io.MousePos.x = static_cast<float>(p.x) * (static_cast<float>(WinApp::kWindowWidth) / clientW);
-        io.MousePos.y = static_cast<float>(p.y) * (static_cast<float>(WinApp::kWindowHeight) / clientH);
-    }
-
+    // 座標変換はWin32側のイベント投入時に行う。ここでMousePosを上書きすると、
+    // NewFrameが処理する入力キューの未変換座標に戻され、クリック位置がずれてしまう。
     ImGui::NewFrame();
 #endif
 }

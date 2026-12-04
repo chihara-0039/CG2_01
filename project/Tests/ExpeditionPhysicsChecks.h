@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "Player.h"
 #include "Input.h"
 #include "StageMap.h"
@@ -9,16 +9,7 @@
 #include <initializer_list>
 #include <cmath>
 
-// A separate Input instance drives CPU-only Player physics. Real device state is untouched.
-class InputTestPlayback {
-  public:
-    // 実機の入力を変更せず、検証用マウスの移動とボタン状態を設定する。
-    static void Mouse(Input &input, LONG x, LONG y, int button = -1) { input.ApplyPlaybackMouse(x, y, button); }
-    // 前回入力を残し、検証用のキーとスティックを次のフレームの状態へ進める。
-    static void Advance(Input &input, float x, float z, std::initializer_list<BYTE> keys = {}) {
-        input.ApplyPlaybackFrame(x, z, keys);
-    }
-};
+#include "InputTestPlayback.h"
 
 // 独立した入力とプレイヤーを使い、移動・梯子・回転・回収などの実処理を検証する。
 inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
@@ -526,6 +517,105 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
             }
         }
         return onSummit && move(map, p, in, {19, 6.5f, 20}, false) && move(map, p, in, {19, 6.5f, 18}, false);
+    });
+    trial("rotation harbor requires turning before north crossing", [&](StageMap &map, Player &p, Input &in) {
+        if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
+            return false;
+        }
+        p.SetRespawnPosition({16, 1.5f, 10.7f});
+        p.Respawn();
+        for (int i = 0; i < 4; ++i) {
+            tick(map, p, in, 0, 0, {});
+        }
+        return !move(map, p, in, {16, 1.5f, 4}, true) && p.GetCollectedLevelKeys() == 0;
+    });
+    trial("rotation harbor continuous route without placing blocks", [&](StageMap &map, Player &p, Input &in) {
+        if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
+            return false;
+        }
+        const auto region = map.GetRotationRegions().front();
+        p.SetRespawnPosition({5, 1.5f, 12});
+        p.Respawn();
+        for (int i = 0; i < 4; ++i) {
+            tick(map, p, in, 0, 0, {});
+        }
+        if (!move(map, p, in, {5, 1.5f, 10}, false) || !move(map, p, in, {7, 1.5f, 11}, false)) {
+            return false;
+        }
+        if (!RotationIsland::Apply(map, p.GetPosition(), false, region)) {
+            return false;
+        }
+        if (!move(map, p, in, {9.2f, 1.5f, 11}, false) || !move(map, p, in, {11.2f, 1.5f, 11}, true) ||
+            !move(map, p, in, {16, 1.5f, 11}, false) || !move(map, p, in, {16, 1.5f, 7.3f}, false) ||
+            !move(map, p, in, {16, 1.5f, 4.3f}, true) || !move(map, p, in, {16, 1.5f, 2}, false) ||
+            !move(map, p, in, {19, 1.5f, 2}, false) || !move(map, p, in, {19, 1.5f, 3}, false) ||
+            !move(map, p, in, {18, 1.5f, 3}, false)) {
+            return false;
+        }
+        if (!RotationIsland::Apply(map, p.GetPosition(), false, region)) {
+            return false;
+        }
+        if (!move(map, p, in, {18, 1.5f, 2}, false) || !move(map, p, in, {16, 1.5f, 2}, false) ||
+            !move(map, p, in, {16, 1.5f, 4.3f}, false) || !move(map, p, in, {16, 1.5f, 7.3f}, true) ||
+            !move(map, p, in, {16, 1.5f, 12}, false) || !move(map, p, in, {21.2f, 1.5f, 12}, false) ||
+            !move(map, p, in, {23.2f, 1.5f, 12}, true) || !move(map, p, in, {27, 1.5f, 12}, false)) {
+            return false;
+        }
+        return p.GetCollectedLevelKeys() == 3;
+    });
+    trial("sky citadel continuous six-key route through three rotating galleries", [&](StageMap &map, Player &p,
+                                                                                       Input &in) {
+        if (!map.LoadFromFile("Resources/Stages/rotationCitadel.txt") || map.GetRotationRegions().size() != 3) {
+            return false;
+        }
+        const auto regions = map.GetRotationRegions();
+        p.SetRespawnPosition({8, 3.5f, 46});
+        p.Respawn();
+        for (int i = 0; i < 4; ++i) {
+            tick(map, p, in, 0, 0, {});
+        }
+        const auto go = [&](float x, float y, float z, bool jump = false) { return move(map, p, in, {x, y, z}, jump); };
+        const auto climb = [&](float top) {
+            for (int i = 0; i < 180; ++i) {
+                if (!tick(map, p, in, 0, -.95f, {})) {
+                    return false;
+                }
+                if (p.GetPosition().y > top + .4f && !p.IsOnLadder()) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!go(8, 3.5f, 53) || !go(9, 3.5f, 53) || !go(9, 3.5f, 46) || !go(17, 3.5f, 47)) {
+            return false;
+        }
+        if (!RotationIsland::Apply(map, p.GetPosition(), false, regions[0])) {
+            return false;
+        }
+        if (!go(18.2f, 3.5f, 46) || !go(20.2f, 3.5f, 46, true) || !go(26, 3.5f, 46) || !go(32.2f, 3.5f, 46) ||
+            !go(34.2f, 3.5f, 46, true) || !go(37, 3.5f, 46) || !go(37, 3.5f, 49) || !go(42, 3.5f, 49) ||
+            !go(42, 3.5f, 43) || !climb(6)) {
+            return false;
+        }
+        if (!go(47, 6.5f, 38) || !go(46, 6.5f, 38) || !go(46, 6.5f, 36)) {
+            return false;
+        }
+        if (!RotationIsland::Apply(map, p.GetPosition(), false, regions[1])) {
+            return false;
+        }
+        if (!go(45, 6.5f, 35.2f) || !go(45, 6.5f, 32.8f, true) || !go(45, 6.5f, 21.2f) || !go(45, 6.5f, 18.8f, true) ||
+            !go(45, 6.5f, 12) || !go(49, 6.5f, 17)) {
+            return false;
+        }
+        if (!RotationIsland::Apply(map, p.GetPosition(), false, regions[2])) {
+            return false;
+        }
+        if (!go(49, 6.5f, 15) || !go(51.2f, 6.5f, 15) || !go(53.2f, 6.5f, 15, true) || !go(59, 6.5f, 15) ||
+            !go(65.2f, 6.5f, 15) || !go(67.2f, 6.5f, 15, true) || !go(68, 6.5f, 15) || !go(68, 6.5f, 19) ||
+            !go(68, 6.5f, 23) || !go(74, 6.5f, 23) || !climb(12)) {
+            return false;
+        }
+        return go(72, 12.5f, 16) && go(77, 12.5f, 16) && p.GetCollectedLevelKeys() == 6;
     });
     report
         << "],\"success\":" << (all ? "true" : "false")

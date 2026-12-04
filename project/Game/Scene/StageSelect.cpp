@@ -5,7 +5,7 @@
 #include <random>
 
 namespace {
-constexpr std::array<const char *, 4> approvedCourses = {"beginnerTrail.txt", "mechanismGardens.txt",
+constexpr std::array<const char *, 4> approvedCourses = {"rotationHarbor.txt", "rotationCitadel.txt",
                                                          "skylineRelay.txt", "expeditionGrandTour.txt"};
 }
 // ステージ選択を準備し、初期値と必要なリソースを設定する。
@@ -25,7 +25,7 @@ void StageSelect::Initialize(Object3dCommon *common, Input *input, int startInde
         }
     }
     if (stageFiles_.empty()) {
-        stageFiles_.push_back("beginnerTrail.txt");
+        stageFiles_.push_back("rotationHarbor.txt");
     }
     selectedStageIndex_ = std::clamp(startIndex, 0, static_cast<int>(stageFiles_.size()) - 1);
     isFinished_ = false;

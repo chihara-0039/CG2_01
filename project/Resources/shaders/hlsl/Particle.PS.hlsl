@@ -42,7 +42,12 @@ PixelShaderOutput main(VertexShaderOutput input) {
     // 星形の計算は該当する粒だけで行い、雲や通常の粒の負荷を増やさない。
     float shapeAlpha;
     [branch]
-    if (input.shape > 5.5f) {
+    if (input.shape > 6.5f) {
+        // 不規則な切り口と三面の濃淡で、丸い光ではなく角のある石片に見せる。
+        float edge=max(abs(centeredUv.x)*.85f+abs(centeredUv.y)*.42f,abs(centeredUv.y)*.9f+centeredUv.x*.18f);
+        shapeAlpha=1.0f-smoothstep(.72f,.82f,edge);
+        textureColor.rgb*=centeredUv.y<-.15f+centeredUv.x*.45f ? .58f : centeredUv.x>.1f ? .82f : 1.0f;
+    } else if (input.shape > 5.5f) {
         // 薄い輪を外へ広げ、シャボン玉が弾けた瞬間を残す。
         shapeAlpha = 1.0f - smoothstep(.035f, .10f, abs(length(centeredUv) - .72f));
     } else if (input.shape > 4.5f) {

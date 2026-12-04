@@ -28,8 +28,8 @@ struct DirectionalLight {
     float pointLightPadding[3];
 };
 
-// SkinnedObject 用の RootSignature / PSO / ライトバッファを管理する。
-// 現在は一部 Object3dCommon と似た構成だが、スキニング頂点入力を扱うため別クラスとして残している。
+// 参照用の旧描画実装。現在のビルド対象には含めない。
+// 現行のSkinnedObjectは、Object3dCommonとCompute Shaderによるスキニングを使う。
 class SkinnedObjectCommon {
   public:
     // スキニング描画に必要な GPU リソースを作成する。

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "SkinnedModel.h"
 #include "Object3d.h"
 #include "Object3dCommon.h"
@@ -217,6 +217,7 @@ class SkinnedObject {
     // -------------------------------------------------------
     void SetPlayCustomAnimation(bool play) { playCustomAnimation_ = play; }
     bool IsPlayCustomAnimation() const { return playCustomAnimation_; }
+    void SetLoopCustomAnimation(bool loop) { loopCustomAnimation_ = loop; }
 
     float GetCurrentKeyframeTime() const { return currentKeyframeTime_; }
     void SetCurrentKeyframeTime(float time) {
@@ -259,6 +260,7 @@ class SkinnedObject {
     float animationSpeed_ = 1.0f; // 再生速度倍率
 
     // ── カスタムモーション ────────────────────────────────
+    bool loopCustomAnimation_ = true;
     bool playCustomAnimation_ = false; // カスタムモーション再生フラグ
     float currentKeyframeTime_ = 0.0f; // タイムラインの現在時刻
     bool playBlendAnimation_ = false;  // true: 2つのモーションを補間再生中

@@ -19,6 +19,26 @@ inline int RegionAt(const StageMap &map, const Int3 &p) {
     }
     return -1;
 }
+// 複数の台座が操作範囲に入っても、最も近い操作点の島を一つだけ選ぶ。
+inline int NearestControl(const StageMap &map, const Vector3 &player) {
+    float nearest = 1000000;
+    int result = -1;
+    const auto &regions = map.GetRotationRegions();
+    for (int i = 0; i < static_cast<int>(regions.size()); ++i) {
+        for (const auto &control : {regions[i].control, regions[i].alternate}) {
+            if (control.x < 0) {
+                continue;
+            }
+            const float x = player.x - control.x, y = player.y - control.y, z = player.z - control.z;
+            const float distance = x * x + y * y + z * z;
+            if (std::abs(x) < 1.8f && std::abs(y) < 2.f && std::abs(z) < 1.8f && distance < nearest) {
+                nearest = distance;
+                result = i;
+            }
+        }
+    }
+    return result;
+}
 // 回転領域の原点と大きさを使い、セルを90度回転した座標へ移す。
 inline Int3 Turn(const Int3 &p, bool reverse, const RotationRegion &r = legacy) {
     const int x0 = r.x, z0 = r.z, size = r.size;
