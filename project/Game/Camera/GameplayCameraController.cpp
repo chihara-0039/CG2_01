@@ -1,4 +1,4 @@
-﻿#include "GameplayCameraController.h"
+#include "GameplayCameraController.h"
 #include <algorithm>
 #include <cmath>
 #include "GameplayCameraPresets.h"
@@ -46,7 +46,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
     if (followPlayerMode_) {
         // プレイヤー追従時は、上半身付近をカメラの注視点にする。
         Vector3 targetPivot = player->GetPosition();
-        targetPivot.y += 0.8f;
+        targetPivot.y += controls_.targetHeight;
 
         if (std::abs(cameraPivot_.x - targetPivot.x) > 0.001f || std::abs(cameraPivot_.y - targetPivot.y) > 0.001f ||
             std::abs(cameraPivot_.z - targetPivot.z) > 0.001f) {
@@ -84,7 +84,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
             minFov = 0.25f;
             maxFov = 0.80f;
         }
-        const float keyboardZoomSpeed = 0.008f;
+        const float keyboardZoomSpeed = controls_.keyboardZoom;
         cameraFov_ += input->PushKey(DIK_Q) ? keyboardZoomSpeed : -keyboardZoomSpeed;
         cameraFov_ = std::clamp(cameraFov_, minFov, maxFov);
         camera->SetFov(cameraFov_);
@@ -129,7 +129,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
             float centerX = screenWidth * 0.5f;
             float centerY = screenHeight * 0.5f;
 
-            const float rotateSpeed = 0.025f;
+            const float rotateSpeed = controls_.keySpeed;
             float minPitch = 0.3f;
             float maxPitch = 1.5f;
 
@@ -182,14 +182,14 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
 
     // ボタン不要で視点を動かす。左右は矢印キーと同じ向きにし、移動量を直接反映する。
     if (!isGuiCaptured && (mouse.x != 0 || mouse.y != 0)) {
-        cameraAngle_ += static_cast<float>(mouse.x) * 0.004f;
-        cameraPitch_ += static_cast<float>(mouse.y) * 0.004f;
+        cameraAngle_ += static_cast<float>(mouse.x) * controls_.mouseSpeed;
+        cameraPitch_ += static_cast<float>(mouse.y) * controls_.mouseSpeed;
         hasCameraParameterChanged = true;
     }
 
     // 画面上の矢印操作と同じ回転をキーボードの矢印キーでも行えるようにする。
     // LEFT/RIGHTは注視点を中心とする水平旋回、UP/DOWNは上下角度を担当する。
-    const float keyRotateSpeed = 0.025f;
+    const float keyRotateSpeed = controls_.keySpeed;
     if (input->PushKey(DIK_LEFT)) {
         cameraAngle_ -= keyRotateSpeed;
         hasCameraParameterChanged = true;
@@ -210,7 +210,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
     // Xbox右スティックで、現在の矢印キー操作と同じ向きにカメラを回す。
     // Input側でデッドゾーン処理済みなので、微小なドリフトだけ追加で除外する。
     if (gamePad.connected) {
-        const float stickRotateSpeed = 0.045f;
+        const float stickRotateSpeed = controls_.stickSpeed;
         if (std::abs(gamePad.rightStickX) > 0.05f) {
             cameraAngle_ += gamePad.rightStickX * stickRotateSpeed;
             hasCameraParameterChanged = true;
@@ -230,7 +230,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
                 maxFov = 0.80f;
             }
 
-            cameraFov_ -= triggerZoom * 0.018f;
+            cameraFov_ -= triggerZoom * controls_.triggerZoom;
             cameraFov_ = std::clamp(cameraFov_, minFov, maxFov);
             camera->SetFov(cameraFov_);
             hasCameraParameterChanged = true;
@@ -291,13 +291,14 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
     float stageDepth = static_cast<float>(stageMap.GetDepth());
     float maxStageSize = (std::max)(stageWidth, stageDepth);
 
-    const auto &preset = GameplayCameraPresets::Get(stageIndex);
+    const auto found = std::find_if(presets_.begin(), presets_.end(), [stageIndex](const auto &p) { return p.stage == stageIndex; });
+    const auto &preset = found != presets_.end() ? *found : fallback_;
     const std::array<float, 2> distanceUnits{{maxStageSize, 1.f}};
     const float unit = distanceUnits[static_cast<size_t>(preset.unit)];
 
     // ステージ開始時はプレイヤーの上半身付近を注視点にする。
     Vector3 playerPivotPosition = player->GetPosition();
-    playerPivotPosition.y += 0.8f;
+    playerPivotPosition.y += controls_.targetHeight;
     cameraPivot_ = playerPivotPosition;
 
     cameraAngle_ = preset.angle;

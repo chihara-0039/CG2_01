@@ -1,4 +1,4 @@
-﻿// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
+// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
 #include "GameRuntime.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"

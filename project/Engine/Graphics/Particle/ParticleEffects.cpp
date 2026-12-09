@@ -1,4 +1,4 @@
-﻿#include "ParticleManager.h"
+#include "ParticleManager.h"
 #include "IParticleCollisionWorld.h"
 #include "ParticleAppearanceCatalog.h"
 #include "LightningDirectionCatalog.h"
@@ -158,7 +158,7 @@ void ParticleManager::EmitFireworkBurst(const Vector3 &pos) {
 
     const int pattern = static_cast<int>(zeroOne(random_) * 3) % 3;
     const int palette = static_cast<int>(zeroOne(random_) * 4.0f) % 4;
-    const auto &colors = ParticleAppearance::Fireworks[palette];
+    const auto &colors = appearance_.fireworks[palette];
     const Vector4 primary = colors.primary;
     const Vector4 secondary = colors.secondary;
 
@@ -534,7 +534,7 @@ void ParticleManager::EmitSurfaceContact(const Vector3 &position, const Vector3 
         p.velocity = {(std::cos(angle) * .65f + back.x * .7f) * strength, .25f + unit(random_) * .4f,
                       (std::sin(angle) * .65f + back.z * .7f) * strength};
         const float shade = .85f + unit(random_) * .15f;
-        const auto &dust = ParticleAppearance::ForSurface(surface);
+        const auto &dust = appearance_.ForSurface(surface);
         p.color = {dust.color.x * shade, dust.color.y * shade, dust.color.z * shade, dust.color.w};
         p.velocity.y *= dust.lift;
         p.initialAlpha = p.color.w;

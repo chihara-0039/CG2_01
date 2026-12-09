@@ -1,4 +1,4 @@
-﻿#include "GameRuntime.h"
+#include "GameRuntime.h"
 #include "EditorWorkspaceLayout.h"
 #include "../Stage/StageEditorLabels.h"
 #include "externals/imgui/imgui.h"
@@ -71,6 +71,10 @@ void GameRuntime::DrawEditorToolbarImGui(const EditorWorkspaceLayout &layout) {
     ImGui::SameLine();
     if (ImGui::Button("アニメーション")) {
         RequestSceneChange(SceneType::SkinningEditor);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("ゲーム調整")) {
+        showAdjustmentEditor_ = !showAdjustmentEditor_;
     }
     ImGui::End();
 }

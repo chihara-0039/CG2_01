@@ -31,7 +31,7 @@ class GroundState : public IPlayerState {
 };
 class PlayerStateIdle final : public GroundState {
   public:
-    void Move(IPlayerActionBody &body) const override { body.MoveGround(.5f, false); }
+    void Move(IPlayerActionBody &body) const override { body.MoveGround(body.GroundInputScale(false), false); }
     const char *Name() const override { return "Idle"; }
     std::vector<std::string> MotionHints() const override { return {"walk", "run", "sprint"}; }
     bool HoldPose() const override { return true; }
@@ -39,13 +39,13 @@ class PlayerStateIdle final : public GroundState {
 };
 class PlayerStateWalk final : public GroundState {
   public:
-    void Move(IPlayerActionBody &body) const override { body.MoveGround(.5f, false); }
+    void Move(IPlayerActionBody &body) const override { body.MoveGround(body.GroundInputScale(false), false); }
     const char *Name() const override { return "Walk"; }
     std::vector<std::string> MotionHints() const override { return {"walk"}; }
 };
 class PlayerStateRun final : public GroundState {
   public:
-    void Move(IPlayerActionBody &body) const override { body.MoveGround(.8f, false); }
+    void Move(IPlayerActionBody &body) const override { body.MoveGround(body.GroundInputScale(true), false); }
     const char *Name() const override { return "Run"; }
     std::vector<std::string> MotionHints() const override { return {"run", "sprint"}; }
     std::vector<std::string> FallbackHints() const override { return {"walk"}; }
@@ -72,7 +72,7 @@ class PlayerStateJump : public IPlayerState {
         }
         return f.longJump ? LongJump() : Jump();
     }
-    void Move(IPlayerActionBody &body) const override { body.MoveGround(body.ActionFacts().running ? .8f : .5f, body.ActionFacts().jumpRequested); }
+    void Move(IPlayerActionBody &body) const override { body.MoveGround(body.GroundInputScale(body.ActionFacts().running), body.ActionFacts().jumpRequested); }
     const char *Name() const override { return "Jump"; }
     std::vector<std::string> MotionHints() const override { return {"jump", "air", "fall"}; }
     std::vector<std::string> FallbackHints() const override { return {"walk", "run", "sprint"}; }

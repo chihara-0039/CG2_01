@@ -126,5 +126,7 @@ void GameRuntime::UpdateImGui() {
         ImGui::PopStyleVar(4);
         ImGui::PopStyleColor(6);
     }
+    // 固定パネルを描いた後に調整画面を出し、左右のパレットに隠れないようにする。
+    DrawAdjustmentEditor();
 }
 #endif // !NDEBUG

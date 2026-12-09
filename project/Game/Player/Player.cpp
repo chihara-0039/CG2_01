@@ -157,7 +157,7 @@ void Player::MoveLadder() {
     // 1. 登る・下りる入力がある時だけ上下移動と吸い寄せを行う
     if (moveVertical != 0.0f) {
         Vector3 nextPos = position_;
-        nextPos.y += moveVertical * walkSpeed_;
+        nextPos.y += moveVertical * tuning_.ladderSpeed;
         if (moveVertical > 0.0f) {
             int topY = ladderY;
             while (LadderTraversal::IsLadder(map, gx, topY + 1, gz)) {
@@ -182,13 +182,13 @@ void Player::MoveLadder() {
             // ★修正：ハシゴの芯に吸い寄せる際にも壁判定を行う！
             // これで横からハシゴに触れてもブロックにめり込みません
             Vector3 targetPosX = position_;
-            targetPosX.x += (static_cast<float>(gx) - position_.x) * 0.6f;
+            targetPosX.x += (static_cast<float>(gx) - position_.x) * tuning_.ladderSnap;
             if (!CheckCollision(targetPosX, map)) {
                 position_.x = targetPosX.x;
             }
 
             Vector3 targetPosZ = position_;
-            targetPosZ.z += (static_cast<float>(gz) - position_.z) * 0.6f;
+            targetPosZ.z += (static_cast<float>(gz) - position_.z) * tuning_.ladderSnap;
             if (!CheckCollision(targetPosZ, map)) {
                 position_.z = targetPosZ.z;
             }
@@ -196,7 +196,7 @@ void Player::MoveLadder() {
 
     } else if (moveSide != 0.0f) {
         // 梯子に沿う横方向の入力は、通常歩行と同じ向きへ移動する。
-        const Vector3 side{ladderMove.side.x * walkSpeed_, 0, ladderMove.side.z * walkSpeed_};
+        const Vector3 side{ladderMove.side.x * tuning_.ladderSpeed, 0, ladderMove.side.z * tuning_.ladderSpeed};
         Vector3 nextPos = position_;
         nextPos.x += side.x;
         if (!CheckCollision(nextPos, map)) {
@@ -266,17 +266,17 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     bool isOnIce = (cellBelow && cellBelow->type == BlockType::IceBlock);
 
     // 2. 加速度と摩擦係数を決定
-    float acceleration = isOnIce ? 0.01f : 0.08f; // 氷なら加速が鈍い
-    float friction = isOnIce ? 0.98f : 0.7f;      // 氷なら速度が減りにくい（1.0に近いほど滑る）
+    float acceleration = isOnIce ? tuning_.iceAcceleration : tuning_.groundAcceleration; // 氷なら加速が鈍い
+    float friction = isOnIce ? tuning_.iceFriction : tuning_.groundFriction;      // 氷なら速度が減りにくい（1.0に近いほど滑る）
 
     // 大跳び中は踏み切りの勢いを保ち、空中では小さな方向修正だけを受け付ける。
     if (longJumpActive_ && !isGrounded_) {
-        acceleration = .002f;
-        friction = .99f;
+        acceleration = tuning_.longJumpAcceleration;
+        friction = tuning_.longJumpFriction;
     }
     if (wallKickFramesRemaining_ > 0 && !isGrounded_) {
-        acceleration = .003f;
-        friction = .97f;
+        acceleration = tuning_.wallAcceleration;
+        friction = tuning_.wallFriction;
         --wallKickFramesRemaining_;
     }
     // 加速
@@ -345,16 +345,16 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
         longJumpActive_ = longJumpInput && std::hypot(move.x, move.z) > .1f;
         if (longJumpActive_) {
             const float length = std::hypot(move.x, move.z);
-            velocity_.x = move.x / length * .19f;
-            velocity_.z = move.z / length * .19f;
+            velocity_.x = move.x / length * tuning_.longJumpSpeed;
+            velocity_.z = move.z / length * tuning_.longJumpSpeed;
         }
-        velocity_.y = 0.2f;
+        velocity_.y = tuning_.jumpSpeed;
         isGrounded_ = false;
         coyoteFramesRemaining_ = 0;
     }
 
     // 重力適用
-    velocity_.y += gravity_;
+    velocity_.y += tuning_.gravity;
 
     MoveHorizontal(map);
 
@@ -399,7 +399,7 @@ void Player::MoveDash() {
         airDashUsed_ = true;
         wallKickFramesRemaining_ = 0;
         longJumpActive_ = false;
-        airDashFramesRemaining_ = kAirDashFrames;
+        airDashFramesRemaining_ = static_cast<int>(tuning_.dashFrames);
         const float x = movementFrame_->ladderX, z = movementFrame_->ladderZ;
         const float length = std::hypot(x, z);
         const float yaw = movementFrame_->cameraYaw;
@@ -409,7 +409,7 @@ void Player::MoveDash() {
             : Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
         rotation_.y = std::atan2(airDashDirection_.x, airDashDirection_.z) + kPlayerModelForwardYawOffset;
     }
-    velocity_ = {airDashDirection_.x * .24f, -.015f, airDashDirection_.z * .24f};
+    velocity_ = {airDashDirection_.x * tuning_.dashSpeed, tuning_.dashFallSpeed, airDashDirection_.z * tuning_.dashSpeed};
     MoveHorizontal(*movementFrame_->map);
     Vector3 next = position_;
     next.y += velocity_.y;
@@ -450,14 +450,14 @@ Vector3 Player::FindWallNormal() {
 // 踏み切り時だけ反発を加え、以降は既存の空中移動と衝突処理へ戻す。
 void Player::MoveWallJump() {
     if (ActionFacts().wallKickRequested) {
-        velocity_ = {wallNormal_.x * .21f, .26f, wallNormal_.z * .21f};
+        velocity_ = {wallNormal_.x * tuning_.wallJumpSpeed, tuning_.wallJumpRise, wallNormal_.z * tuning_.wallJumpSpeed};
         rotation_.y = std::atan2(wallNormal_.x, wallNormal_.z) + kPlayerModelForwardYawOffset;
-        wallKickCooldown_ = 14;
-        wallKickFramesRemaining_ = 12;
+        wallKickCooldown_ = static_cast<int>(tuning_.wallKickCooldown);
+        wallKickFramesRemaining_ = static_cast<int>(tuning_.wallKickFrames);
         airDashFramesRemaining_ = 0;
         longJumpActive_ = false;
     }
-    MoveGround(ActionFacts().running ? .8f : .5f, false);
+    MoveGround(GroundInputScale(ActionFacts().running), false);
 }
 
 // 高速な縦移動も分割し、厚さ一マスの床や動く足場を飛び越えない。
@@ -484,9 +484,9 @@ void Player::MoveGroundPound() {
         airDashFramesRemaining_ = 0;
         wallKickFramesRemaining_ = 0;
         longJumpActive_ = false;
-        velocity_ = {0, -.38f, 0};
+        velocity_ = {0, -tuning_.poundStartSpeed, 0};
     }
-    velocity_.y = (std::max)(velocity_.y - .025f, -.58f);
+    velocity_.y = (std::max)(velocity_.y - tuning_.poundAcceleration, -tuning_.poundMaxSpeed);
     MoveVertical(*movementFrame_->map);
     if (isGrounded_) {
         groundPoundActive_ = false;
@@ -568,7 +568,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     if (isOnLadder_) {
         coyoteFramesRemaining_ = 0;
     } else if (isGrounded_) {
-        coyoteFramesRemaining_ = kCoyoteFrames;
+        coyoteFramesRemaining_ = static_cast<int>(tuning_.coyoteFrames);
     } else if (coyoteFramesRemaining_ > 0) {
         --coyoteFramesRemaining_;
     }

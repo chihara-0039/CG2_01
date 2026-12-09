@@ -1,4 +1,4 @@
-﻿#include "../../Tests/InputTestPlayback.h"
+#include "../../Tests/InputTestPlayback.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
 #include "CaptureEnvironment.h"
@@ -18,6 +18,13 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM,
 
 // 指定された検証・録画モードの準備を行い、必要なら自動チェックを開始する。
 void GameRuntime::InitializeCaptureTools() {
+    if (CaptureEnvironment("CG2_ADJUSTMENT_VERIFY") == "1") {
+        VerifyExternalAdjustments();
+        return;
+    }
+    if (CaptureEnvironment("CG2_ADJUSTMENT_UI") == "1") {
+        showAdjustmentEditor_ = true;
+    }
     if (CaptureEnvironment("CG2_MOUSE_VERIFY") == "1") {
         VerifyMouseInput();
         return;

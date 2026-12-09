@@ -1,9 +1,11 @@
-﻿#pragma once
+#pragma once
 #include "Input.h"
 #include "Camera.h"
 #include "WinApp.h"
 #include "Player.h"
 #include "StageMap.h"
+#include "GameplayCameraPresets.h"
+#include "CameraControlTuning.h"
 
 /// <summary>
 /// ゲームプレイ中のカメラ操作を管理するコントローラークラス。
@@ -16,6 +18,16 @@ class GameplayCameraController {
     /// カメラの角度とピッチの初期化を行います。
     /// </summary>
     void Initialize();
+    // 開始画角は次のResetCameraから、操作感度は次フレームから使う。
+    void ApplyTuning(const CameraControlTuning &controls,
+                     const std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> &presets,
+                     const GameplayCameraPresets::Preset &fallback) {
+        controls_ = controls;
+        presets_ = presets;
+        fallback_ = fallback;
+        cameraDirty_ = true;
+    }
+    void ReapplyPreset(Camera *camera, Player *player, const StageMap &map) { ResetCamera(camera, player, map, currentStageIndex_); }
     // 箱庭を見回しやすいカメラの距離・角度・注視点を設定する。
     void ConfigureDiorama() {
         cameraDistance_ = 25;
@@ -123,6 +135,9 @@ class GameplayCameraController {
     void ApplyCamera(Camera *camera);
 
   private:
+    CameraControlTuning controls_;
+    std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> presets_ = GameplayCameraPresets::Catalog;
+    GameplayCameraPresets::Preset fallback_ = GameplayCameraPresets::Default;
     // カメラの極座標パラメータ
     float cameraAngle_ = 0.0f;  // 水平方向の回転角度
     float cameraPitch_ = 0.75f; // 垂直方向の見下ろし角度

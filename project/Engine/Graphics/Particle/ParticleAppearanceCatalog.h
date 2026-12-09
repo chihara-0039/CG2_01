@@ -44,4 +44,13 @@ constexpr const Dust &ForSurface(ContactSurface surface) {
     const auto index = static_cast<size_t>(surface);
     return index < Surfaces.size() ? Surfaces[index] : Surfaces.front();
 }
+// 値だけを差し替えられる実行時スナップショット。材質の順番や描画形式は変更しない。
+struct Settings {
+    std::array<ColorPair, Fireworks.size()> fireworks = Fireworks;
+    std::array<Dust, Surfaces.size()> surfaces = Surfaces;
+    const Dust &ForSurface(ContactSurface surface) const {
+        const auto index = static_cast<size_t>(surface);
+        return index < surfaces.size() ? surfaces[index] : surfaces.front();
+    }
+};
 } // namespace ParticleAppearance

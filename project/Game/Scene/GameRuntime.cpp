@@ -1,4 +1,4 @@
-﻿#include "../Stage/StageParticleCollisionWorld.h"
+#include "../Stage/StageParticleCollisionWorld.h"
 #include "../Stage/HarborActionGuide.h"
 #include "EditorWorkspaceLayout.h"
 #include <algorithm>
@@ -58,7 +58,14 @@ void GameRuntime::Update() {
 
     UpdateParticleDebugVisibility();
 
-    UpdateCurrentMode(lightVP, isGuiCaptured);
+    // 調整欄での数値入力を、シーンの決定・移動・ジャンプへ同時に渡さない。
+    bool adjustmentKeyboardActive = false;
+#ifndef NDEBUG
+    adjustmentKeyboardActive = showAdjustmentEditor_ && ImGui::GetIO().WantCaptureKeyboard;
+#endif
+    if (!adjustmentKeyboardActive) {
+        UpdateCurrentMode(lightVP, isGuiCaptured);
+    }
 
     UpdateExplorationFog();
 
