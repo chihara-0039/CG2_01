@@ -5,6 +5,7 @@
 #include "GameClearScene.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"
+#include "RuntimeDiagnostics.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -132,6 +133,7 @@ void GameRuntime::InitializeCaptureTools() {
     }
     VerifyMenuNavigation();
     VerifyCampaignFlow();
+    VerifyKingdomRotation();
     ConfigureRotationCapture();
     ConfigureCampaignCapture();
     if ((dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_PLACEMENT") == "1") ||
@@ -171,6 +173,113 @@ void GameRuntime::InitializeCaptureTools() {
 
 // 自動撮影の入力・時間・録画終了条件を進める。
 void GameRuntime::UpdateCaptureTools() {
+    if (CaptureEnvironment("CG2_ENTRY_VERIFY") == "1") {
+        // 通常の入力・フェード・到着演出を省かず、全コースへの入退場を検証する。
+        static int frame = 0;
+        static int phase = 0;
+        static int course = (std::max)(0, std::atoi(CaptureEnvironment("CG2_ENTRY_FIRST_STAGE").c_str()));
+        static int phaseFrames = 0;
+        static int introFrames = 0;
+        static int completed = 0;
+        static uint64_t previousPoseUpdates = 0;
+        static uint64_t maximumPoseUpdates = 0;
+        if (player_ && player_->GetSkinnedObject()) {
+            const auto updates = player_->GetSkinnedObject()->GetPoseUpdateCount();
+            if (frame > 0) {
+                maximumPoseUpdates = (std::max)(maximumPoseUpdates, updates - previousPoseUpdates);
+            }
+            previousPoseUpdates = updates;
+        }
+        ++frame;
+        ++phaseFrames;
+        InputTestPlayback::Advance(*input, 0, 0, {});
+        const bool uncovered = sceneFade_.CurrentPhase() == SceneFadePhase::None;
+        auto next = [&](int value, const char *description) {
+            phase = value;
+            phaseFrames = 0;
+            RuntimeDiagnostics::Write("Stage entry test", description);
+        };
+        if (phase == 0 && phaseFrames >= 180) {
+            EnterStageSelectFromTitle();
+            next(1, "title -> stage selection");
+        } else if (phase == 1 && currentMode_ == AppMode::StageSelect && uncovered) {
+            if (stageSelect_->GetSelectedIndex() != course % stageSelect_->GetStageCount()) {
+                if (phaseFrames % 2 == 0) {
+                    InputTestPlayback::Advance(*input, 0, 0, {DIK_RIGHT});
+                }
+            } else {
+                InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+                next(2, stageSelect_->GetSelectedFileName().c_str());
+            }
+        } else if (phase == 2 && currentMode_ == AppMode::GamePlay) {
+            if (startIntro_ && startIntro_->IsActive() && uncovered) {
+                ++introFrames;
+            } else if (uncovered && phaseFrames > 120) {
+                next(3, "arrival finished; normal gameplay");
+            }
+        } else if (phase == 3 && phaseFrames >= 120) {
+            InputTestPlayback::Advance(*input, 0, 0, {DIK_ESCAPE});
+            next(4, "open pause menu");
+        } else if (phase == 4 && phaseFrames == 2) {
+            InputTestPlayback::Advance(*input, 0, 0, {DIK_DOWN});
+        } else if (phase == 4 && phaseFrames == 4) {
+            InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+            next(5, "pause -> stage selection");
+        } else if (phase == 5 && currentMode_ == AppMode::StageSelect && uncovered) {
+            ++completed;
+            ++course;
+            if (completed >= stageSelect_->GetStageCount() * 2) {
+                const bool success = introFrames >= completed * 60 && maximumPoseUpdates == 1;
+                std::ofstream("../generated/entry-review-20261209/entry-cycle.json")
+                    << "{\"success\":" << success << ",\"completedEntries\":" << completed
+                    << ",\"introFrames\":" << introFrames << ",\"renderedFrames\":" << frame - 1
+                    << ",\"maximumPoseUpdatesPerFrame\":" << maximumPoseUpdates << "}";
+                RuntimeDiagnostics::Write("Stage entry test", "finished");
+                PostQuitMessage(success ? 0 : 3);
+                phase = 6;
+            } else {
+                next(1, "returned; next course");
+            }
+        }
+        return;
+    }
+    if (CaptureEnvironment("CG2_TEXTURE_CYCLE_VERIFY") == "1") {
+        // 実際のポーズUIを切り替え続け、読み込み済み画像と転送領域の寿命を確認する。
+        static int frame = 0;
+        static size_t textureCount = 0;
+        static const int targetFrames = std::clamp(std::atoi(CaptureEnvironment("CG2_TEXTURE_CYCLE_FRAMES").c_str()), 180, 18000);
+        ++frame;
+        isGamePaused_ = true;
+        pauseMenuSelection_ = (frame / 2) % static_cast<int>(PauseMenuAction::Count);
+        InputTestPlayback::Advance(*input, 0, 0, {});
+        if (frame == 10) {
+            textureCount = textureManager->GetTextureCount();
+        }
+        if (frame == targetFrames) {
+            const bool stable = textureCount == textureManager->GetTextureCount();
+            const bool retired = dxCommon->GetPendingFrameResourceCount() == 0;
+            std::ofstream("../generated/texture-fix-review/menu-cycle.json")
+                << "{\"success\":" << (stable && retired) << ",\"stableTextureCount\":" << stable
+                << ",\"uploadResourcesRetired\":" << retired << ",\"textures\":" << textureCount
+                << ",\"renderedFrames\":" << frame - 1 << "}";
+            PostQuitMessage(stable && retired ? 0 : 3);
+        }
+    }
+    if (dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_KINGDOM_BENCHMARK") == "1") {
+        // 録画の読み戻しを含めず、通常描画と5回の正逆回転を600フレーム計測する。
+        static int frame = 0;
+        ++frame;
+        if (frame == 1) {
+            player_->SetRespawnPosition({21, 4.5f, 88});
+            player_->Respawn();
+        }
+        const bool turn = frame <= 600 && frame % 120 == 0;
+        const bool reverse = turn && (frame / 120) % 2 == 0;
+        InputTestPlayback::Advance(*input, 0, 0,
+                                   reverse ? std::initializer_list<BYTE>{DIK_LSHIFT, DIK_F}
+                                   : turn  ? std::initializer_list<BYTE>{DIK_F}
+                                           : std::initializer_list<BYTE>{});
+    }
     const auto campaignShot = CaptureEnvironment("CG2_CAMPAIGN_SHOT");
     if (!campaignShot.empty()) {
         // 初回のシェーダー準備を録画前に済ませ、最初のモーションを飛ばさない。
@@ -184,7 +293,7 @@ void GameRuntime::UpdateCaptureTools() {
         if (!comparisonRecordingStarted_) {
             FrameRecorder::Options options;
             options.name = "campaign-" + campaignShot;
-            options.gifSeconds = campaignShot == "motions"                                 ? 18
+            options.gifSeconds = campaignShot == "motions"                                 ? 23
                                  : (campaignShot == "star" || campaignShot == "particles") ? 12
                                                                                            : 8;
             const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
@@ -199,10 +308,48 @@ void GameRuntime::UpdateCaptureTools() {
         }
         const float elapsed =
             std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
-        // 同じ照明と画角で7クリップを比較する。確認用の再生は物理入力と分ける。
+        if (campaignShot == "rain-orbit") {
+            // 同じワールドの雨粒を上下・左右から見て、雨筋が画面の上へ固定されないことを撮る。
+            const auto p = player_->GetPosition();
+            const float angle = 3.14159265f + elapsed * .6f;
+            const float height = 4 + 2 * std::sin(elapsed * .7f);
+            camera->SetPosition({p.x + std::sin(angle) * 8, p.y + height, p.z + std::cos(angle) * 8});
+            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + 3.14159265f, 0});
+            camera->SetFov(.85f);
+            camera->Update();
+        }
+        if (campaignShot == "snow-steps") {
+            // 雪山の実際の床を歩き、通常ジャンプから急降下して足元の効果を記録する。
+            static bool jumped = false, pounded = false;
+            const bool jump = !jumped && elapsed >= 2;
+            const bool pound = !pounded && elapsed >= 2.2f;
+            const float yaw = camera->GetRotation().y;
+            const float speed = elapsed < 5 ? .65f : 0.f;
+            InputTestPlayback::Advance(*input, std::sin(yaw) * speed, -std::cos(yaw) * speed,
+                jump ? std::initializer_list<BYTE>{DIK_SPACE}
+                : pound ? std::initializer_list<BYTE>{DIK_LCONTROL} : std::initializer_list<BYTE>{});
+            jumped = jumped || jump;
+            pounded = pounded || pound;
+            UpdateGamePlay();
+            const auto p = player_->GetPosition();
+            camera->SetPosition({p.x + 2.8f, p.y + 1.8f, p.z - 3.6f});
+            camera->SetRotation({.24f, -.661f, 0});
+            camera->SetFov(.65f);
+            camera->Update();
+        }
+        if (campaignShot == "kingdom-play") {
+            // 実際のF入力で大回転とカメラ復帰を撮影する。通常プレイには介入しない。
+            static bool operated = false;
+            const bool trigger = !operated && elapsed >= 2;
+            InputTestPlayback::Advance(*input, 0, 0,
+                                       trigger ? std::initializer_list<BYTE>{DIK_F} : std::initializer_list<BYTE>{});
+            operated = operated || trigger;
+            UpdateGamePlay();
+        }
+        // 同じ照明と画角で9クリップを比較する。確認用の再生は物理入力と分ける。
         if (campaignShot == "motions" && player_ && player_->GetSkinnedObject()) {
-            constexpr const char *names[]{"Idle", "Walk", "Run", "Jump", "Fall", "Ladder", "StarGet"};
-            const int phase = (std::min)(6, static_cast<int>(elapsed / 2.5f));
+            constexpr const char *names[]{"Idle", "Walk", "Run", "Jump", "Fall", "Ladder", "StarGet", "LongJump", "AirDash"};
+            const int phase = (std::min)(8, static_cast<int>(elapsed / 2.5f));
             auto *skin = player_->GetSkinnedObject();
             auto *model = skin->GetModel();
             const auto &motions = model->GetMotions();
@@ -210,12 +357,28 @@ void GameRuntime::UpdateCaptureTools() {
                 if (motions[index].name == names[phase]) {
                     model->SetActiveMotionIndex(index);
                     const float local = elapsed - phase * 2.5f;
-                    const bool once = phase == 3 || phase == 6;
+                    const bool once = phase == 3 || phase >= 6;
                     const float time =
                         once ? (std::min)(local, motions[index].duration) : std::fmod(local, motions[index].duration);
                     skin->SetPlayAnimation(false);
                     skin->SetPlayCustomAnimation(false);
                     skin->ApplyMotion(time);
+                    break;
+                }
+            }
+        }
+        if (campaignShot == "aerial-motions" && player_ && player_->GetSkinnedObject()) {
+            // 物理検証とは別に、新しい二つのポーズを実モデルへ適用して確認する。
+            const char *name = elapsed < 4 ? "WallJump" : "GroundPound";
+            auto *skin = player_->GetSkinnedObject();
+            auto *model = skin->GetModel();
+            const auto &motions = model->GetMotions();
+            for (int i = 0; i < static_cast<int>(motions.size()); ++i) {
+                if (motions[i].name == name) {
+                    model->SetActiveMotionIndex(i);
+                    skin->SetPlayAnimation(false);
+                    skin->SetPlayCustomAnimation(false);
+                    skin->ApplyMotion((std::min)(std::fmod(elapsed, 4.f), motions[i].duration));
                     break;
                 }
             }
@@ -242,7 +405,8 @@ void GameRuntime::UpdateCaptureTools() {
                                                           : std::initializer_list<BYTE>{});
             lastPhase = phase;
         }
-        if ((campaignShot == "rotation" || campaignShot == "rotation-dust") && rotationTrial_ &&
+        const bool overviewRotationShot = campaignShot == "rain" || campaignShot == "snow" || campaignShot == "kingdom";
+        if ((((campaignShot == "rotation" || campaignShot == "rotation-dust") && rotationTrial_) || overviewRotationShot) &&
             !stageMap_.GetRotationRegions().empty()) {
             static int quarter = 0;
             const int target = elapsed < 3 ? 0 : elapsed < 6 ? 1 : 2;
@@ -258,7 +422,7 @@ void GameRuntime::UpdateCaptureTools() {
                 }
             }
         }
-        if (elapsed > (campaignShot == "motions"                                 ? 17.5f
+        if (elapsed > (campaignShot == "motions"                                 ? 22.5f
                        : (campaignShot == "star" || campaignShot == "particles") ? 12.0f
                                                                                  : 8.0f)) {
             if (dxCommon->Recorder().IsRecording()) {

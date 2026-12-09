@@ -4,6 +4,7 @@
 #include <cassert>
 #include <format>
 #include <filesystem>
+#include <limits>
 
 using namespace Microsoft::WRL;
 
@@ -137,12 +138,12 @@ void TextureManager::Initialize(DirectXCommon *dxCommon, SrvManager *srvManager)
     Microsoft::WRL::ComPtr<ID3D12Resource> defaultTexture;
     hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ,
                                          nullptr, IID_PPV_ARGS(&defaultTexture));
-    assert(SUCCEEDED(hr));
+    dxCommon_->CheckGraphicsResult(hr, "Create default texture");
 
     // データを書き込む (1ピクセル分、白色 0xFFFFFFFF)
     uint32_t color = 0xFFFFFFFF; // RGBA(255, 255, 255, 255)
     hr = defaultTexture->WriteToSubresource(0, nullptr, &color, sizeof(uint32_t), sizeof(uint32_t));
-    assert(SUCCEEDED(hr));
+    dxCommon_->CheckGraphicsResult(hr, "Initialize default texture");
 
     uint32_t index = srvManager_->Allocate();
     assert(index == 0);
@@ -243,7 +244,7 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     } else {
         hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(),
                                       DirectX::TEX_FILTER_SRGB, 0, mipImages);
-        assert(SUCCEEDED(hr));
+        dxCommon_->CheckGraphicsResult(hr, "Generate texture mipmaps", filePath);
     }
 
     // 4. テクスチャリソースの作成
@@ -273,7 +274,8 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
         &textureHeapProps, D3D12_HEAP_FLAG_NONE, &textureDesc,
         D3D12_RESOURCE_STATE_COPY_DEST, // データ転送前はコピー先状態にしておく
         nullptr, IID_PPV_ARGS(&textureResource));
-    assert(SUCCEEDED(hr));
+    dxCommon_->CheckGraphicsResult(hr, "Create texture resource", filePath);
+    textureResource->SetName(wFilePath.c_str());
 
     // 5. 中間リソース（Upload Heap）の作成
     // データ転送に必要なサイズやレイアウトを計算
@@ -282,6 +284,9 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     UINT64 uploadBufferSize = 0;
     dxCommon_->GetDevice()->GetCopyableFootprints(&textureDesc, 0, UINT(subresourceCount), 0, layouts.data(), nullptr,
                                                   nullptr, &uploadBufferSize);
+    if (uploadBufferSize == 0 || uploadBufferSize == (std::numeric_limits<UINT64>::max)()) {
+        dxCommon_->CheckGraphicsResult(E_INVALIDARG, "Get texture upload footprint", filePath);
+    }
 
     // CPUアクセス可能なアップロードヒープを作成。
     // D3D12_HEAP_TYPE_UPLOADを指定して、CPUから書き込み可能で、
@@ -310,19 +315,23 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     hr = dxCommon_->GetDevice()->CreateCommittedResource(&uploadHeapProps, D3D12_HEAP_FLAG_NONE, &uploadBufferDesc,
                                                          D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
                                                          IID_PPV_ARGS(&intermediateResource));
-    assert(SUCCEEDED(hr));
+    dxCommon_->CheckGraphicsResult(hr, "Create texture upload buffer",
+                                   std::format("{} bytes={}", filePath, uploadBufferSize));
+    intermediateResource->SetName((L"Texture upload: " + wFilePath).c_str());
 
     // 6. データ転送（CPU -> Upload Heap）
     uint8_t *pData = nullptr;
     hr = intermediateResource->Map(0, nullptr, reinterpret_cast<void **>(&pData));
-    assert(SUCCEEDED(hr));
+    dxCommon_->CheckGraphicsResult(hr, "Map texture upload buffer", filePath);
 
     // 配列（Cubeの各面など）とミップマップごとにデータを転送するためのループ。
     for (size_t arrayIdx = 0; arrayIdx < metadata.arraySize; ++arrayIdx) {
         for (size_t mipIdx = 0; mipIdx < metadata.mipLevels; ++mipIdx) {
             size_t subresourceIdx = arrayIdx * metadata.mipLevels + mipIdx;
             const DirectX::Image *img = mipImages.GetImage(mipIdx, arrayIdx, 0);
-            assert(img);
+            if (!img) {
+                dxCommon_->CheckGraphicsResult(E_INVALIDARG, "Read texture mip image", filePath);
+            }
 
             // 書き込み先のポインタ計算（レイアウトのオフセットを加算）
             uint8_t *dstStart = pData + layouts[subresourceIdx].Offset;
@@ -346,6 +355,8 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     }
     // データのコピーが完了したら、リソースをアンマップする。
     intermediateResource->Unmap(0, nullptr);
+    // コピーを記録する前に所有権を渡し、GPU完了フェンスの後でアップロード領域を解放する。
+    dxCommon_->RetainUntilGpuComplete(intermediateResource);
 
     // 7. データ転送コマンド発行（Upload Heap -> Texture Resource）
     auto commandList = dxCommon_->GetCommandList();
@@ -381,7 +392,6 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     // 9. 構造体に保存
     TextureData data;
     data.resource = textureResource;
-    data.intermediateResource = intermediateResource;
     data.resourceDesc = textureResource->GetDesc();
 
     // 10. SRV作成

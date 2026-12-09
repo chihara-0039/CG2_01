@@ -159,6 +159,8 @@ class SkinnedObject {
 
     /// <summary>直前のDrawSkeletonで実際に描画したBone数。</summary>
     size_t GetLastDrawnBoneCount() const { return lastDrawnBoneCount_; }
+    // 描画パスや演出による姿勢更新の重複を、実行時検証で確認する。
+    uint64_t GetPoseUpdateCount() const { return poseUpdateCount_; }
 
     // ── ジョイント選択 (スキニングエディタで使用) ─────────
     // レイキャストで選択されたジョイントのインデックスを保持する。
@@ -270,6 +272,7 @@ class SkinnedObject {
     float blendElapsed_ = 0.0f;        // 補間開始からの経過秒
     float blendRate_ = 0.0f;           // 現在の補間率 (0..1)
     bool skinningDispatchedThisFrame_ = false;
+    uint64_t poseUpdateCount_ = 0;
 
     // ── スケルトン可視化 ──────────────────────────────────
     bool showSkeleton_ = true;      // true: ボーンを描画する

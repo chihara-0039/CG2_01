@@ -75,7 +75,7 @@ std::unique_ptr<Object3d> CreatePreviewObject(Object3dCommon *object3dCommon, Mo
 
     // プレビュー専用の一時オブジェクトを作成し、呼び出し側の previewObjects に所有権を渡す。
     auto previewObject = std::make_unique<Object3d>();
-    previewObject->Initialize(object3dCommon);
+    previewObject->InitializeForInstancing(object3dCommon);
     previewObject->SetModel(model);
     previewObject->SetPosition(position);
     previewObject->SetRotation(rotation);

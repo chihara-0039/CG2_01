@@ -28,6 +28,9 @@ class Body final : public IPlayerActionBody {
             facts.grounded = true;
         }
     }
+    void MoveDash() override { facts.dashing = true; }
+    void MoveWallJump() override { facts.wallKicking = true; }
+    void MoveGroundPound() override { facts.pounding = true; }
     // 梯子の出口でセンサーが解除されるケースを再現する。
     void MoveLadder() override {
         ++ladderCalls;
@@ -68,6 +71,45 @@ inline void PlayerStates() {
     assert(std::string_view(other.Current().Name()) == "Idle");
     flow.Reset();
     assert(flow.Current().HoldPose());
+    body.facts = {false, false, true, true, false, true};
+    body.leaveLadder = false;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "LongJump");
+    body.facts.dashRequested = true;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "AirDash");
+    body.facts.dashRequested = false;
+    body.facts.dashing = false;
+    body.facts.longJump = false;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "Jump");
+    body.facts.grounded = true;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "Run");
+}
+// 空中状態が着地を判断し、急降下中はダッシュ入力で停止しない。
+inline void AerialStates() {
+    PlayerActionFlow flow;
+    Body body;
+    body.facts.grounded = false;
+    body.facts.wallKickRequested = true;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "WallJump");
+    body.facts.wallKickRequested = false;
+    body.facts.poundRequested = true;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "GroundPound");
+    body.facts.poundRequested = false;
+    body.facts.dashRequested = true;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "GroundPound");
+    body.facts.grounded = true;
+    body.facts.pounding = false;
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "Idle");
+    body.facts = {true, false, false, false};
+    flow.Update(body);
+    assert(std::string_view(flow.Current().Name()) == "Ladder");
 }
 // 編集カメラの各モード、GUI停止、復帰、ホイールとパッドの動作を確認する。
 inline void CameraStates() {

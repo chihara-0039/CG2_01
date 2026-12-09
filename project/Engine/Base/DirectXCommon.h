@@ -1,5 +1,6 @@
 #pragma once
 #include <d3d12.h>
+#include <d3d12sdklayers.h>
 #include <dxgi1_6.h>
 #include <wrl.h>
 #include <dxcapi.h>
@@ -70,6 +71,11 @@ class DirectXCommon {
     //  (呼ばないと GPU が使用中のリソースを解放してクラッシュする)
     // -------------------------------------------------------
     void WaitForGpu();
+    // 失敗を検出したフレームで停止し、壊れたデバイスを次フレームへ持ち越さない。
+    void CheckGraphicsResult(HRESULT result, const char *operation, const std::string &context = {});
+    // 転送元は、そのフレームをGPUが処理し終わるまで保持する。
+    void RetainUntilGpuComplete(ComPtr<ID3D12Resource> resource) { frameResources_.push_back(std::move(resource)); }
+    size_t GetPendingFrameResourceCount() const { return frameResources_.size(); }
 
     // -------------------------------------------------------
     //  ImGui のフレーム開始 / 終了  [Debug ビルドのみ使用]
@@ -168,6 +174,10 @@ class DirectXCommon {
     // ── DirectX 主要オブジェクト ──────────────────────────
     ComPtr<IDXGIFactory7> dxgiFactory_;               // GPU の列挙と SwapChain 生成に使う
     ComPtr<ID3D12Device> device_;                     // 論理 GPU デバイス (最重要)
+    std::vector<ComPtr<ID3D12Resource>> frameResources_;
+    ComPtr<ID3D12InfoQueue1> diagnosticQueue_;
+    DWORD diagnosticCookie_ = 0;
+    bool diagnosticRegistered_ = false;
     ComPtr<ID3D12CommandQueue> commandQueue_;         // コマンドリストを GPU に投入するキュー
     ComPtr<ID3D12CommandAllocator> commandAllocator_; // コマンドリストのメモリ確保器
     ComPtr<ID3D12GraphicsCommandList> commandList_;   // Draw 命令を積むリスト

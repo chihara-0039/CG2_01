@@ -1,5 +1,5 @@
 # 指定した回転ステージをプレイまたは編集用に開き、起動用の環境設定を復元する。
-param([ValidateSet('citadel','harbor','bridge','relay')][string]$Course='citadel',[switch]$Editor)
+param([ValidateSet('citadel','harbor','bridge','relay','rain','snow','kingdom')][string]$Course='citadel',[switch]$Editor)
 $ErrorActionPreference='Stop'
 $savedCourse=$env:CG2_ROTATION_COURSE
 $savedRotation=$env:CG2_ROTATION

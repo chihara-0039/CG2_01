@@ -45,6 +45,7 @@ void WeatherPresetManager::LoadPresets() {
                     preset.skyColor.z = item.value("skyColor_b", 1.0f);
                     preset.skyColor.w = item.value("skyColor_a", 1.0f);
                     preset.skyBrightness = item.value("skyBrightness", 1.0f);
+                    preset.dayNightEnabled = item.value("dayNightEnabled", true);
 
                     preset.cloudEnabled = item.value("cloudEnabled", true);
                     preset.cloudColor.x = item.value("cloudColor_r", 0.72f);
@@ -129,6 +130,7 @@ void WeatherPresetManager::SavePresets() {
         item["skyColor_b"] = preset.skyColor.z;
         item["skyColor_a"] = preset.skyColor.w;
         item["skyBrightness"] = preset.skyBrightness;
+        item["dayNightEnabled"] = preset.dayNightEnabled;
 
         item["cloudEnabled"] = preset.cloudEnabled;
         item["cloudColor_r"] = preset.cloudColor.x;

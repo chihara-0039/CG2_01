@@ -28,6 +28,9 @@ class StageRenderer {
 
     void SetIsEditorMode(bool isEditor) { isEditorMode_ = isEditor; }
     bool GetIsEditorMode() const { return isEditorMode_; }
+    size_t GetActiveInstanceCount() const { return activeObjectCount_; }
+    // 一括描画対象に個別GPUバッファが残っていないか、実行時検証で数える。
+    size_t GetIndividualInstanceBufferCount() const;
 
     void Update(const StageMap &stageMap, const Matrix4x4 &lightVP);
     void DrawShadow(const Matrix4x4 &lightVP);
@@ -42,6 +45,7 @@ class StageRenderer {
     void SetTurnFeedback(TurnFeedback callback) { turnFeedback_ = std::move(callback); }
     void AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP);
     bool IsTurning() const { return turnMotion_.Active(); }
+    float GetTurnProgress() const { return turnMotion_.Progress(); }
 
     void ApplyPSwitchVisualState(const StageMap &stageMap);
 
@@ -88,6 +92,7 @@ class StageRenderer {
     std::unique_ptr<Model> groundModel_;
     std::unique_ptr<Model> dioramaGrass_, dioramaStone_, dioramaBridge_, dioramaCloud_;
     std::unique_ptr<Model> wallModel_;
+    std::unique_ptr<Model> rotationPedestalModel_;
     std::unique_ptr<Model> bubbleModel_;
     std::unique_ptr<Model> goalModel_;
     std::unique_ptr<Model> ladderModel_;
@@ -197,6 +202,7 @@ class StageRenderer {
     };
     std::unordered_map<Model *, InstancedBufferInfo> instancedBuffers_;
     std::unordered_map<Model *, InstancedBufferInfo> previewInstancedBuffers_;
+    std::unordered_map<Model *, InstancedBufferInfo> transparentInstancedBuffers_;
     std::optional<PlacementPreviewState> previewState_;
     bool legacyPreviewAllocation_ = false;
 
@@ -204,7 +210,8 @@ class StageRenderer {
     Matrix4x4 lastLightVP_{};
 
     // StructuredBuffer を動的に生成・取得するヘルパー
-    ID3D12Resource *GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview = false);
+    ID3D12Resource *GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview = false,
+                                             bool transparent = false);
 
     // --- 高速インスタンシング描画用グループ管理構造とメソッド ---
   public:

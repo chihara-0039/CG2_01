@@ -35,7 +35,8 @@ class DirectXCommon;
 //
 //  ─── 操作キー ─────────────────────────────────────────────
 //  A / D キー    : 左右移動 (カメラ方向 cameraRotY に合わせて向きを変える)
-//  SPACE キー    : ジャンプ (長押しで高く飛べる追加加速あり)
+//  SPACE キー    : ジャンプ / 移動中のShift+SPACEでロングジャンプ
+//  X キー        : 空中ダッシュ (着地まで一度だけ)
 //  B キー        : インベントリ開閉 (GamePlay_BlockPlace モードへ移行)
 // ==============================================================
 class Player : private IPlayerActionBody {
@@ -110,6 +111,14 @@ class Player : private IPlayerActionBody {
     void SetPosition(const Vector3 &pos) { position_ = pos; }
     const Vector3 &GetPosition() const { return position_; }
     bool IsGrounded() const { return isGrounded_; }
+    bool CanAirDash() const { return !airDashUsed_ && !isGrounded_ && !isOnLadder_; }
+    // 接地の衝撃を演出側へ一度だけ渡す。
+    bool ConsumePoundLanding() {
+        const bool landed = poundLandingPending_;
+        poundLandingPending_ = false;
+        return landed;
+    }
+    const char *GetActionName() const { return actionFlow_.Current().Name(); }
 
     void SetRotation(const Vector3 &rot) { rotation_ = rot; }
     const Vector3 &GetRotation() const { return rotation_; }
@@ -235,6 +244,13 @@ class Player : private IPlayerActionBody {
     PlayerActionFacts ActionFacts() const override;
     void MoveGround(float inputScale, bool jumpRequested) override;
     void MoveLadder() override;
+    void MoveDash() override;
+    void MoveWallJump() override;
+    void MoveGroundPound() override;
+    Vector3 FindWallNormal();
+    void MoveVertical(StageMap &map);
+    void MoveHorizontal(StageMap &map);
+    void ResetAirActions();
 
     // -------------------------------------------------------
     //  CheckCollision : pos でブロックと衝突しているか判定する。
@@ -282,6 +298,17 @@ class Player : private IPlayerActionBody {
     // 物理は60Hzで更新するため、足場を離れてから6フレーム（0.10秒）だけ跳べる。
     static constexpr int kCoyoteFrames = 6;
     int coyoteFramesRemaining_ = 0;
+    // 60Hzの短い空中アクション。再使用権は着地・梯子・再挑戦でのみ回復する。
+    static constexpr int kAirDashFrames = 10;
+    int airDashFramesRemaining_ = 0;
+    bool airDashUsed_ = false;
+    bool longJumpActive_ = false;
+    int wallKickFramesRemaining_ = 0;
+    int wallKickCooldown_ = 0;
+    bool groundPoundActive_ = false;
+    bool poundLandingPending_ = false;
+    Vector3 wallNormal_{};
+    Vector3 airDashDirection_{};
 
     // ── ドア・はしご状態 ──────────────────────────────────
     Vector3 nearDoorWorldPos_ = {0, 0, 0}; // 近くのドアのワールド座標 (UI 追従用)

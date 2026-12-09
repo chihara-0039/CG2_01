@@ -382,6 +382,9 @@
     <ClInclude Include="Tests\MouseLookChecks.h" />
     <ClInclude Include="Engine\Graphics\Particle\AdventureParticlePath.h" />
     <ClInclude Include="Engine\Graphics\Particle\Particle.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ContactSurface.h" />
+    <ClInclude Include="Engine\Utility\RuntimeDiagnostics.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ParticleBillboard.h" />
     <ClInclude Include="Engine\Graphics\Particle\ParticleMotion.h" />
     <ClInclude Include="Game\Stage\StageCellBehavior.h" />
     <ClInclude Include="Game\Scene\SceneFadeFlow.h" />
@@ -431,6 +434,8 @@
     <ClInclude Include="Engine\Graphics\2D\SpriteCommon.h" />
     <ClInclude Include="Game\Scene\StageSelect.h" />
     <ClInclude Include="Game\Stage\StageMap.h" />
+    <ClInclude Include="Game\Stage\StageFootSurface.h" />
+    <ClInclude Include="Game\Stage\HarborActionGuide.h" />
     <ClInclude Include="Game\Stage\StageCrumblingFloorEffectUpdater.h" />
     <ClInclude Include="Game\Stage\StageOnOffVisualController.h" />
     <ClInclude Include="Game\Stage\StagePlacementPreviewBuilder.h" />

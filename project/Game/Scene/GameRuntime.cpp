@@ -1,4 +1,5 @@
 #include "../Stage/StageParticleCollisionWorld.h"
+#include "../Stage/HarborActionGuide.h"
 #include "EditorWorkspaceLayout.h"
 #include <algorithm>
 #include <cmath>
@@ -13,6 +14,8 @@
 
 // 入力と演出を進め、現在のシーン・カメラ・光源・UIを順に更新する。
 void GameRuntime::Update() {
+    // フレーム間にGPUが失われても、UI読込やモデル更新へ進む前に停止する。
+    dxCommon->CheckGraphicsResult(dxCommon->GetDevice()->GetDeviceRemovedReason(), "Begin game update");
 
     HandleModeChange();
 
@@ -45,7 +48,7 @@ void GameRuntime::Update() {
     const bool gameplayUiBlocksCamera =
         (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace) &&
         (isGamePaused_ || (gameOver_ && gameOver_->IsActive()) || (startIntro_ && startIntro_->BlocksInput()) ||
-         (blockInventoryUI_ && blockInventoryUI_->IsActive()));
+         (blockInventoryUI_ && blockInventoryUI_->IsActive()) || (stageRenderer_ && stageRenderer_->IsTurning()));
     if (!gameplayUiBlocksCamera) {
         UpdateSharedCameraControls(isGuiCaptured);
     }
@@ -345,6 +348,13 @@ void GameRuntime::UpdatePlayerCameraAndTransform(const Matrix4x4 &view, const Ma
 
 // ウィンドウが操作対象から外れているかを判定する。
 bool GameRuntime::IsWindowInactive() {
+    static const bool entryVerification = [] {
+        char value[2]{};
+        return GetEnvironmentVariableA("CG2_ENTRY_VERIFY", value, sizeof(value)) == 1 && value[0] == '1';
+    }();
+    if (entryVerification) {
+        return false;
+    }
     if (dxCommon && dxCommon->IsPerformanceCaptureActive()) {
         return false;
     }
@@ -447,7 +457,8 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
         const WeatherPreset *activePreset =
             WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
         const bool isGameplayScene = currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace;
-        gameplayDayNightActive_ = isGameplayScene && activePreset && activePreset->stormPreset.empty() &&
+        gameplayDayNightActive_ = isGameplayScene && activePreset && activePreset->dayNightEnabled &&
+                                  activePreset->stormPreset.empty() &&
                                   stageMap_.GetWeatherPresetName() != "Diorama" && !dioramaCapture_;
         if (gameplayDayNightActive_) {
             if (!isGamePaused_) {
@@ -613,14 +624,14 @@ void GameRuntime::UpdateGameplayUserInterface() {
         showControlHelp_ = !showControlHelp_;
         tutorialSprite_->SetTexture(textureManager->LoadTexture(
             showControlHelp_
-                ? (rotationTrial_ ? "Resources/UI/campaign/rotation-trial.png" : "Resources/UI/adventure/help.png")
-                : (rotationTrial_ ? "Resources/UI/campaign/rotation-minimal.png" : "Resources/UI/adventure/play.png")));
+                ? "Resources/UI/adventure/help.png"
+                : (rotationTrial_ ? "Resources/UI/campaign/rotation-play.png" : "Resources/UI/adventure/play.png")));
         tutorialSprite_->SetPosition(showControlHelp_ ? Vector2{24, 24} : Vector2{24, 651});
         tutorialSprite_->SetSize(showControlHelp_ ? Vector2{1000, 155} : Vector2{1000, 40});
         controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(
             showControlHelp_
-                ? (rotationTrial_ ? "Resources/UI/campaign/rotation-trial.png" : "Resources/UI/adventure/help-pad.png")
-                : (rotationTrial_ ? "Resources/UI/campaign/rotation-minimal.png"
+                ? "Resources/UI/adventure/help-pad.png"
+                : (rotationTrial_ ? "Resources/UI/campaign/rotation-play-pad.png"
                                   : "Resources/UI/adventure/play-pad.png")));
         controllerTutorialSprite_->SetPosition(showControlHelp_ ? Vector2{24, 24} : Vector2{24, 651});
         controllerTutorialSprite_->SetSize(showControlHelp_ ? Vector2{1000, 155} : Vector2{1000, 40});
@@ -642,6 +653,22 @@ void GameRuntime::UpdateGameplayUserInterface() {
     if ((gameOver_ && gameOver_->IsActive()) || (startIntro_ && startIntro_->BlocksInput())) {
         return;
     }
+    // 区間が変わった時だけ操作帯を差し替え、毎フレームの画像・定数更新を増やさない。
+    const int harborGuide = currentMode_ == AppMode::GamePlay && !showControlHelp_ && player_
+                                ? HarborActionGuide::At(stageMap_.GetLoadedFileName(), player_->GetPosition())
+                                : -1;
+    if (harborGuide >= 0 && (harborGuide != shownHarborGuide_ || input->TriggerKey(DIK_F1))) {
+        const auto prefix = "Resources/UI/campaign/harbor-guide-" + std::to_string(harborGuide);
+        tutorialSprite_->SetTexture(textureManager->LoadTexture(prefix + ".png"));
+        controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(prefix + "-pad.png"));
+    } else if (harborGuide < 0 && shownHarborGuide_ >= 0 && !showControlHelp_ &&
+               currentMode_ == AppMode::GamePlay) {
+        tutorialSprite_->SetTexture(textureManager->LoadTexture(
+            rotationTrial_ ? "Resources/UI/campaign/rotation-play.png" : "Resources/UI/adventure/play.png"));
+        controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(
+            rotationTrial_ ? "Resources/UI/campaign/rotation-play-pad.png" : "Resources/UI/adventure/play-pad.png"));
+    }
+    shownHarborGuide_ = harborGuide;
     if (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace) {
         if (objectiveGuideSprite_) {
             objectiveGuideSprite_->Update();

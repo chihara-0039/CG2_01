@@ -30,7 +30,8 @@ class StageSelect {
     // Presentation presets follow the level, even when the selection order changes.
     int GetSelectedCameraPresetIndex() const {
         const auto file = GetSelectedFileName();
-        if (file == "rotationCitadel.txt") {
+        if (file == "rotationCitadel.txt" || file == "rotationKingdom.txt" || file == "rainwaterSanctuary.txt" ||
+            file == "snowlightSummit.txt") {
             return 8;
         }
         if (file == "rotationHarbor.txt" || file == "expeditionGrandTour.txt" || file == "beginnerTrail.txt" ||

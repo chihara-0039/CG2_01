@@ -1,6 +1,7 @@
-#include "DirectXCommon.h"
+﻿#include "DirectXCommon.h"
 #include "WinApp.h"
 #include "LifecycleTrace.h"
+#include "RuntimeDiagnostics.h"
 #include <vector>
 #include <cassert>
 #include <format>
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <algorithm>
 #include <iterator>
+#include <cstdlib>
 
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_win32.h"
@@ -19,12 +21,76 @@ using namespace Microsoft::WRL;
 
 // 保持するGPU資源と参照を解放する。
 DirectXCommon::~DirectXCommon() {
+    if (diagnosticQueue_ && diagnosticRegistered_) {
+        diagnosticQueue_->UnregisterMessageCallback(diagnosticCookie_);
+    }
     if (frameTimer_) {
         CloseHandle(frameTimer_);
     }
 }
 
 namespace {
+// デバイス喪失時だけ、GPUが最後に処理した命令とページフォルトを保存する。
+void RecordDeviceRemoval(ID3D12Device *device) {
+    Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedData1> dred;
+    if (!device || FAILED(device->QueryInterface(IID_PPV_ARGS(&dred)))) {
+        return;
+    }
+    D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1 breadcrumbs{};
+    const HRESULT breadcrumbResult = dred->GetAutoBreadcrumbsOutput1(&breadcrumbs);
+    if (SUCCEEDED(breadcrumbResult)) {
+        int count = 0;
+        for (auto *node = breadcrumbs.pHeadAutoBreadcrumbNode; node && count < 16; node = node->pNext, ++count) {
+            const UINT completed = node->pLastBreadcrumbValue ? *node->pLastBreadcrumbValue : 0;
+            char message[256]{};
+            char name[128] = "unnamed";
+            if (node->pCommandListDebugNameA) {
+                std::snprintf(name, sizeof(name), "%s", node->pCommandListDebugNameA);
+            } else if (node->pCommandListDebugNameW) {
+                WideCharToMultiByte(CP_UTF8, 0, node->pCommandListDebugNameW, -1, name, sizeof(name), nullptr, nullptr);
+            }
+            const UINT last = completed > 0 && completed <= node->BreadcrumbCount && node->pCommandHistory
+                                  ? static_cast<UINT>(node->pCommandHistory[completed - 1]) : 0;
+            std::snprintf(message, sizeof(message), "commands=%u/%u lastOperation=%u list=%s", completed,
+                node->BreadcrumbCount, last, name);
+            RuntimeDiagnostics::Write("GPU breadcrumb", message);
+        }
+    }
+    D3D12_DRED_PAGE_FAULT_OUTPUT1 fault{};
+    const HRESULT faultResult = dred->GetPageFaultAllocationOutput1(&fault);
+    // 外部リセットでは履歴を取得できない場合もある。空の履歴と取得失敗を区別して残す。
+    char status[192]{};
+    std::snprintf(status, sizeof(status), "breadcrumbQuery=0x%08X hasHistory=%u pageFaultQuery=0x%08X",
+        static_cast<unsigned>(breadcrumbResult), breadcrumbs.pHeadAutoBreadcrumbNode ? 1u : 0u,
+        static_cast<unsigned>(faultResult));
+    RuntimeDiagnostics::Write("GPU diagnostics", status);
+    if (SUCCEEDED(faultResult) && fault.PageFaultVA != 0) {
+        char message[128]{};
+        std::snprintf(message, sizeof(message), "address=0x%llX", fault.PageFaultVA);
+        RuntimeDiagnostics::Write("GPU page fault", message);
+    }
+}
+// 通常の計測は600フレーム。長時間の安定性確認時だけ環境変数で延長する。
+size_t PerformanceSampleTarget() {
+    static const size_t target = [] {
+        char text[16]{};
+        const DWORD length = GetEnvironmentVariableA("CG2_PERF_FRAMES", text, sizeof(text));
+        if (length == 0 || length >= sizeof(text)) {
+            return size_t{600};
+        }
+        char *end = nullptr;
+        const auto count = std::strtoul(text, &end, 10);
+        return end == text + length && count >= 60 && count <= 18000 ? static_cast<size_t>(count) : size_t{600};
+    }();
+    return target;
+}
+// デバッグ停止の原因となるDirect3Dエラーを、その場で保存する。停止設定は変更しない。
+void CALLBACK RecordGraphicsError(D3D12_MESSAGE_CATEGORY, D3D12_MESSAGE_SEVERITY severity,
+                                  D3D12_MESSAGE_ID, LPCSTR description, void *) {
+    if (severity == D3D12_MESSAGE_SEVERITY_ERROR || severity == D3D12_MESSAGE_SEVERITY_CORRUPTION) {
+        RuntimeDiagnostics::Write("Direct3D", description);
+    }
+}
 // シェーダー名・設定から、コンパイル済みバイナリの保存先を決める。
 std::filesystem::path MakeShaderCachePath(const std::filesystem::path &absolutePath, const wchar_t *profile) {
     const std::wstring profileName = profile ? profile : L"unknown";
@@ -173,25 +239,40 @@ void DirectXCommon::Initialize(WinApp *winApp) {
 
 // 使用可能なGPUを探し、DirectX 12デバイスを作成する。
 void DirectXCommon::InitializeDevice() {
+    // リセットの再発時に、GPU側の停止位置をRelease版でも取得できるようにする。
+    ComPtr<ID3D12DeviceRemovedExtendedDataSettings> dredSettings;
+    if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dredSettings)))) {
+        dredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+        dredSettings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+    }
     // DXGIファクトリーの生成
-#ifdef ENABLE_D3D12_DEBUG_LAYER
+#if !defined(NDEBUG) || defined(ENABLE_D3D12_DEBUG_LAYER)
     ComPtr<ID3D12Debug1> debugController = nullptr;
     if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))) {
         debugController->EnableDebugLayer();
         // GPU Based Validationは起動時のPSO作成や実行時検証がかなり重い。
         // 必要な調査時だけTRUEに戻す。
-        debugController->SetEnableGPUBasedValidation(FALSE);
+        wchar_t validation[2]{};
+        const bool gpuValidation = GetEnvironmentVariableW(L"CG2_GPU_VALIDATION", validation, 2) == 1 && validation[0] == L'1';
+        debugController->SetEnableGPUBasedValidation(gpuValidation);
+        RuntimeDiagnostics::Write("Graphics validation", gpuValidation ? "debug layer + GPU validation enabled" : "debug layer enabled");
+    } else {
+        RuntimeDiagnostics::Write("Graphics validation", "debug interface unavailable");
     }
 #endif
 
     HRESULT hr = CreateDXGIFactory(IID_PPV_ARGS(&dxgiFactory_));
-    assert(SUCCEEDED(hr));
+    CheckGraphicsResult(hr, "Create DXGI factory");
 
     // アダプターの列挙とデバイス生成
     ComPtr<IDXGIAdapter4> useAdapter = nullptr;
-    for (UINT i = 0; dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
-                                                              IID_PPV_ARGS(&useAdapter)) != DXGI_ERROR_NOT_FOUND;
-         ++i) {
+    for (UINT i = 0;; ++i) {
+        hr = dxgiFactory_->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+                                                     IID_PPV_ARGS(&useAdapter));
+        if (hr == DXGI_ERROR_NOT_FOUND) {
+            break;
+        }
+        CheckGraphicsResult(hr, "Enumerate graphics adapter");
         DXGI_ADAPTER_DESC3 adapterDesc{};
         hr = useAdapter->GetDesc3(&adapterDesc);
         if (FAILED(hr)) {
@@ -202,17 +283,32 @@ void DirectXCommon::InitializeDevice() {
             // D3D12デバイス生成を試みる
             hr = D3D12CreateDevice(useAdapter.Get(), D3D_FEATURE_LEVEL_12_2, IID_PPV_ARGS(&device_));
             if (SUCCEEDED(hr)) {
+                char adapterName[256]{};
+                WideCharToMultiByte(CP_UTF8, 0, adapterDesc.Description, -1, adapterName, sizeof(adapterName), nullptr, nullptr);
+                RuntimeDiagnostics::Write("Graphics adapter", adapterName);
                 break;
             }
+            char failure[128]{};
+            std::snprintf(failure, sizeof(failure), "Create D3D12 device failed: HRESULT=0x%08X adapterIndex=%u",
+                static_cast<unsigned>(hr), i);
+            RuntimeDiagnostics::Write("Graphics adapter unavailable", failure);
         }
         useAdapter = nullptr;
     }
-    assert(device_ != nullptr);
+    if (!device_) {
+        // ドライバー更新直後など、利用可能なGPUがない状態でNULLを参照しない。
+        throw std::runtime_error("No available GPU supports Direct3D 12 feature level 12_2. "
+            "Restart Windows after a graphics driver update. If this persists, check Device Manager.");
+    }
 
 #ifdef USE_IMGUI
     // デバッグ時のエラー停止設定
     ComPtr<ID3D12InfoQueue> infoQueue = nullptr;
     if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue)))) {
+        if (SUCCEEDED(device_.As(&diagnosticQueue_))) {
+            diagnosticRegistered_ = SUCCEEDED(diagnosticQueue_->RegisterMessageCallback(
+                RecordGraphicsError, D3D12_MESSAGE_CALLBACK_FLAG_NONE, nullptr, &diagnosticCookie_));
+        }
         infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, true);
         infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, true);
         // infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, true);
@@ -225,6 +321,7 @@ void DirectXCommon::InitializeCommand() {
     D3D12_COMMAND_QUEUE_DESC queueDesc{};
     HRESULT hr = device_->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&commandQueue_));
     assert(SUCCEEDED(hr));
+    commandQueue_->SetName(L"Main graphics queue");
 
     hr = device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator_));
     assert(SUCCEEDED(hr));
@@ -232,6 +329,7 @@ void DirectXCommon::InitializeCommand() {
     hr = device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, commandAllocator_.Get(), nullptr,
                                     IID_PPV_ARGS(&commandList_));
     assert(SUCCEEDED(hr));
+    commandList_->SetName(L"Main graphics command list");
 }
 
 // ウィンドウへ表示するバックバッファと交換用スワップチェーンを作成する。
@@ -328,17 +426,50 @@ void DirectXCommon::InitializeDXC() {
     assert(SUCCEEDED(hr));
 }
 
-// 記録済みコマンドの実行完了を待ち、使用中リソースの破棄を防ぐ。
+// HRESULTとデバイス喪失理由を一緒に記録し、呼び出し元の更新・描画を中断する。
+void DirectXCommon::CheckGraphicsResult(HRESULT result, const char *operation, const std::string &context) {
+    if (SUCCEEDED(result)) {
+        return;
+    }
+    const HRESULT reason = device_ ? device_->GetDeviceRemovedReason() : S_OK;
+    const auto message = std::format("{} failed: HRESULT=0x{:08X}, DeviceRemovedReason=0x{:08X} {}",
+        operation, static_cast<unsigned>(result), static_cast<unsigned>(reason), context);
+    RuntimeDiagnostics::Write("Graphics failure", message.c_str());
+    // メモリ不足と実行停止を区別できるよう、選択したGPUの使用量も保存する。
+    ComPtr<IDXGIAdapter3> adapter;
+    if (device_ && dxgiFactory_ && SUCCEEDED(dxgiFactory_->EnumAdapterByLuid(device_->GetAdapterLuid(), IID_PPV_ARGS(&adapter)))) {
+        DXGI_QUERY_VIDEO_MEMORY_INFO memory{};
+        if (SUCCEEDED(adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory))) {
+            char details[192]{};
+            std::snprintf(details, sizeof(details), "localUsageBytes=%llu budgetBytes=%llu",
+                static_cast<unsigned long long>(memory.CurrentUsage), static_cast<unsigned long long>(memory.Budget));
+            RuntimeDiagnostics::Write("Graphics memory", details);
+        }
+    }
+    if (FAILED(reason)) {
+        RecordDeviceRemoval(device_.Get());
+    }
+    throw std::runtime_error(message);
+}
+
+// 正常なデバイスだけを待つ。リセット済みGPUへの終了処理で待ち続けない。
 void DirectXCommon::WaitForGpu() {
+    if (!device_ || !commandQueue_ || !fence_ || FAILED(device_->GetDeviceRemovedReason())) {
+        return;
+    }
     // 1. フェンス値を更新
     fenceValue_++;
     // 2. GPUに「ここまで実行したらフェンス値をこの値にしてね」という信号を送る
-    commandQueue_->Signal(fence_.Get(), fenceValue_);
+    if (FAILED(commandQueue_->Signal(fence_.Get(), fenceValue_))) {
+        return;
+    }
 
     // 3. GPUがまだその値に達していなければ待機する
     if (fence_->GetCompletedValue() < fenceValue_) {
         // フェンスが指定値に達したらイベントを発行するように設定
-        fence_->SetEventOnCompletion(fenceValue_, fenceEvent_);
+        if (FAILED(fence_->SetEventOnCompletion(fenceValue_, fenceEvent_))) {
+            return;
+        }
         // イベントが発生する（GPUが完了する）までCPUを止める
         WaitForSingleObject(fenceEvent_, INFINITE);
     }
@@ -538,6 +669,7 @@ void DirectXCommon::PreDraw(bool clearDepth) {
 
 // 描画の終了
 void DirectXCommon::PostDraw() {
+    CheckGraphicsResult(device_->GetDeviceRemovedReason(), "Begin frame submission");
     const auto cpuSubmit = std::chrono::steady_clock::now();
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
@@ -560,7 +692,7 @@ void DirectXCommon::PostDraw() {
                                        performanceReadback_.Get(), 0);
     }
     HRESULT hr = commandList_->Close();
-    assert(SUCCEEDED(hr));
+    CheckGraphicsResult(hr, "Close graphics command list");
 
     // コマンドリストをGPUに渡す
     ID3D12CommandList *commandLists[] = {commandList_.Get()};
@@ -570,33 +702,22 @@ void DirectXCommon::PostDraw() {
     const auto presentStart = std::chrono::steady_clock::now();
     hr = swapChain_->Present(legacyFramePacing_ ? 1 : 0, 0);
     const auto presentEnd = std::chrono::steady_clock::now();
-    if (FAILED(hr)) {
-        const HRESULT removedReason = device_ ? device_->GetDeviceRemovedReason() : S_OK;
-        char message[256]{};
-        std::snprintf(message, sizeof(message),
-                      "DirectXCommon::PostDraw Present failed. HRESULT=0x%08lX, DeviceRemovedReason=0x%08lX\n",
-                      static_cast<unsigned long>(hr), static_cast<unsigned long>(removedReason));
-        OutputDebugStringA(message);
-        return;
-    }
+    CheckGraphicsResult(hr, "Present frame");
 
     // フェンスでGPU完了待ち
     fenceValue_++;
     hr = commandQueue_->Signal(fence_.Get(), fenceValue_);
-    if (FAILED(hr)) {
-        const HRESULT removedReason = device_ ? device_->GetDeviceRemovedReason() : S_OK;
-        char message[256]{};
-        std::snprintf(message, sizeof(message),
-                      "DirectXCommon::PostDraw Signal failed. HRESULT=0x%08lX, DeviceRemovedReason=0x%08lX\n",
-                      static_cast<unsigned long>(hr), static_cast<unsigned long>(removedReason));
-        OutputDebugStringA(message);
-        return;
-    }
-
+    CheckGraphicsResult(hr, "Signal frame fence");
     if (fence_->GetCompletedValue() < fenceValue_) {
-        fence_->SetEventOnCompletion(fenceValue_, fenceEvent_);
-        WaitForSingleObject(fenceEvent_, INFINITE);
+        CheckGraphicsResult(fence_->SetEventOnCompletion(fenceValue_, fenceEvent_), "Arm frame fence");
+        const auto wait = WaitForSingleObject(fenceEvent_, INFINITE);
+        if (wait != WAIT_OBJECT_0) {
+            const auto error = GetLastError();
+            CheckGraphicsResult(error ? HRESULT_FROM_WIN32(error) : E_FAIL, "Wait for frame fence");
+        }
     }
+    CheckGraphicsResult(device_->GetDeviceRemovedReason(), "Complete frame fence");
+    frameResources_.clear();
 
     // 既存フェンスの完了後に読むため、録画用の追加GPU待ちは発生しない。
     const auto fenceEnd = std::chrono::steady_clock::now();
@@ -614,9 +735,9 @@ void DirectXCommon::PostDraw() {
 
     // 次フレーム用にコマンドリセット
     hr = commandAllocator_->Reset();
-    assert(SUCCEEDED(hr));
+    CheckGraphicsResult(hr, "Reset command allocator");
     hr = commandList_->Reset(commandAllocator_.Get(), nullptr);
-    assert(SUCCEEDED(hr));
+    CheckGraphicsResult(hr, "Reset graphics command list");
 
     const auto limiterStart = std::chrono::steady_clock::now();
     UpdateFixFPS();
@@ -630,7 +751,7 @@ void DirectXCommon::PostDraw() {
                                            milliseconds(frameEnd - limiterStart), gpuMs});
         }
         performanceFrameEnd_ = frameEnd;
-        if (performanceSamples_.size() == 600) {
+        if (performanceSamples_.size() == PerformanceSampleTarget()) {
             const std::filesystem::path path(performancePath_);
             std::filesystem::create_directories(path.parent_path());
             std::ofstream csv(path);
@@ -655,7 +776,7 @@ void DirectXCommon::InitializePerformanceCapture() {
     }
     performancePath_ = path;
     performanceFrameEnd_ = std::chrono::steady_clock::now();
-    performanceSamples_.reserve(600);
+    performanceSamples_.reserve(PerformanceSampleTarget());
     D3D12_QUERY_HEAP_DESC query{};
     query.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
     query.Count = 2;

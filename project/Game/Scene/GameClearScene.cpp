@@ -36,7 +36,7 @@ void GameClearScene::Initialize(GameRuntime &game) {
     inspection_ = {};
     lastUpdate_ = std::chrono::steady_clock::now();
     auto *common = game.GetObject3dCommon();
-    const int index = std::clamp(game.GetResultPageIndex(), 0, 6);
+    const int index = std::clamp(game.GetResultPageIndex(), 0, 7);
     const std::string names[Count] = {"back",
                                       "pages",
                                       "report-" + std::to_string(index),

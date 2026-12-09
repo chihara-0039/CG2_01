@@ -1,0 +1,30 @@
+{
+  "name": "Rotation Pedestal",
+  "triangles": 986,
+  "bounds": [
+    [
+      -0.49,
+      0.49
+    ],
+    [
+      -0.5,
+      0.484
+    ],
+    [
+      -0.49,
+      0.49
+    ]
+  ],
+  "components": [
+    "Stone_Base",
+    "Carved_Column",
+    "Brass_Crown",
+    "Turquoise_Inlay",
+    "Turn_Arrows",
+    "Handwheel"
+  ],
+  "axis": "Y-up",
+  "cellSize": 1,
+  "texture": "palette.png",
+  "purpose": "Primary and alternate rotation controls"
+}

@@ -36,6 +36,7 @@ struct Particle {
     int adventure = 0;
     Vector3 origin{}, target{}, baseScale{};
     bool worldAligned = false;
+    bool velocityAligned = false; // 雨筋の向きはカメラの上方向ではなく落下速度で決める。
     float shape = 0;
     float phase = 0;
     float initialAlpha = 1.0f;

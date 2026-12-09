@@ -1,11 +1,36 @@
 ﻿#include "Object3d.h"
 #include "TextureManager.h" // GetSrvHandleGPUを使うために必要
 #include <cassert>
+#include <stdexcept>
+#include <format>
+
+// GPUリソースを必要としない地形と通常の単体モデルで、初期値を共通化する。
+void Object3d::InitializeValues(Object3dCommon *object3dCommon) {
+    assert(object3dCommon);
+    object3dCommon_ = object3dCommon;
+    instanceTransform_ = {};
+    instanceTransform_.WVP = Math::MakeIdentity4x4();
+    instanceTransform_.World = Math::MakeIdentity4x4();
+    instanceTransform_.WorldInverseTranspose = Math::MakeIdentity4x4();
+    instanceMaterial_ = {};
+    instanceMaterial_.color = {1, 1, 1, 1};
+    instanceMaterial_.enableLighting = 1;
+    instanceMaterial_.shininess = .5f;
+    instanceMaterial_.uvTransform = Math::MakeIdentity4x4();
+    transformationData_ = &instanceTransform_;
+    materialData_ = &instanceMaterial_;
+}
+
+// 地形・配置プレビューの定数はStageRendererの共有インスタンスバッファへ転送する。
+void Object3d::InitializeForInstancing(Object3dCommon *object3dCommon) {
+    transformationResource_.Reset();
+    materialResource_.Reset();
+    InitializeValues(object3dCommon);
+}
 
 // 初期化関数。Object3dCommonへのポインタを受け取ります
 void Object3d::Initialize(Object3dCommon *object3dCommon) {
-    assert(object3dCommon);
-    object3dCommon_ = object3dCommon;
+    InitializeValues(object3dCommon);
     auto device = object3dCommon_->GetDxCommon()->GetDevice();
 
     // Transform Buffer
@@ -20,30 +45,37 @@ void Object3d::Initialize(Object3dCommon *object3dCommon) {
     resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     resDesc.SampleDesc.Count = 1;
 
-    device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
-                                    nullptr, IID_PPV_ARGS(&transformationResource_));
-    transformationResource_->Map(0, nullptr, (void **)&transformationData_);
-    transformationData_->WVP = Math::MakeIdentity4x4();
-    transformationData_->World = Math::MakeIdentity4x4();
-    transformationData_->WorldInverseTranspose = Math::MakeIdentity4x4();
+    HRESULT hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
+        D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&transformationResource_));
+    if (FAILED(hr)) {
+        throw std::runtime_error(std::format("Object3d transform allocation failed: 0x{:08X}", static_cast<unsigned>(hr)));
+    }
+    hr = transformationResource_->Map(0, nullptr, reinterpret_cast<void **>(&transformationData_));
+    if (FAILED(hr)) {
+        throw std::runtime_error(std::format("Object3d transform map failed: 0x{:08X}", static_cast<unsigned>(hr)));
+    }
+    *transformationData_ = instanceTransform_;
 
     // Material Buffer
     resDesc.Width = (sizeof(Material) + 0xff) & ~0xff;
-    device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
-                                    nullptr, IID_PPV_ARGS(&materialResource_));
-    materialResource_->Map(0, nullptr, (void **)&materialData_);
-
-    materialData_->color = {1.0f, 1.0f, 1.0f, 1.0f};
-    materialData_->enableLighting = 1;
-    materialData_->shininess = 0.5f;
-    materialData_->metallic = 0.0f;
-    materialData_->emissive = 0.0f;
-    materialData_->uvTransform = Math::MakeIdentity4x4();
-    materialData_->environmentCoefficient = 0.0f;
+    hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
+        D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&materialResource_));
+    if (FAILED(hr)) {
+        throw std::runtime_error(std::format("Object3d material allocation failed: 0x{:08X}", static_cast<unsigned>(hr)));
+    }
+    hr = materialResource_->Map(0, nullptr, reinterpret_cast<void **>(&materialData_));
+    if (FAILED(hr)) {
+        throw std::runtime_error(std::format("Object3d material map failed: 0x{:08X}", static_cast<unsigned>(hr)));
+    }
+    *materialData_ = instanceMaterial_;
 }
 
 // 毎フレーム呼び出す更新関数。ワールド行列とWVP行列を計算して定数バッファに転送します
 void Object3d::Update(const Matrix4x4 &lightVP) {
+    if (!transformationResource_) {
+        // 一括描画のワールド行列はStageRendererが作るため、重複計算を省く。
+        return;
+    }
     // 1. ワールド行列の計算
     Matrix4x4 worldMatrix = Math::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
     UpdateWithWorldMatrix(worldMatrix, lightVP);
@@ -77,6 +109,7 @@ void Object3d::Draw() {
     if (!model_) {
         return;
     }
+    assert(transformationResource_ && materialResource_ && "Instanced objects must use StageRenderer draw groups");
     auto commandList = object3dCommon_->GetDxCommon()->GetCommandList();
 
     // 0. マテリアル
@@ -104,6 +137,7 @@ void Object3d::DrawShadow(const Matrix4x4 &lightViewProjection) {
     if (!model_) {
         return;
     }
+    assert(transformationResource_ && "Instanced shadows must use StageRenderer draw groups");
 
     // 3. コマンドを積む
     auto commandList = object3dCommon_->GetDxCommon()->GetCommandList();

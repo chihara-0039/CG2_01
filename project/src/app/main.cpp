@@ -1,11 +1,23 @@
 ﻿#include "MyGame.h"
 #include "LifecycleTrace.h"
 #include "D3DResourceLeakChecker.h"
+#include "RuntimeDiagnostics.h"
 #include <Windows.h>
 #include <exception>
 #include <memory>
 
 namespace {
+
+// デバッガーなしでアクセス違反などが起きても、コードと発生アドレスを残す。
+LONG WINAPI RecordUnhandledException(EXCEPTION_POINTERS *exception) {
+    if (exception && exception->ExceptionRecord) {
+        char message[160]{};
+        std::snprintf(message, sizeof(message), "code=0x%08lX address=%p",
+            exception->ExceptionRecord->ExceptionCode, exception->ExceptionRecord->ExceptionAddress);
+        RuntimeDiagnostics::Write("Unhandled exception", message);
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
 
 class GameFinalizeGuard {
   public:
@@ -28,6 +40,7 @@ class GameFinalizeGuard {
 } // namespace
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    SetUnhandledExceptionFilter(RecordUnhandledException);
     LifecycleTrace::Mark("entry");
     D3DResourceLeakChecker leakChecker;
     std::unique_ptr<MyGame> game = std::make_unique<MyGame>();
@@ -36,9 +49,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         game->Initialize();
         LifecycleTrace::Mark("initialized");
     } catch (const std::exception &e) {
+        RuntimeDiagnostics::Write("Initialization", e.what());
         MessageBoxA(nullptr, e.what(), "Initialization Error", MB_ICONERROR | MB_OK);
         return -1;
     } catch (...) {
+        RuntimeDiagnostics::Write("Initialization", "Unknown exception");
         MessageBoxA(nullptr, "Unknown error during initialization.", "Initialization Error", MB_ICONERROR | MB_OK);
         return -1;
     }
@@ -60,9 +75,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             }
         }
     } catch (const std::exception &e) {
+        RuntimeDiagnostics::Write("Runtime", e.what());
         MessageBoxA(nullptr, e.what(), "Runtime Error", MB_ICONERROR | MB_OK);
         return -1;
     } catch (...) {
+        RuntimeDiagnostics::Write("Runtime", "Unknown exception");
         MessageBoxA(nullptr, "Unknown error during runtime.", "Runtime Error", MB_ICONERROR | MB_OK);
         return -1;
     }

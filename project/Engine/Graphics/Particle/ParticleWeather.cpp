@@ -70,6 +70,7 @@ void ParticleManager::UpdateWeatherEmitter(float deltaTime, const Vector3 &playe
                               weatherEmitter_.velocity.z + randV(random_) * weatherEmitter_.velocityRandom.z};
 
                 p.type = Particle::Type::Fall;
+                p.velocityAligned = weatherEmitter_.impactEffect == WeatherImpactEffect::Rain;
                 p.color = weatherEmitter_.color;
                 p.initialAlpha = p.color.w;
                 p.lifeTime = 0.0f;

@@ -6,7 +6,7 @@ if(!$env:CG2_FFMPEG){$env:CG2_FFMPEG=[Environment]::GetEnvironmentVariable('CG2_
 $exe=Join-Path $repoRoot 'generated/outputs/Release/CG2_01.exe'
 if(!(Test-Path -LiteralPath $exe)){throw 'Build Release/x64 first using BuildRelease.ps1.'}
 # Refresh selection dioramas after editing a curated map; never regenerate the map itself.
-$courseNames=@('beginnerTrail.txt','mechanismGardens.txt','skylineRelay.txt','expeditionGrandTour.txt')
+$courseNames=@(Get-Content -LiteralPath (Join-Path $projectRoot 'Resources/Stages/sequence.txt') | Where-Object { $_.Trim() })
 $refreshPreview=$false
 for ($courseIndex=0;$courseIndex -lt $courseNames.Count;$courseIndex++) {
  $courseSource=Join-Path $projectRoot ('Resources/Stages/'+$courseNames[$courseIndex])
@@ -15,9 +15,7 @@ for ($courseIndex=0;$courseIndex -lt $courseNames.Count;$courseIndex++) {
 }
 if ($refreshPreview) {
  $previewPython=Join-Path $repoRoot '.venv/Scripts/python.exe'
- & $previewPython (Join-Path $PSScriptRoot 'BuildStagePreviews.py')
- if ($LASTEXITCODE -ne 0) { throw 'Stage preview generation failed.' }
- & $previewPython (Join-Path $PSScriptRoot 'BuildUnifiedUI.py')
- if ($LASTEXITCODE -ne 0) { throw 'Adventure UI generation failed.' }
+ & $previewPython (Join-Path $PSScriptRoot 'BuildCampaignAssets.py')
+ if ($LASTEXITCODE -ne 0) { throw 'Campaign preview and journal generation failed.' }
 }
 Start-Process -FilePath $exe -WorkingDirectory $projectRoot

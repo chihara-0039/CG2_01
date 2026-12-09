@@ -29,6 +29,8 @@ class Object3d {
   public:
     // Creates constant buffers and writes default material values.
     void Initialize(Object3dCommon *object3dCommon);
+    // 一括描画では個別のGPU定数バッファを作らず、CPU側の値だけを保持する。
+    void InitializeForInstancing(Object3dCommon *object3dCommon);
 
     // Updates world, WVP, and light-view-projection matrices.
     void Update(const Matrix4x4 &lightVP);
@@ -106,6 +108,7 @@ class Object3d {
     Object3dCommon *GetObject3dCommon() const { return object3dCommon_; }
 
   private:
+    void InitializeValues(Object3dCommon *object3dCommon);
     Object3dCommon *object3dCommon_ = nullptr;
     Model *model_ = nullptr;
 
@@ -116,7 +119,9 @@ class Object3d {
 
     Microsoft::WRL::ComPtr<ID3D12Resource> transformationResource_;
     TransformationMatrix *transformationData_ = nullptr;
+    TransformationMatrix instanceTransform_{};
 
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
     Material *materialData_ = nullptr;
+    Material instanceMaterial_{};
 };

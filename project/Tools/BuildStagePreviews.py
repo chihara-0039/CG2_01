@@ -3,9 +3,13 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import recover_models
+import sys
+
+selected_course = int(sys.argv[sys.argv.index('--course') + 1]) if '--course' in sys.argv else None
 
 root=Path(__file__).resolve().parents[1]
-names=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt']
+from CampaignCatalog import FILES
+names=FILES
 out=root/'Resources/Models/StagePreviews';out.mkdir(exist_ok=True)
 colors=[(0,0,0),(113,163,79),(213,213,188),(161,102,57),(255,205,75),(148,231,255),
         (255,222,65),(77,215,190),(164,100,221),(255,168,61),(255,205,78),(160,106,64),
@@ -19,18 +23,26 @@ for i,color in enumerate(colors):
 atlas.save(out/'palette.png')
 (out/'preview.mtl').write_text('newmtl preview\nKd 1 1 1\nmap_Kd palette.png\n')
 for index,name in enumerate(names):
+    if selected_course is not None and index != selected_course:
+        continue
     cells=[]
     for line in (root/'Resources/Stages'/name).read_text(encoding='utf-8-sig').splitlines()[1:]:
         tokens=line.split()
         if len(tokens)<7 or not all(v.lstrip('-').isdigit() for v in tokens[:4]): continue
         x,y,z,kind=map(int,tokens[:4])
-        if kind and kind!=7: cells.append((x,y,z,kind))
+        if kind and kind!=7: cells.append((x,y,z,kind,int(tokens[6])))
     low=[min(c[a] for c in cells)-.5 for a in range(3)]
     high=[max(c[a] for c in cells)+.5 for a in range(3)]
     centre=[(a+b)/2 for a,b in zip(low,high)]
     scale=11/max(b-a for a,b in zip(low,high))
+    if name == 'rotationKingdom.txt':
+        # 巨大街区の内部に埋まる箱は模型へ含めず、見える輪郭を保って軽くする。
+        solid={(x,y,z) for x,y,z,kind,variant in cells if kind in (1,2)}
+        neighbors=((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))
+        cells=[cell for cell in cells if cell[3] not in (1,2) or
+               any((cell[0]+dx,cell[1]+dy,cell[2]+dz) not in solid for dx,dy,dz in neighbors)]
     mesh=recover_models.Mesh();mesh.lines += ['mtllib preview.mtl','usemtl preview']
-    for x,y,z,kind in cells:
+    for x,y,z,kind,variant in cells:
         first=len(mesh.lines)
         size=.42 if kind==5 else .65 if kind in (6,14,17,18,19,21,23) else 1
         mesh.box(((x-centre[0])*scale,(y-centre[1])*scale,-(z-centre[2])*scale),
@@ -39,7 +51,9 @@ for index,name in enumerate(names):
         for n in range(first,len(mesh.lines)):
             if mesh.lines[n].startswith('vt '):
                 row=2 if face==4 else 0 if face in (0,2,5) else 1
-                mesh.lines[n]=f'vt {(kind+.5)/27} {1-(row+.5)/3}'
+                # 天候コースの白い山肌・苔・石畳も、プレビューで見分ける。
+                palette_kind = {100:1,102:2,103:11,105:13,106:26,107:2}.get(variant,kind) if kind in (1,2) else kind
+                mesh.lines[n]=f'vt {(palette_kind+.5)/27} {1-(row+.5)/3}'
                 vertex+=1
                 if vertex%6==0: face+=1
     (out/f'course-{index}.obj').write_text('\n'.join(mesh.lines)+'\n')

@@ -8,8 +8,13 @@
 #include <functional>
 #include <initializer_list>
 #include <cmath>
+#include <string_view>
 
 #include "InputTestPlayback.h"
+#include "WeatherCoursePhysicsChecks.h"
+#include "KingdomPhysicsChecks.h"
+#include "AerialPhysicsChecks.h"
+#include "HarborActionPhysicsChecks.h"
 
 // 独立した入力とプレイヤーを使い、移動・梯子・回転・回収などの実処理を検証する。
 inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
@@ -116,6 +121,79 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         const float y = p.GetPosition().y;
         tick(map, p, in, 0, 0, {DIK_SPACE});
         return p.GetPosition().y < y;
+    });
+    // 同じ平地で通常跳躍と大跳びを比較し、着地と再使用制限も実物で確認する。
+    const auto actionFloor = [&](StageMap &map, Player &p, Input &in) {
+        map.Initialize(36, 10, 12);
+        for (int x = 0; x < 36; ++x) {
+            for (int z = 0; z < 12; ++z) {
+                map.SetBlock(x, 0, z, BlockType::Ground);
+            }
+        }
+        p.SetRespawnPosition({3, .5f, 5});
+        p.Respawn();
+        for (int frame = 0; frame < 3; ++frame) {
+            tick(map, p, in, 0, 0, {});
+        }
+    };
+    trial("running long jump travels farther and lands", [&](StageMap &map, Player &p, Input &in) {
+        actionFloor(map, p, in);
+        tick(map, p, in, 0, 0, {DIK_D, DIK_SPACE});
+        for (int frame = 0; frame < 45 && !p.IsGrounded(); ++frame) {
+            tick(map, p, in, 0, 0, {DIK_D});
+        }
+        const float normal = p.GetPosition().x;
+        actionFloor(map, p, in);
+        tick(map, p, in, 0, 0, {DIK_D, DIK_LSHIFT, DIK_SPACE});
+        const bool pose = std::string_view(p.GetActionName()) == "LongJump";
+        for (int frame = 0; frame < 45 && !p.IsGrounded(); ++frame) {
+            tick(map, p, in, 0, 0, {DIK_D});
+        }
+        return pose && p.IsGrounded() && p.GetPosition().x > normal + 1;
+    });
+    trial("air dash requires takeoff and cannot repeat until landing", [&](StageMap &map, Player &p, Input &in) {
+        actionFloor(map, p, in);
+        tick(map, p, in, 0, 0, {DIK_X});
+        if (std::string_view(p.GetActionName()) == "AirDash") {
+            return false;
+        }
+        tick(map, p, in, 0, 0, {DIK_SPACE});
+        tick(map, p, in, 0, 0, {DIK_D, DIK_X});
+        if (std::string_view(p.GetActionName()) != "AirDash" || p.CanAirDash()) {
+            return false;
+        }
+        const float start = p.GetPosition().x;
+        for (int frame = 0; frame < 10; ++frame) {
+            tick(map, p, in, 0, 0, {});
+        }
+        tick(map, p, in, 0, 0, {DIK_X});
+        const bool locked = std::string_view(p.GetActionName()) != "AirDash" && p.GetPosition().x > start + 1.5f;
+        for (int frame = 0; frame < 40; ++frame) {
+            tick(map, p, in, 0, 0, {});
+        }
+        tick(map, p, in, 0, 0, {DIK_SPACE});
+        return locked && p.CanAirDash();
+    });
+    trial("air dash stops at a one cell wall", [&](StageMap &map, Player &p, Input &in) {
+        actionFloor(map, p, in);
+        for (int y = 1; y < 6; ++y) {
+            map.SetBlock(5, y, 5, BlockType::Ground);
+        }
+        tick(map, p, in, 0, 0, {DIK_SPACE});
+        tick(map, p, in, 0, 0, {DIK_D, DIK_X});
+        for (int frame = 0; frame < 12; ++frame) {
+            tick(map, p, in, 0, 0, {});
+        }
+        return p.GetPosition().x < 4.16f && p.GetPosition().x > 3.5f;
+    });
+    trial("respawn clears a running dash", [&](StageMap &map, Player &p, Input &in) {
+        actionFloor(map, p, in);
+        tick(map, p, in, 0, 0, {DIK_SPACE});
+        tick(map, p, in, 0, 0, {DIK_X});
+        p.Respawn();
+        tick(map, p, in, 0, 0, {});
+        tick(map, p, in, 0, 0, {DIK_SPACE});
+        return p.CanAirDash() && std::string_view(p.GetActionName()) == "Jump";
     });
     trial("collectible keys auto collect and survive retry", [&](StageMap &map, Player &p, Input &in) {
         map.Initialize(8, 5, 8);
@@ -518,6 +596,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return onSummit && move(map, p, in, {19, 6.5f, 20}, false) && move(map, p, in, {19, 6.5f, 18}, false);
     });
+    VerifyHarborActions(trial, tick, move);
     trial("rotation harbor requires turning before north crossing", [&](StageMap &map, Player &p, Input &in) {
         if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
             return false;
@@ -561,7 +640,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
             !move(map, p, in, {23.2f, 1.5f, 12}, true) || !move(map, p, in, {27, 1.5f, 12}, false)) {
             return false;
         }
-        return p.GetCollectedLevelKeys() == 3;
+        return FinishHarborRoute(map, p, in, tick, move) && p.GetCollectedLevelKeys() == 3;
     });
     trial("sky citadel continuous six-key route through three rotating galleries", [&](StageMap &map, Player &p,
                                                                                        Input &in) {
@@ -617,6 +696,9 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return go(72, 12.5f, 16) && go(77, 12.5f, 16) && p.GetCollectedLevelKeys() == 6;
     });
+    VerifyWeatherCoursePhysics(trial, tick, move);
+    VerifyKingdomPlayerPhysics(trial, tick, move);
+    VerifyAerialPhysics(trial, tick);
     report
         << "],\"success\":" << (all ? "true" : "false")
         << ",\"method\":\"actual Player::Update and StageMap::Update with synthetic input; independent starts, not a continuous clear\"}";

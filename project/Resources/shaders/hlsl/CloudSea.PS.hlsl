@@ -26,6 +26,8 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
     float daylight = saturate((gDirectionalLight.intensity - .12) / .75);
     float3 sky = lerp(float3(.025, .045, .12),
                       lerp(float3(.66, .83, .96), float3(.23, .52, .84), saturate(ray.y * .7 + .35)), daylight);
+    // 天候プリセットから届く空の色・明るさを、レイマーチ背景にも反映する。
+    sky *= gMaterial.color.rgb;
     if (abs(ray.y) < .002) {
         return float4(sky, 1);
     }
@@ -49,6 +51,7 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
         float opacity = 1 - exp(-density * step * .11);
         float3 cloud =
             lerp(float3(.045, .065, .14), lerp(float3(.49, .65, .78), float3(1, .98, .91), height * .7 + .2), daylight);
+        cloud *= gMaterial.color.rgb;
         accumulated += transmittance * opacity * cloud;
         transmittance *= 1 - opacity;
         if (transmittance < .025) {

@@ -592,6 +592,7 @@ void StageEditorController::DrawRotationPanel(StageMap &stageMap, StageRenderer 
         int &editingRegion = rotationEditingRegion_;
         ImGui::TextWrapped(
             "四角い範囲を90度回せます。台座は回転範囲の外に置きます。ゲーム中は台座の近くでF、Shift+Fで逆回転。");
+        ImGui::Text("一辺は3～%dマスの奇数です。建物や広場もまとめて回せます。", StageMap::kMaxRotationSize);
         const ImVec2 mapOrigin = ImGui::GetCursorScreenPos();
         const float scale = (std::min)(250.0f / stageMap.GetWidth(), 140.0f / stageMap.GetDepth());
         const ImVec2 mapEnd{mapOrigin.x + stageMap.GetWidth() * scale, mapOrigin.y + stageMap.GetDepth() * scale};
@@ -747,6 +748,7 @@ void StageEditorController::DrawAppearancePanel(StageMap &stageMap, StageRendere
                 ImGui::Text("空の設定");
                 ImGui::ColorEdit4("空の色", &currentPreset->skyColor.x);
                 ImGui::SliderFloat("空の明るさ", &currentPreset->skyBrightness, 0.0f, 2.0f);
+                ImGui::Checkbox("プレイ中に昼夜を変える", &currentPreset->dayNightEnabled);
 
                 ImGui::Separator();
                 ImGui::Text("雲の設定");

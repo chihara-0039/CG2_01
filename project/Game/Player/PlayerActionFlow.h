@@ -5,6 +5,13 @@
 struct PlayerActionFacts {
     bool ladder, grounded, moving, running;
     bool jumpRequested = false;
+    bool longJump = false;
+    bool dashRequested = false;
+    bool dashing = false;
+    bool wallKickRequested = false;
+    bool wallKicking = false;
+    bool poundRequested = false;
+    bool pounding = false;
 };
 // 状態が必要とする物理操作だけを公開し、Playerの内部データは渡さない。
 class IPlayerActionBody {
@@ -13,6 +20,9 @@ class IPlayerActionBody {
     virtual PlayerActionFacts ActionFacts() const = 0;
     virtual void MoveGround(float inputScale, bool jumpRequested) = 0;
     virtual void MoveLadder() = 0;
+    virtual void MoveDash() = 0;
+    virtual void MoveWallJump() = 0;
+    virtual void MoveGroundPound() = 0;
 };
 class IPlayerState {
   public:

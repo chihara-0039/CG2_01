@@ -29,9 +29,19 @@
 #include <set>
 #include <queue>
 #include <type_traits>
+#include "WeatherCourseEditorChecks.h"
+#include "KingdomEditorChecks.h"
+#include "MovementWeatherChecks.h"
+#include "HarborActionEditorChecks.h"
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    VerifyMovementWeather();
+    VerifyHarborActionEditorData();
+    ResubmissionStateChecks::AerialStates();
+    std::cout << "PASS: velocity-aligned rain, snow/ice/wet/roof contact surfaces and aerial state transitions\n";
+    VerifyWeatherCourseEditorData();
+    VerifyKingdomEditorData();
     // パネルの配置と3D表示が一致し、小さめのノートPCでも重ならない。
     for (const auto size : {std::pair{1280.f, 720.f}, std::pair{1366.f, 768.f}, std::pair{1920.f, 1080.f}}) {
         const auto layout = EditorWorkspaceLayout::Make(size.first, size.second, true);

@@ -1,5 +1,6 @@
-#include "StageRenderer.h"
+﻿#include "StageRenderer.h"
 #include "IslandTurnDustSources.h"
+#include "RotationControlVisual.h"
 #include <array>
 #include "StageWallTransparencyController.h"
 #include "StagePlacementPreviewBuilder.h"
@@ -7,6 +8,8 @@
 #include "StageCrumblingFloorEffectUpdater.h"
 #include <cassert>
 #include <random>
+#include <stdexcept>
+#include <format>
 
 namespace {
 // ステージの指定と互換設定から、箱庭向けの表示方式を使うか判定する。
@@ -63,6 +66,8 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
     // 壁モデル。通常壁、Pブロック、ON/OFFブロックなど複数用途で使い回す。
     wallModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
                                       object3dCommon_->GetTextureManager());
+    rotationPedestalModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/RotationPedestal",
+                                                  "pedestal.obj", object3dCommon_->GetTextureManager());
 
     // はしごモデル設定
     ladderModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/ladder", "ladder.obj",
@@ -290,6 +295,15 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                                     static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
 
                 // ブロックの種類に応じて、対応するモデルを使ってオブジェクトを生成
+                if (RotationControlVisual::UsesPedestal(stageMap, {x, y, z})) {
+                    // 色違いの通常壁を巻き込まず、ゲームとエディタに同じ台座を表示する。
+                    auto *pedestal = CreateStageObject(rotationPedestalModel_.get(), position, blockScale_,
+                                                       {0, cell->rotationY, 0}, cell->type);
+                    pedestal->SetShininess(.55f);
+                    pedestal->SetMetallic(.1f);
+                    pedestal->SetEmissive(.04f);
+                    continue;
+                }
                 switch (cell->type) {
                 // ブロックの種類が Ground（地面）の場合
                 case BlockType::Ground:
@@ -591,11 +605,25 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
     }
 }
 
-// カメラ設定を全てのオブジェクトに伝える
+// 一括描画対象の個別GPUバッファを数え、不要な確保の再発を検出する。
+size_t StageRenderer::GetIndividualInstanceBufferCount() const {
+    size_t count = 0;
+    for (size_t i = 0; i < activeObjectCount_; ++i) {
+        count += objects_[i]->GetTransformationResource() != nullptr;
+        count += objects_[i]->GetMaterialResource() != nullptr;
+    }
+    for (const auto &object : previewObjects_) {
+        count += object->GetTransformationResource() != nullptr;
+        count += object->GetMaterialResource() != nullptr;
+    }
+    return count;
+}
+
+// 使用中のオブジェクトにだけ、現在のカメラ行列を渡す。
 void StageRenderer::SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection) {
     // 全てのオブジェクトに対して、カメラのビュー行列とプロジェクション行列を設定する
-    for (const auto &obj : objects_) {
-        obj->SetCamera(view, projection);
+    for (size_t i = 0; i < activeObjectCount_; ++i) {
+        objects_[i]->SetCamera(view, projection);
     }
     for (const auto &obj : previewObjects_) {
         obj->SetCamera(view, projection);
@@ -982,8 +1010,9 @@ void StageRenderer::Draw() {
 }
 
 // 指定したモデルのインスタンス描画用バッファを取得、または必要に応じて作成する
-ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview) {
-    auto &info = preview ? previewInstancedBuffers_[model] : instancedBuffers_[model];
+ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview, bool transparent) {
+    auto &cache = preview ? previewInstancedBuffers_ : transparent ? transparentInstancedBuffers_ : instancedBuffers_;
+    auto &info = cache[model];
     // 既存のバッファがない、または必要なインスタンス数が現在の最大数を超える場合、新しいバッファを作成する
     if (!info.buffer || info.maxInstances < numInstances) {
         info.maxInstances = numInstances + 64;
@@ -1004,7 +1033,10 @@ ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT num
         HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
             &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
             IID_PPV_ARGS(&info.buffer));
-        assert(SUCCEEDED(hr));
+        if (FAILED(hr)) {
+            throw std::runtime_error(std::format("Stage instance buffer allocation failed: 0x{:08X}",
+                                                 static_cast<unsigned>(hr)));
+        }
     }
     return info.buffer.Get();
 }
@@ -1038,8 +1070,7 @@ void StageRenderer::Clear() {
     previewRenderGroups_.clear();
     objectToInstanceMap_.clear();
 
-    instancedBuffers_.clear();
-    previewInstancedBuffers_.clear();
+    // モデル別バッファは容量が足りる間再利用する。回転や配置のたびにGPU確保し直さない。
     previewState_.reset();
 
     activeObjectCount_ = 0;
@@ -1106,7 +1137,7 @@ Object3d *StageRenderer::CreateStageObject(Model *model, const Vector3 &position
     Object3d *obj = nullptr;
     if (activeObjectCount_ >= objects_.size()) {
         auto newObj = std::make_unique<Object3d>();
-        newObj->Initialize(object3dCommon_);
+        newObj->InitializeForInstancing(object3dCommon_);
         obj = newObj.get();
         objects_.push_back(std::move(newObj));
     } else {
@@ -1480,37 +1511,13 @@ void StageRenderer::RebuildTransparencyGroups() {
         }
     }
 
-    // 各グループのインスタンスデータを構築するラムダ関数
-    auto BuildGroupData = [&](std::vector<RenderGroup> &groups) {
+    // 同じモデルでも不透明・半透明は別バッファにし、再構築時には確保済みの容量を使う。
+    auto BuildGroupData = [&](std::vector<RenderGroup> &groups, bool transparent) {
         for (auto &group : groups) {
             UINT numInstances = static_cast<UINT>(group.instances.size());
             group.instanceData.resize(numInstances);
-
-            // 既存のバッファがない、または必要なインスタンス数が現在の最大数を超える場合、新しいバッファを作成
-            if (!group.buffer || group.maxInstances < numInstances) {
-                group.maxInstances = numInstances + 64;
-
-                // D3D12_HEAP_PROPERTIES と D3D12_RESOURCE_DESC を使ってバッファを作成
-                D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                                   D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-
-                // バッファのリソース記述子を設定
-                D3D12_RESOURCE_DESC resDesc = {};
-                resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-                resDesc.Width = sizeof(InstanceData) * group.maxInstances;
-                resDesc.Height = 1;
-                resDesc.DepthOrArraySize = 1;
-                resDesc.MipLevels = 1;
-                resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-                resDesc.SampleDesc.Count = 1;
-
-                // 既存のバッファがある場合は解放する
-                HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
-                    &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                    IID_PPV_ARGS(&group.buffer));
-
-                assert(SUCCEEDED(hr));
-            }
+            group.buffer = GetOrCreateInstancedBuffer(group.model, numInstances, false, transparent);
+            group.maxInstances = numInstances;
 
             // Dirtyフラグを立てて、次回の描画時にGPUバッファに転送する
             group.isDirty = true;
@@ -1541,8 +1548,8 @@ void StageRenderer::RebuildTransparencyGroups() {
         }
     };
 
-    BuildGroupData(renderGroups_);
-    BuildGroupData(transparentRenderGroups_);
+    BuildGroupData(renderGroups_, false);
+    BuildGroupData(transparentRenderGroups_, true);
 }
 
 // 壁の透明化処理を更新する
@@ -1630,7 +1637,7 @@ void StageRenderer::BeginRegionTurn(const StageMap &map, const RotationRegion &r
             turningObjects_.push_back({obj, target});
         }
     }
-    turnMotion_.Begin(reverse);
+    turnMotion_.Begin(reverse, region.size);
     turnUpdated_ = std::chrono::steady_clock::now();
     AdvanceRegionTurn(0, lastLightVP_);
 }
@@ -1669,8 +1676,9 @@ void StageRenderer::UpdateTurnFeedback(float deltaTime) {
         float time;
         float strength;
     };
-    static constexpr std::array<Burst, TurnFeedbackPhaseCount> bursts{
-        {{0, 1.1f}, {.17f, .6f}, {.36f, .6f}, {IslandTurnMotion::Duration, 1.5f}}};
+    const float duration = turnMotion_.TotalDuration();
+    const std::array<Burst, TurnFeedbackPhaseCount> bursts{
+        {{0, 1.1f}, {duration * .26f, .6f}, {duration * .55f, .6f}, {duration, 1.5f}}};
     if (std::isfinite(deltaTime) && deltaTime > 0) {
         turnEffectsTime_ += deltaTime;
     }
@@ -1688,9 +1696,10 @@ void StageRenderer::EmitTurnFeedback(float strength) {
     constexpr float quarterTurn = 1.5707963f;
     constexpr float outwardSpeed = .8f;
     constexpr float inheritedRotation = .06f;
-    const float progress = std::clamp(turnEffectsTime_ / IslandTurnMotion::Duration, 0.f, 1.f);
+    const float duration = turnMotion_.TotalDuration();
+    const float progress = std::clamp(turnEffectsTime_ / duration, 0.f, 1.f);
     const float direction = turnReverse_ ? -1.f : 1.f;
-    const float angularSpeed = direction * quarterTurn * 6 * progress * (1 - progress) / IslandTurnMotion::Duration;
+    const float angularSpeed = direction * quarterTurn * 6 * progress * (1 - progress) / duration;
     for (const auto &emitter : turnEmitters_) {
         const Transform target{{1, 1, 1}, {0, 0, 0}, emitter.position};
         const auto position = turnMotion_.Sample(target, turnPivot_).translate;
