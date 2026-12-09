@@ -1,4 +1,5 @@
 #include "../../Tests/InputTestPlayback.h"
+#include "../../Tests/TextureFailureChecks.h"
 #include "GameRuntime.h"
 #include "CaptureEnvironment.h"
 #include "GameClearScene.h"
@@ -28,6 +29,11 @@ void GameRuntime::ConfigureExpeditionCapture(bool expeditionReview, bool placeme
     RefreshGoalGuideTarget();
     startIntroPending_ = !expeditionReview && !placementReview && !dxCommon->IsPerformanceCaptureActive();
     sceneManager_->ChangeScene(SceneType::GamePlay, *this);
+    if (CaptureEnvironment("CG2_TEXTURE_FAILURE_VERIFY") == "1") {
+        const bool success = VerifyTextureFailureProtection(*textureManager, *dxCommon);
+        PostQuitMessage(success ? 0 : 3);
+        return;
+    }
     VerifyExpeditionPhysics();
     VerifyPlayerMotions();
     VerifyPlacementKeys();
@@ -56,13 +62,19 @@ void GameRuntime::ConfigureRotationCapture() {
         fogTrial_ = false;
         buildTrial_ = false;
         const auto rotationCourse = CaptureEnvironment("CG2_ROTATION_COURSE");
-        rotationResultPage_ = rotationCourse == "citadel"  ? 1
+        rotationResultPage_ = rotationCourse == "citadel"  ? 7
+                              : rotationCourse == "kingdom" ? 1
                               : rotationCourse == "harbor" ? 0
+                              : rotationCourse == "rain"   ? 2
+                              : rotationCourse == "snow"   ? 3
                               : rotationCourse == "bridge" ? 5
                               : rotationCourse == "relay"  ? 6
                                                            : 4;
         const std::string rotationFile = rotationCourse == "citadel"  ? "rotationCitadel.txt"
+                                         : rotationCourse == "kingdom" ? "rotationKingdom.txt"
                                          : rotationCourse == "harbor" ? "rotationHarbor.txt"
+                                         : rotationCourse == "rain"   ? "rainwaterSanctuary.txt"
+                                         : rotationCourse == "snow"   ? "snowlightSummit.txt"
                                          : rotationCourse == "relay"  ? "rotationRelay.txt"
                                          : rotationCourse == "bridge" ? "rotationBridge.txt"
                                                                       : "rotationTrial.txt";
@@ -79,7 +91,7 @@ void GameRuntime::ConfigureRotationCapture() {
         blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
         blockPlacementController_.SetRotationIsland(true);
         bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-        stageSelect_->Initialize(object3dCommon.get(), input.get(), rotationCourse == "citadel" ? 1 : 0);
+        stageSelect_->Initialize(object3dCommon.get(), input.get(), rotationResultPage_ < 4 ? rotationResultPage_ : 0);
         RefreshGoalGuideTarget();
         startIntroPending_ = !dxCommon->IsPerformanceCaptureActive();
         sceneManager_->ChangeScene(SceneType::GamePlay, *this);
@@ -91,9 +103,9 @@ void GameRuntime::ConfigureRotationCapture() {
         tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-minimal.png"));
         controllerTutorialSprite_->SetTexture(
             textureManager->LoadTexture("Resources/UI/campaign/rotation-minimal.png"));
-        if (rotationCourse == "harbor" || rotationCourse == "citadel") {
+        if (rotationCourse == "harbor" || rotationCourse == "citadel" || rotationCourse == "kingdom") {
             objectiveGuideSprite_->SetTexture(
-                textureManager->LoadTexture(rotationCourse == "citadel" ? "Resources/UI/campaign/objective-1.png"
+                textureManager->LoadTexture(rotationCourse != "harbor" ? "Resources/UI/campaign/objective-1.png"
                                                                         : "Resources/UI/campaign/objective-0.png"));
             objectiveGuideSprite_->SetSize({960, 72});
             tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-play.png"));
@@ -266,7 +278,10 @@ void GameRuntime::ConfigureCampaignCapture() {
             }
             camera->Update();
         } else {
-            const int index = std::clamp(std::atoi(campaignShot.c_str()), 0, 3);
+            const bool rainCourse = campaignShot.starts_with("rain");
+            const bool snowCourse = campaignShot.starts_with("snow");
+            const bool kingdomCourse = campaignShot.starts_with("kingdom");
+            const int index = kingdomCourse ? 1 : rainCourse ? 2 : snowCourse ? 3 : std::clamp(std::atoi(campaignShot.c_str()), 0, 3);
             stageSelect_->Initialize(object3dCommon.get(), input.get(), index);
             // 選択画面を実際に経由し、起動時の仮ステージを撮影しない。
             sceneManager_->ChangeScene(SceneType::StageSelect, *this);
@@ -282,8 +297,20 @@ void GameRuntime::ConfigureCampaignCapture() {
             camera->SetRotation({.62f, -.71f, 0});
             camera->SetFov(.95f);
             camera->Update();
-            if (campaignShot == "play" || campaignShot == "inventory") {
-                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 7);
+            if (kingdomCourse) {
+                if (campaignShot == "kingdom-play") {
+                    player_->SetRespawnPosition({21, 4.5f, 88});
+                    player_->Respawn();
+                }
+                camera->SetPosition(campaignShot == "kingdom-map" ? Vector3{152, 104, 160} : Vector3{77, 50, 128});
+                camera->SetRotation(campaignShot == "kingdom-map" ? Vector3{.63f, -2.394f, 0} : Vector3{.57f, -2.42f, 0});
+                camera->SetFov(campaignShot == "kingdom-map" ? .95f : 1.f);
+                camera->Update();
+            }
+            if (campaignShot == "play" || campaignShot == "inventory" || campaignShot == "rain-play" ||
+                campaignShot == "snow-play" || campaignShot == "kingdom-play") {
+                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
+                                                     stageSelect_->GetSelectedCameraPresetIndex());
                 if (campaignShot == "inventory") {
                     for (int slot = 1; slot <= 5; ++slot) {
                         blockInventory_.AddBlock(BlockType::Wall, 1, slot);
@@ -306,9 +333,9 @@ void GameRuntime::ConfigureCampaignCapture() {
                 camera->SetFov(.83f);
                 camera->Update();
             }
-            if (campaignShot == "explorer" || campaignShot == "motions") {
+            if (campaignShot == "explorer" || campaignShot == "motions" || campaignShot == "aerial-motions") {
                 // 新モデルの顔・装備・手足を実ゲームのライティングで確認する。
-                if (campaignShot == "motions") {
+                if (campaignShot == "motions" || campaignShot == "aerial-motions") {
                     dioramaCapture_ = true;
                 }
                 const auto position = player_->GetPosition();
@@ -325,6 +352,20 @@ void GameRuntime::ConfigureCampaignCapture() {
                 camera->SetRotation({.30f, -.6947f, 0});
                 camera->SetFov(.75f);
                 camera->Update();
+            }
+            if (campaignShot == "pedestal") {
+                // 台座とプレイヤーの大きさを、通常のゲーム用照明で比較する。
+                player_->SetPosition({6.9f, 1.5f, 12});
+                player_->SetRotation({0, 1.5707963f, 0});
+                camera->SetPosition({10.5f, 5.f, 8.5f});
+                camera->SetRotation({.609f, -.620f, 0});
+                camera->SetFov(.50f);
+                camera->Update();
+            }
+            if (campaignShot == "snow-steps") {
+                player_->SetRespawnPosition({8, 4.5f, 51});
+                player_->Respawn();
+                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
             }
             if (campaignShot == "star") {
                 for (int y = 0; y < stageMap_.GetHeight(); ++y) {

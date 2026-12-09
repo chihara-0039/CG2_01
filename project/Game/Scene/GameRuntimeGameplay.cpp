@@ -2,6 +2,8 @@
 #include "GameRuntime.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"
+#include "../Stage/StageFootSurface.h"
+#include "../Environment/WeatherPresetManager.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -36,6 +38,17 @@ void GameRuntime::EnterStageSelectFromTitle() {
 
 // 操作・移動・ギミック・回転・失敗・ゴール判定を順に進める。
 void GameRuntime::UpdateGamePlay() {
+    if (islandTurnCamera_.Active()) {
+        const bool turning = stageRenderer_ && stageRenderer_->IsTurning();
+        const auto pose = islandTurnCamera_.Sample(turning ? stageRenderer_->GetTurnProgress() : 1.f);
+        camera->SetPosition(pose.position);
+        camera->SetRotation(pose.rotation);
+        camera->SetFov(pose.fov);
+        camera->Update();
+        if (!turning) {
+            islandTurnCamera_.Reset();
+        }
+    }
     // 地形の補間中は物理と再操作を止め、見た目と衝突形状の食い違いを踏ませない。
     if (stageRenderer_ && stageRenderer_->IsTurning()) {
         return;
@@ -161,6 +174,9 @@ void GameRuntime::UpdateGamePlay() {
             stageRenderer_->BuildFromStageMap(stageMap_);
             stageMap_.ClearRebuildFlag();
             stageRenderer_->BeginRegionTurn(stageMap_, region, reverse);
+            const Vector3 focus{region.x + (region.size - 1) * .5f, position.y + 6,
+                                region.z + (region.size - 1) * .5f};
+            islandTurnCamera_.Begin({camera->GetPosition(), camera->GetRotation(), camera->GetFov()}, focus, region.size);
             if (particleManager) {
                 particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Switch, position);
             }
@@ -181,6 +197,7 @@ void GameRuntime::UpdateGamePlay() {
         const auto beforePosition = player_->GetPosition();
         const bool wasGrounded = player_->IsGrounded();
         const bool wasOnLadder = player_->IsOnLadder();
+        const std::string_view beforeAction = player_->GetActionName();
         const bool switchWasActive = stageMap_.IsPSwitchActive();
         const int beforeKeys = player_->GetCollectedLevelKeys();
         player_->Update(input.get(), stageMap_, cameraYawForMovement, lightVP, dxCommon.get(), deferFailure, true);
@@ -227,13 +244,34 @@ void GameRuntime::UpdateGamePlay() {
         if (particleManager && !player_->IsOnLadder()) {
             const auto position = player_->GetPosition();
             const bool grounded = player_->IsGrounded();
+            const auto *weather = WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
+            const bool snow = weather && weather->impactEffect == "Snow";
+            const bool rain = weather && weather->impactEffect == "Rain";
+            const auto beforeSurface = StageFootSurface::Resolve(stageMap_, beforePosition, snow, rain);
+            const auto surface = StageFootSurface::Resolve(stageMap_, position, snow, rain);
+            const bool poundLanding = player_->ConsumePoundLanding();
             if (wasGrounded && !grounded && position.y > beforePosition.y + .01f) {
-                particleManager->EmitAdventureEffect(ParticleManager::AdventureEffect::Jump, beforePosition);
+                particleManager->EmitSurfaceContact(beforePosition, {}, .85f, beforeSurface);
             } else if (!wasGrounded && grounded) {
-                particleManager->EmitAdventureEffect(ParticleManager::AdventureEffect::Land, position);
+                particleManager->EmitSurfaceContact(position, {}, poundLanding ? 2.f : 1.5f, surface);
+            }
+            // ダッシュ開始時だけ風の輪を出し、大跳びの踏み切りには強めの砂埃を足す。
+            const std::string_view action = player_->GetActionName();
+            if (action == "AirDash" && beforeAction != action) {
+                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Dash,
+                                                 {position.x, position.y + .5f, position.z});
+            }
+            if (action == "WallJump" && beforeAction != action) {
+                particleManager->EmitSurfaceContact({position.x, position.y + .6f, position.z}, {}, .65f,
+                                                    ContactSurface::Stone);
+            }
+            if (action == "LongJump" && wasGrounded && !grounded) {
+                particleManager->EmitSurfaceContact(beforePosition,
+                                          {position.x - beforePosition.x, position.y - beforePosition.y,
+                                           position.z - beforePosition.z}, 1.4f, beforeSurface);
             }
             if (step) {
-                particleManager->EmitDust(position, step->motion, step->strength);
+                particleManager->EmitSurfaceContact(position, step->motion, step->strength, surface);
             }
             if (player_->GetCollectedLevelKeys() > beforeKeys) {
                 particleManager->EmitAdventureEffect(ParticleManager::AdventureEffect::Key,
@@ -501,8 +539,8 @@ bool GameRuntime::UpdateStageSelect() {
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
             objectiveGuideActive_ = true;
             const auto selectedFile = stageSelect_->GetSelectedFileName();
-            const char *campaignFiles[] = {"rotationHarbor.txt", "rotationCitadel.txt", "skylineRelay.txt",
-                                           "expeditionGrandTour.txt"};
+            const char *campaignFiles[] = {"rotationHarbor.txt", "rotationKingdom.txt", "rainwaterSanctuary.txt",
+                                           "snowlightSummit.txt"};
             uint32_t guideTexture = objectiveGuideTexture_;
             for (int i = 0; i < 4; ++i) {
                 if (selectedFile == campaignFiles[i]) {

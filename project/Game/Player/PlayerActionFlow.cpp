@@ -5,6 +5,10 @@ const IPlayerState &Walk();
 const IPlayerState &Run();
 const IPlayerState &Jump();
 const IPlayerState &Ladder();
+const IPlayerState &LongJump();
+const IPlayerState &Dash();
+const IPlayerState &WallJump();
+const IPlayerState &GroundPound();
 // 接地状態で共通の、移動入力による遷移先を求める。
 const IPlayerState &GroundChoice(const PlayerActionFacts &f) {
     if (!f.moving) {
@@ -20,7 +24,7 @@ class GroundState : public IPlayerState {
             return Ladder();
         }
         if (f.jumpRequested || !f.grounded) {
-            return Jump();
+            return Jump().Next(f);
         }
         return GroundChoice(f);
     }
@@ -47,7 +51,7 @@ class PlayerStateRun final : public GroundState {
     std::vector<std::string> FallbackHints() const override { return {"walk"}; }
     float AnimationSpeed() const override { return 1.4f; }
 };
-class PlayerStateJump final : public IPlayerState {
+class PlayerStateJump : public IPlayerState {
   public:
     // 空中からは梯子の捕捉と着地だけで遷移し、移動入力だけでは接地状態へ戻さない。
     const IPlayerState &Next(const PlayerActionFacts &f) const override {
@@ -57,13 +61,35 @@ class PlayerStateJump final : public IPlayerState {
         if (f.grounded && !f.jumpRequested) {
             return GroundChoice(f);
         }
-        return *this;
+        if (f.poundRequested || f.pounding) {
+            return GroundPound();
+        }
+        if (f.dashRequested || f.dashing) {
+            return Dash();
+        }
+        if (f.wallKickRequested || f.wallKicking) {
+            return WallJump();
+        }
+        return f.longJump ? LongJump() : Jump();
     }
     void Move(IPlayerActionBody &body) const override { body.MoveGround(body.ActionFacts().running ? .8f : .5f, body.ActionFacts().jumpRequested); }
     const char *Name() const override { return "Jump"; }
     std::vector<std::string> MotionHints() const override { return {"jump", "air", "fall"}; }
     std::vector<std::string> FallbackHints() const override { return {"walk", "run", "sprint"}; }
     bool CanHoldAfter() const override { return false; }
+};
+// 大跳びは通常の空中制御を共有し、専用の姿勢と着地までの慣性を持つ。
+class PlayerStateLongJump final : public PlayerStateJump {
+  public:
+    const char *Name() const override { return "LongJump"; }
+    std::vector<std::string> MotionHints() const override { return {"longjump", "jump"}; }
+};
+// 一度の踏み切りにつき一回。終了・着地・梯子の捕捉で空中状態へ戻る。
+class PlayerStateDash final : public PlayerStateJump {
+  public:
+    void Move(IPlayerActionBody &body) const override { body.MoveDash(); }
+    const char *Name() const override { return "AirDash"; }
+    std::vector<std::string> MotionHints() const override { return {"airdash", "jump"}; }
 };
 class PlayerStateLadder final : public IPlayerState {
   public:
@@ -83,6 +109,36 @@ class PlayerStateLadder final : public IPlayerState {
     int FallbackMotion(int count) const override { return count >= 4 ? 3 : 0; }
     bool CanHoldAfter() const override { return false; }
 };
+// 壁から離れる勢いを保つ期間だけ専用の空中姿勢を使う。
+class PlayerStateWallJump final : public PlayerStateJump {
+  public:
+    void Move(IPlayerActionBody &body) const override { body.MoveWallJump(); }
+    const char *Name() const override { return "WallJump"; }
+    std::vector<std::string> MotionHints() const override { return {"walljump", "jump"}; }
+};
+// 急降下は着地か梯子の捕捉まで継続し、ダッシュ入力で重力を打ち消さない。
+class PlayerStateGroundPound final : public IPlayerState {
+  public:
+    // 地形センサーによる着地と梯子の捕捉だけで急降下を終了する。
+    const IPlayerState &Next(const PlayerActionFacts &f) const override {
+        if (f.ladder) {
+            return Ladder();
+        }
+        return f.grounded ? GroundChoice(f) : *this;
+    }
+    void Move(IPlayerActionBody &body) const override { body.MoveGroundPound(); }
+    const char *Name() const override { return "GroundPound"; }
+    std::vector<std::string> MotionHints() const override { return {"groundpound", "fall"}; }
+    bool CanHoldAfter() const override { return false; }
+};
+const IPlayerState &WallJump() {
+    static const PlayerStateWallJump s;
+    return s;
+}
+const IPlayerState &GroundPound() {
+    static const PlayerStateGroundPound s;
+    return s;
+}
 const IPlayerState &Idle() {
     static const PlayerStateIdle s;
     return s;
@@ -97,6 +153,14 @@ const IPlayerState &Run() {
 }
 const IPlayerState &Jump() {
     static const PlayerStateJump s;
+    return s;
+}
+const IPlayerState &LongJump() {
+    static const PlayerStateLongJump s;
+    return s;
+}
+const IPlayerState &Dash() {
+    static const PlayerStateDash s;
     return s;
 }
 const IPlayerState &Ladder() {

@@ -26,11 +26,16 @@ void GameRuntime::Initialize() {
         char rotationEditor[16]{};
         GetEnvironmentVariableA("CG2_ROTATION_COURSE", rotationEditor, sizeof(rotationEditor));
         const std::string course(rotationEditor);
-        if (course == "citadel" || course == "harbor" || course == "bridge" || course == "relay") {
+        if (course == "citadel" || course == "harbor" || course == "bridge" || course == "relay" || course == "rain" ||
+            course == "snow" || course == "kingdom") {
             rotationTrial_ = true;
-            rotationResultPage_ = course == "citadel" ? 1 : course == "harbor" ? 0 : course == "bridge" ? 5 : 6;
+            rotationResultPage_ = course == "citadel" ? 7 : course == "kingdom" ? 1 : course == "harbor" ? 0 : course == "rain" ? 2 :
+                                  course == "snow" ? 3 : course == "bridge" ? 5 : 6;
             stageMap_.LoadFromFile("Resources/Stages/" + std::string(course == "citadel"  ? "rotationCitadel.txt"
+                                                                     : course == "kingdom" ? "rotationKingdom.txt"
                                                                      : course == "harbor" ? "rotationHarbor.txt"
+                                                                     : course == "rain" ? "rainwaterSanctuary.txt"
+                                                                     : course == "snow" ? "snowlightSummit.txt"
                                                                      : course == "bridge" ? "rotationBridge.txt"
                                                                                           : "rotationRelay.txt"));
             stageRenderer_->BuildFromStageMap(stageMap_);
@@ -334,6 +339,22 @@ void GameRuntime::InitializeInterface() {
     clearGuideXboxSprite_->SetPosition({0, 0});
     clearGuideXboxSprite_->SetSize({1280, 720});
 
+    // ポーズ・リザルトの選択画像は先に読み、操作した瞬間のGPU確保と画像展開を避ける。
+    for (int guide = 0; guide < 6; ++guide) {
+        const auto prefix = "Resources/UI/campaign/harbor-guide-" + std::to_string(guide);
+        textureManager->LoadTexture(prefix + ".png");
+        textureManager->LoadTexture(prefix + "-pad.png");
+    }
+    for (int selection = 0; selection < static_cast<int>(PauseMenuAction::Count); ++selection) {
+        const auto prefix = "Resources/UI/adventure/pause-" + std::to_string(selection);
+        textureManager->LoadTexture(prefix + ".png");
+        textureManager->LoadTexture(prefix + "-pad.png");
+    }
+    for (int selection = 0; selection < 2; ++selection) {
+        const auto prefix = "Resources/UI/adventure/result-" + std::to_string(selection);
+        textureManager->LoadTexture(prefix + ".png");
+        textureManager->LoadTexture(prefix + "-pad.png");
+    }
     pauseKeyboardSprite_ = std::make_unique<Sprite>();
     pauseKeyboardSprite_->Initialize(spriteCommon.get(),
                                      textureManager->LoadTexture("Resources/UI/adventure/pause.png"));

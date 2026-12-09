@@ -9,6 +9,7 @@
 #include <Windows.h>
 #include <stdexcept>
 #include <new>
+#include <filesystem>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -66,7 +67,7 @@ bool StageMap::UpdateRotationRegion(int index, const RotationRegion &r) {
 
 // 範囲・重複・操作台の位置を検証し、有効な回転領域だけを追加する。
 bool StageMap::AddRotationRegion(const RotationRegion &r) {
-    if (r.size < 3 || r.size > 31 || r.size % 2 == 0 || r.x < 0 || r.z < 0 || r.x > width_ - r.size ||
+    if (r.size < 3 || r.size > kMaxRotationSize || r.size % 2 == 0 || r.x < 0 || r.z < 0 || r.x > width_ - r.size ||
         r.z > depth_ - r.size || !GetCell(r.control)) {
         return false;
     }
@@ -104,6 +105,7 @@ void StageMap::Initialize(int width, int height, int depth) {
     height_ = height;
     depth_ = depth;
     visualStyle_ = "Auto";
+    loadedFileName_.clear();
     rotationRegions_.clear();
 
     cells_.resize(static_cast<size_t>(width_) * height_ * depth_);
@@ -307,6 +309,7 @@ bool StageMap::LoadFromFile(const std::string &filename) {
     } catch (const std::exception &) {
         return false;
     }
+    candidate.loadedFileName_ = std::filesystem::path(filename).filename().string();
     *this = std::move(candidate);
     return true;
 }

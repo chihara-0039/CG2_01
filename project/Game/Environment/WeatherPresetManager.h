@@ -17,6 +17,7 @@ struct WeatherPreset {
     // 天球の色倍率と明るさ。
     Vector4 skyColor = {1.0f, 1.0f, 1.0f, 1.0f};
     float skyBrightness = 1.0f;
+    bool dayNightEnabled = true; ///< 無効なら、天候固有の空・光の色を保つ。
 
     // 背景用パーティクル雲。高度はステージ最上面からの余白で指定する。
     bool cloudEnabled = true;

@@ -2,7 +2,7 @@
 """Original 3D field journal and rubber-stamp result props; no external assets."""
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
-import math,random
+import math,random,sys
 import recover_models
 root=Path(__file__).resolve().parents[1]
 out=root/'Resources/Models/Journal';out.mkdir(exist_ok=True)
@@ -18,9 +18,10 @@ def page():
  d.line((54,72,712,72),fill='#b6a987',width=2)
  for y in range(790,950,37):d.line((60,y,705,y),fill='#d0c5ab')
  return im,d
-files=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt','rotationTrial.txt','rotationBridge.txt','rotationRelay.txt']
-names=['風見の橋','天空の回転遺跡','空中回廊','総合探検','回転する島の実験','風見の橋と寄り道の鍵','三つの橋をつなぐ空路']
-title_lines=['風見の橋','天空の\n回転遺跡','空中回廊','総合探検','回転する島の\n実験','風見の橋と\n寄り道の鍵','三つの橋を\nつなぐ空路']
+from CampaignCatalog import FILES, NAMES
+files=[*FILES,'rotationTrial.txt','rotationBridge.txt','rotationRelay.txt','rotationCitadel.txt']
+names=[*NAMES,'回転する島の実験','風見の橋と寄り道の鍵','三つの橋をつなぐ空路','天空の回転遺跡']
+title_lines=['風見の橋','回転王都の\n大時計','雨音の\n水門遺跡','雪明かりの\n天文台','回転する島の\n実験','風見の橋と\n寄り道の鍵','三つの橋を\nつなぐ空路','天空の\n回転遺跡']
 
 # 表紙と扉ページに、長いステージ名も中央揃えで読みやすく配置する。
 def stage_title(d,label,y,color,size=64):
@@ -30,6 +31,8 @@ def stage_title(d,label,y,color,size=64):
   d.text((x,y+row*(size+25)),line,font=f,fill=color)
 
 for i,(file,name) in enumerate(zip(files,names)):
+ if '--course' in sys.argv and i != int(sys.argv[sys.argv.index('--course') + 1]):
+  continue
  lines=(root/'Resources/Stages'/file).read_text(encoding='utf-8-sig').splitlines();cells=[]
  for line in lines[1:]:
   a=line.split()
@@ -60,6 +63,9 @@ for i,(file,name) in enumerate(zip(files,names)):
  d.line((161,648,606,648),fill=brass,width=3)
  d.text((214,810),'回転の国の探検隊',font=font(30),fill='#c5b174')
  im.save(out/f'cover-{i}.png')
+if '--pages-only' in sys.argv:
+ print('Course reports, maps and cover titles updated')
+ raise SystemExit(0)
 im=Image.new('RGB',(768,1024),'#24484a');d=ImageDraw.Draw(im)
 for pad in (24,36):d.rectangle((pad,pad,767-pad,1023-pad),outline=brass,width=3)
 d.text((151,340),'探検手帳',font=font(105,True),fill='#d9bd79');d.text((160,485),'回転の国の探検隊',font=font(39),fill='#c5b174')

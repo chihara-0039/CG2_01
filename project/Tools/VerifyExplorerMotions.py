@@ -6,7 +6,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT/'Resources/Models/Explorer/explorer.gltf'
 LOOPS = {'Idle', 'Walk', 'Run', 'Fall', 'Ladder'}
-EXPECTED = LOOPS | {'Jump', 'StarGet'}
+EXPECTED = LOOPS | {'Jump', 'StarGet', 'LongJump', 'AirDash', 'WallJump', 'GroundPound'}
 
 
 def verify():

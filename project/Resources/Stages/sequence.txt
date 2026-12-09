@@ -1,4 +1,4 @@
 rotationHarbor.txt
-rotationCitadel.txt
-skylineRelay.txt
-expeditionGrandTour.txt
+rotationKingdom.txt
+rainwaterSanctuary.txt
+snowlightSummit.txt

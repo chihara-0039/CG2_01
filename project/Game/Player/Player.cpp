@@ -125,7 +125,16 @@ PlayerActionFacts Player::ActionFacts() const {
         dir.z /= length;
     }
     return {isOnLadder_, isGrounded_, length > 0 || std::abs(velocity_.x) > .01f || std::abs(velocity_.z) > .01f,
-            length > 0 && IsRunInputActive(), IsJumpTriggered()};
+            length > 0 && IsRunInputActive(), IsJumpTriggered(), longJumpActive_,
+            CanAirDash() && input_ &&
+                (input_->TriggerKey(DIK_X) || input_->TriggerControllerButton(XINPUT_GAMEPAD_RIGHT_THUMB)),
+            airDashFramesRemaining_ > 0,
+            !isGrounded_ && !isOnLadder_ && coyoteFramesRemaining_ == 0 && wallKickCooldown_ == 0 &&
+                IsJumpTriggered() && std::hypot(wallNormal_.x, wallNormal_.z) > .1f,
+            wallKickFramesRemaining_ > 0,
+            !isGrounded_ && !isOnLadder_ && input_ &&
+                (input_->TriggerKey(DIK_LCONTROL) || input_->TriggerControllerButton(XINPUT_GAMEPAD_B)),
+            groundPoundActive_};
 }
 // 梯子状態から呼ばれる衝突付きの登攀処理。出口判定は従来の手順を維持する。
 void Player::MoveLadder() {
@@ -260,6 +269,16 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     float acceleration = isOnIce ? 0.01f : 0.08f; // 氷なら加速が鈍い
     float friction = isOnIce ? 0.98f : 0.7f;      // 氷なら速度が減りにくい（1.0に近いほど滑る）
 
+    // 大跳び中は踏み切りの勢いを保ち、空中では小さな方向修正だけを受け付ける。
+    if (longJumpActive_ && !isGrounded_) {
+        acceleration = .002f;
+        friction = .99f;
+    }
+    if (wallKickFramesRemaining_ > 0 && !isGrounded_) {
+        acceleration = .003f;
+        friction = .97f;
+        --wallKickFramesRemaining_;
+    }
     // 加速
     velocity_.x += move.x * acceleration;
     velocity_.z += move.z * acceleration;
@@ -321,6 +340,14 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 
     // ジャンプ
     if ((isGrounded_ || coyoteFramesRemaining_ > 0) && jumpRequested) {
+        const bool longJumpInput = input->PushKey(DIK_LSHIFT) || input->PushKey(DIK_RSHIFT) ||
+                                   input->GetGamePadState().rightTrigger > .35f;
+        longJumpActive_ = longJumpInput && std::hypot(move.x, move.z) > .1f;
+        if (longJumpActive_) {
+            const float length = std::hypot(move.x, move.z);
+            velocity_.x = move.x / length * .19f;
+            velocity_.z = move.z / length * .19f;
+        }
         velocity_.y = 0.2f;
         isGrounded_ = false;
         coyoteFramesRemaining_ = 0;
@@ -329,19 +356,7 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     // 重力適用
     velocity_.y += gravity_;
 
-    // X軸衝突判定
-    Vector3 nextPosX = position_;
-    nextPosX.x += velocity_.x;
-    if (!CheckCollision(nextPosX, map)) {
-        position_.x = nextPosX.x;
-    }
-
-    // Z軸衝突判定
-    Vector3 nextPosZ = position_;
-    nextPosZ.z += velocity_.z;
-    if (!CheckCollision(nextPosZ, map)) {
-        position_.z = nextPosZ.z;
-    }
+    MoveHorizontal(map);
 
     // Y軸衝突判定
     Vector3 nextPosY = position_;
@@ -354,6 +369,128 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     } else {
         position_.y = nextPosY.y;
         isGrounded_ = false;
+    }
+}
+
+// 高速移動でも薄い壁を抜けないよう、水平移動を小刻みに判定する。
+void Player::MoveHorizontal(StageMap &map) {
+    const int steps = (std::max)(1, static_cast<int>(std::ceil((std::max)(std::abs(velocity_.x), std::abs(velocity_.z)) / .08f)));
+    const float dx = velocity_.x / steps, dz = velocity_.z / steps;
+    for (int step = 0; step < steps; ++step) {
+        Vector3 next = position_;
+        next.x += dx;
+        if (!CheckCollision(next, map)) {
+            position_.x = next.x;
+        } else {
+            velocity_.x = 0;
+        }
+        next = position_;
+        next.z += dz;
+        if (!CheckCollision(next, map)) {
+            position_.z = next.z;
+        } else {
+            velocity_.z = 0;
+        }
+    }
+}
+// 発動方向はカメラ相対の入力を優先し、無入力ならキャラクターの正面へ進む。
+void Player::MoveDash() {
+    if (airDashFramesRemaining_ == 0) {
+        airDashUsed_ = true;
+        wallKickFramesRemaining_ = 0;
+        longJumpActive_ = false;
+        airDashFramesRemaining_ = kAirDashFrames;
+        const float x = movementFrame_->ladderX, z = movementFrame_->ladderZ;
+        const float length = std::hypot(x, z);
+        const float yaw = movementFrame_->cameraYaw;
+        airDashDirection_ = length > .1f
+            ? Vector3{(x * std::cos(yaw) + z * std::sin(yaw)) / length, 0,
+                      (-x * std::sin(yaw) + z * std::cos(yaw)) / length}
+            : Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
+        rotation_.y = std::atan2(airDashDirection_.x, airDashDirection_.z) + kPlayerModelForwardYawOffset;
+    }
+    velocity_ = {airDashDirection_.x * .24f, -.015f, airDashDirection_.z * .24f};
+    MoveHorizontal(*movementFrame_->map);
+    Vector3 next = position_;
+    next.y += velocity_.y;
+    if (!CheckCollision(next, *movementFrame_->map)) {
+        position_.y = next.y;
+        isGrounded_ = false;
+    } else {
+        isGrounded_ = true;
+        velocity_.y = 0;
+    }
+    --airDashFramesRemaining_;
+}
+// 着地と再挑戦で空中アクションの使用権と残り時間をまとめて初期化する。
+void Player::ResetAirActions() {
+    airDashFramesRemaining_ = 0;
+    airDashUsed_ = false;
+    longJumpActive_ = false;
+    wallKickFramesRemaining_ = 0;
+    wallKickCooldown_ = 0;
+    groundPoundActive_ = false;
+}
+
+// 壁の鍵を消費せず、四方向の短い探査から蹴り返す方向を求める。
+Vector3 Player::FindWallNormal() {
+    if (isGrounded_ || isOnLadder_ || !stageCollisionEnabled_) {
+        return {};
+    }
+    constexpr Vector3 offsets[] = {{.12f, 0, 0}, {-.12f, 0, 0}, {0, 0, .12f}, {0, 0, -.12f}};
+    for (const auto &offset : offsets) {
+        Vector3 probe{position_.x + offset.x, position_.y, position_.z + offset.z};
+        if (CheckCollision(probe, *movementFrame_->map, false)) {
+            return {-offset.x / .12f, 0, -offset.z / .12f};
+        }
+    }
+    return {};
+}
+
+// 踏み切り時だけ反発を加え、以降は既存の空中移動と衝突処理へ戻す。
+void Player::MoveWallJump() {
+    if (ActionFacts().wallKickRequested) {
+        velocity_ = {wallNormal_.x * .21f, .26f, wallNormal_.z * .21f};
+        rotation_.y = std::atan2(wallNormal_.x, wallNormal_.z) + kPlayerModelForwardYawOffset;
+        wallKickCooldown_ = 14;
+        wallKickFramesRemaining_ = 12;
+        airDashFramesRemaining_ = 0;
+        longJumpActive_ = false;
+    }
+    MoveGround(ActionFacts().running ? .8f : .5f, false);
+}
+
+// 高速な縦移動も分割し、厚さ一マスの床や動く足場を飛び越えない。
+void Player::MoveVertical(StageMap &map) {
+    const int steps = (std::max)(1, static_cast<int>(std::ceil(std::abs(velocity_.y) / .06f)));
+    const float dy = velocity_.y / steps;
+    isGrounded_ = false;
+    for (int i = 0; i < steps; ++i) {
+        Vector3 next = position_;
+        next.y += dy;
+        if (CheckCollision(next, map)) {
+            isGrounded_ = dy < 0;
+            velocity_.y = 0;
+            break;
+        }
+        position_.y = next.y;
+    }
+}
+
+// 空中で姿勢をまとめて真下へ降りる。着地イベントは次の描画更新まで保持する。
+void Player::MoveGroundPound() {
+    if (!groundPoundActive_) {
+        groundPoundActive_ = true;
+        airDashFramesRemaining_ = 0;
+        wallKickFramesRemaining_ = 0;
+        longJumpActive_ = false;
+        velocity_ = {0, -.38f, 0};
+    }
+    velocity_.y = (std::max)(velocity_.y - .025f, -.58f);
+    MoveVertical(*movementFrame_->map);
+    if (isGrounded_) {
+        groundPoundActive_ = false;
+        poundLandingPending_ = true;
     }
 }
 
@@ -418,8 +555,15 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
 
     MovementFrame frame{&map, cameraRotY, gx, ladderY, gz, ladderInputX, ladderInputZ};
     movementFrame_ = &frame;
+    if (wallKickCooldown_ > 0) {
+        --wallKickCooldown_;
+    }
+    wallNormal_ = FindWallNormal();
     actionFlow_.Update(*this);
     movementFrame_ = nullptr;
+    if (isGrounded_ || isOnLadder_) {
+        ResetAirActions();
+    }
 
     if (isOnLadder_) {
         coyoteFramesRemaining_ = 0;
@@ -795,10 +939,13 @@ void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
     const int selected = skinnedObject_->IsMotionBlending() ? skinnedObject_->GetBlendTargetMotionIndex()
                                                             : model->GetActiveMotionIndex();
     if (selected != target) {
-        skinnedObject_->StartMotionBlend(target, .14f);
+        // 短い空中アクションは、着地する前に専用姿勢へ切り替える。
+        const float blend = name == "GroundPound" ? .035f : name == "WallJump" ? .05f : name == "AirDash" ? .04f : .14f;
+        skinnedObject_->StartMotionBlend(target, blend);
         skinnedObject_->SetCurrentKeyframeTime(0);
     }
-    skinnedObject_->SetLoopCustomAnimation(name != "Jump");
+    skinnedObject_->SetLoopCustomAnimation(name != "Jump" && name != "LongJump" && name != "AirDash" &&
+                                          name != "WallJump" && name != "GroundPound");
     float speed = 1;
     if (name == "Ladder") {
         const float distance = std::abs(animationDisplacement_.x) + std::abs(animationDisplacement_.y) +
@@ -921,6 +1068,9 @@ void Player::Respawn(bool preserveKey) {
     ladderBottomExitUntilRelease_ = false;
     hasJustWarped_ = false;
     coyoteFramesRemaining_ = 0;
+    ResetAirActions();
+    poundLandingPending_ = false;
+    wallNormal_ = {};
 }
 
 // Pスイッチの更新：足元のセルをチェックして、Pスイッチがあればマップに状態変更を通知

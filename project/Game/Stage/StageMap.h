@@ -228,6 +228,7 @@ class StageMap {
     void SaveToFile(const std::string &filename);
     // ファイルからステージデータを読み込む
     bool LoadFromFile(const std::string &filename);
+    const std::string &GetLoadedFileName() const { return loadedFileName_; }
 
     // 全消し
     void Clear();
@@ -266,6 +267,7 @@ class StageMap {
     // サイズ取得
     int GetWidth() const { return width_; }
     const std::vector<RotationRegion> &GetRotationRegions() const { return rotationRegions_; }
+    static constexpr int kMaxRotationSize = 63;
     bool AddRotationRegion(const RotationRegion &region);
     bool UpdateRotationRegion(int index, const RotationRegion &region);
     // 末尾の回転領域の定義を削除し、地形セル自体は保持する。
@@ -371,6 +373,7 @@ class StageMap {
     // 環境・ライティング設定の保存値 (初期値)
     std::string weatherPresetName_ = "Sunny (Default)";
     std::string visualStyle_ = "Auto";
+    std::string loadedFileName_;
     std::vector<RotationRegion> rotationRegions_;
     Vector4 clearColor_ = {0.1f, 0.25f, 0.5f, 1.0f}; // デフォルトの青背景
     float lightIntensity_ = 1.0f;

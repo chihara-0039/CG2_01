@@ -5,8 +5,8 @@
 #include <random>
 
 namespace {
-constexpr std::array<const char *, 4> approvedCourses = {"rotationHarbor.txt", "rotationCitadel.txt",
-                                                         "skylineRelay.txt", "expeditionGrandTour.txt"};
+constexpr std::array<const char *, 4> approvedCourses = {"rotationHarbor.txt", "rotationKingdom.txt",
+                                                         "rainwaterSanctuary.txt", "snowlightSummit.txt"};
 }
 // ステージ選択を準備し、初期値と必要なリソースを設定する。
 void StageSelect::Initialize(Object3dCommon *common, Input *input, int startIndex, bool loadPreview) {

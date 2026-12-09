@@ -1,4 +1,5 @@
 #include "ParticleManager.h"
+#include "ParticleBillboard.h"
 #include "IParticleCollisionWorld.h"
 #include <algorithm>
 #include <cassert>
@@ -138,12 +139,18 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
                 continue;
             }
 
-            Matrix4x4 scaleMat = Math::Matrix4x4MakeScaleMatrix(particle.transform.scale);
-            Matrix4x4 rotateMat = Math::MakeRotateZMatrix(particle.transform.rotate.z);
-            Matrix4x4 transMat = Math::MakeTranslateMatrix(particle.transform.translate);
+            float rotation = particle.transform.rotate.z;
+            Matrix4x4 particleBillboard = billboardMat;
+            if (particle.velocityAligned || particle.type == Particle::Type::StormRain) {
+                particleBillboard = ParticleBillboard::AlongVelocity(
+                    particle.velocity, particle.transform.translate,
+                    {cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2]});
+                rotation = 0;
+            }
             Matrix4x4 worldMat =
                 useBillboard
-                    ? Math::Multiply(scaleMat, Math::Multiply(rotateMat, Math::Multiply(billboardMat, transMat)))
+                    ? ParticleBillboard::World(particle.transform.scale, rotation, particleBillboard,
+                                               particle.transform.translate)
                     : Math::MakeAffineMatrix(particle.transform.scale, particle.transform.rotate,
                                              particle.transform.translate);
             Matrix4x4 wvp = Math::Multiply(worldMat, viewProjection);

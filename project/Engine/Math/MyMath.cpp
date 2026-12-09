@@ -87,14 +87,14 @@ Matrix4x4 Multiply(const Matrix4x4 &matrixA, const Matrix4x4 &matrixB) {
 
 // スケール、回転、平行移動を合成したアフィン行列を作成する。
 Matrix4x4 MakeAffineMatrix(const Vector3 &scale, const Vector3 &rotate, const Vector3 &translate) {
-    Matrix4x4 scaleMatrix = Matrix4x4MakeScaleMatrix(scale);
-    Matrix4x4 rotateXMatrix = MakeRotateXMatrix(rotate.x);
-    Matrix4x4 rotateYMatrix = MakeRotateYMatrix(rotate.y);
-    Matrix4x4 rotateZMatrix = MakeRotateZMatrix(rotate.z);
-    Matrix4x4 translateMatrix = MakeTranslateMatrix(translate);
-
-    Matrix4x4 rotateMatrix = Multiply(rotateXMatrix, Multiply(rotateYMatrix, rotateZMatrix));
-    return Multiply(Multiply(scaleMatrix, rotateMatrix), translateMatrix);
+    // Scale * RotateX * RotateY * RotateZ * Translateを直接展開し、中間行列を作らない。
+    const float cx = std::cos(rotate.x), sx = std::sin(rotate.x);
+    const float cy = std::cos(rotate.y), sy = std::sin(rotate.y);
+    const float cz = std::cos(rotate.z), sz = std::sin(rotate.z);
+    return {{{scale.x * cy * cz, scale.x * cy * sz, -scale.x * sy, 0},
+             {scale.y * (sx * sy * cz - cx * sz), scale.y * (sx * sy * sz + cx * cz), scale.y * sx * cy, 0},
+             {scale.z * (cx * sy * cz + sx * sz), scale.z * (cx * sy * sz - sx * cz), scale.z * cx * cy, 0},
+             {translate.x, translate.y, translate.z, 1}}};
 }
 
 // 4x4行列の逆行列を計算する。逆行列が存在しない場合は単位行列を返す。
@@ -327,11 +327,17 @@ Matrix4x4 MakeRotateMatrix(const Quaternion &quaternion) {
 
 // クォータニオン回転を使ったアフィン行列を作成する。
 Matrix4x4 MakeAffineMatrix(const Vector3 &scale, const Quaternion &rotate, const Vector3 &translate) {
-    Matrix4x4 scaleMatrix = Matrix4x4MakeScaleMatrix(scale);
-    Matrix4x4 rotateMatrix = MakeRotateMatrix(rotate);
-    Matrix4x4 translateMatrix = MakeTranslateMatrix(translate);
-
-    return Multiply(Multiply(scaleMatrix, rotateMatrix), translateMatrix);
+    // 回転行列の各行へ拡縮を掛け、最後の行へ平行移動を設定する。
+    auto result = MakeRotateMatrix(rotate);
+    for (int column = 0; column < 3; ++column) {
+        result.m[0][column] *= scale.x;
+        result.m[1][column] *= scale.y;
+        result.m[2][column] *= scale.z;
+    }
+    result.m[3][0] = translate.x;
+    result.m[3][1] = translate.y;
+    result.m[3][2] = translate.z;
+    return result;
 }
 
 // オイラー角からクォータニオンを作成する。

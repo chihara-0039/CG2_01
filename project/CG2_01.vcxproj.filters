@@ -469,6 +469,15 @@
     <ClInclude Include="Engine\Graphics\Particle\Particle.h">
       <Filter>Engine\Graphics\Particle</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ContactSurface.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\RuntimeDiagnostics.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleBillboard.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Graphics\Particle\ParticleMotion.h">
       <Filter>Engine\Graphics\Particle</Filter>
     </ClInclude>
@@ -635,6 +644,12 @@
       <Filter>Engine\Graphics\2D</Filter>
     </ClInclude>
     <ClInclude Include="Game\Stage\StageMap.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\HarborActionGuide.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageFootSurface.h">
       <Filter>Game\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Game\Stage\StageCrumblingFloorEffectUpdater.h">

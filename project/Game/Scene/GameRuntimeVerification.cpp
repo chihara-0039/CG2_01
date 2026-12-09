@@ -70,6 +70,17 @@ void GameRuntime::VerifyPlayerMotions() {
         const bool ladderStops = std::abs(stoppedTime - skin->GetCurrentKeyframeTime()) < .0001f;
         step(3, {DIK_S});
         const bool ladderReverses = skin->GetAnimationSpeed() < 0;
+        // 新しい状態が実モデルの専用クリップを選び、通常の再生経路へ渡ることを確認する。
+        for (int y = 1; y < 7; ++y) {
+            fixture.SetBlock(5, y, 3, BlockType::Wall);
+        }
+        player_->SetRespawnPosition({4.1f, 3, 3});
+        player_->Respawn();
+        step(1, {});
+        step(1, {DIK_SPACE});
+        const bool wallJump = current() == "WallJump";
+        step(1, {DIK_LCONTROL});
+        const bool groundPound = current() == "GroundPound";
         int jumpIndex = -1;
         bool star = false;
         for (int index = 0; index < static_cast<int>(model->GetMotions().size()); ++index) {
@@ -93,12 +104,13 @@ void GameRuntime::VerifyPlayerMotions() {
         }
         const bool scale = std::abs(player_->GetVisualScale() - .8f) < .0001f;
         const bool ok = idle && walk && run && jump && fall && ladder && ladderStops && ladderReverses && star &&
-                        jumpHolds && scale;
+                        jumpHolds && scale && wallJump && groundPound;
         std::ofstream report("../generated/explorer-motions-review/runtime-verification.json");
         report << "{\"success\":" << ok << ",\"idle\":" << idle << ",\"walk\":" << walk << ",\"run\":" << run
                << ",\"jump\":" << jump << ",\"fall\":" << fall << ",\"ladder\":" << ladder
                << ",\"ladderStops\":" << ladderStops << ",\"ladderReverses\":" << ladderReverses
                << ",\"starClip\":" << star << ",\"jumpDoesNotLoop\":" << jumpHolds
+               << ",\"wallJump\":" << wallJump << ",\"groundPound\":" << groundPound
                << ",\"visualScale80Percent\":" << scale << "}";
         report.close();
         PostQuitMessage(ok ? 0 : 3);
@@ -695,6 +707,83 @@ void GameRuntime::VerifyCampaignFlow() {
         report.close();
         PostQuitMessage(all && navigation && titleReturn ? 0 : 3);
     }
+}
+
+// 本編の選択と実F入力を通して、大回転・物理停止・カメラ復帰・逆回転を検証する。
+void GameRuntime::VerifyKingdomRotation() {
+    if (CaptureEnvironment("CG2_KINGDOM_VERIFY") != "1") {
+        return;
+    }
+    std::filesystem::create_directories("../generated/kingdom-review");
+    sceneFade_.Reset();
+    sceneManager_->ChangeScene(SceneType::StageSelect, *this);
+    stageSelect_->Initialize(object3dCommon.get(), input.get(), 1);
+    InputTestPlayback::Advance(*input, 0, 0, {});
+    InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+    sceneManager_->Update(*this, SceneUpdateContext{lightCamera_->GetViewProjectionMatrix(), false});
+    sceneFade_.Reset();
+    sceneManager_->ChangeScene(SceneType::GamePlay, *this);
+    startIntro_->Cancel(camera.get());
+    startIntroPending_ = false;
+    isGamePaused_ = false;
+    bool selected = stageSelect_->GetSelectedFileName() == "rotationKingdom.txt" &&
+                    stageMap_.GetRotationRegions().size() == 3;
+    if (!selected) {
+        std::ofstream("../generated/kingdom-review/native-input.json") << "{\"success\":false,\"selected\":false}";
+        PostQuitMessage(3);
+        return;
+    }
+    const auto region = stageMap_.GetRotationRegions().front();
+    player_->SetRespawnPosition({21, 4.5f, 88});
+    player_->Respawn();
+    for (int frame = 0; frame < 6; ++frame) {
+        InputTestPlayback::Advance(*input, 0, 0, {});
+        UpdateGamePlay();
+    }
+    const auto beforePlayer = player_->GetPosition();
+    const auto beforeCamera = camera->GetPosition();
+    const float beforeFov = camera->GetFov();
+    InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+    const auto started = std::chrono::steady_clock::now();
+    UpdateGamePlay();
+    const double dispatchMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    const bool forward = stageRenderer_->IsTurning() && islandTurnCamera_.Active() &&
+                         stageMap_.GetCell(56, 4, 86)->isSolid && !stageMap_.GetCell(40, 4, 70)->isSolid;
+    const auto &lightVP = lightCamera_->GetViewProjectionMatrix();
+    const float duration = IslandTurnMotion::DurationForSize(region.size);
+    stageRenderer_->AdvanceRegionTurn(duration * .5f, lightVP);
+    InputTestPlayback::Advance(*input, 0, 0, {});
+    UpdateGamePlay();
+    const auto middle = camera->GetPosition(), heldPlayer = player_->GetPosition();
+    const bool overview = middle.y > beforeCamera.y + 10 && camera->GetFov() > beforeFov;
+    const bool physicsHeld = heldPlayer.x == beforePlayer.x && heldPlayer.y == beforePlayer.y && heldPlayer.z == beforePlayer.z;
+    stageRenderer_->AdvanceRegionTurn(duration, lightVP);
+    UpdateGamePlay();
+    const auto restored = camera->GetPosition();
+    const bool cameraRestored = !islandTurnCamera_.Active() && std::abs(restored.x - beforeCamera.x) < .01f &&
+                                std::abs(restored.y - beforeCamera.y) < .01f &&
+                                std::abs(restored.z - beforeCamera.z) < .01f && std::abs(camera->GetFov() - beforeFov) < .001f;
+    InputTestPlayback::Advance(*input, 0, 0, {});
+    InputTestPlayback::Advance(*input, 0, 0, {DIK_LSHIFT, DIK_F});
+    UpdateGamePlay();
+    const bool reverse = stageRenderer_->IsTurning() && stageMap_.GetCell(40, 4, 70)->isSolid &&
+                         !stageMap_.GetCell(56, 4, 86)->isSolid;
+    stageRenderer_->AdvanceRegionTurn(duration, lightVP);
+    InputTestPlayback::Advance(*input, 0, 0, {});
+    UpdateGamePlay();
+    const bool sharedBuffers = stageRenderer_->GetActiveInstanceCount() > 1000 &&
+                               stageRenderer_->GetIndividualInstanceBufferCount() == 0;
+    const bool success = selected && forward && overview && physicsHeld && cameraRestored && reverse && sharedBuffers;
+    std::ofstream("../generated/kingdom-review/native-input.json")
+        << "{\"success\":" << (success ? "true" : "false") << ",\"selected\":" << (selected ? "true" : "false")
+        << ",\"actualFInput\":" << (forward ? "true" : "false") << ",\"overviewCamera\":" << (overview ? "true" : "false")
+        << ",\"physicsHeld\":" << (physicsHeld ? "true" : "false")
+        << ",\"cameraRestored\":" << (cameraRestored ? "true" : "false")
+        << ",\"shiftFReverse\":" << (reverse ? "true" : "false")
+        << ",\"durationSeconds\":" << duration << ",\"rotationDispatchCpuMs\":" << dispatchMs
+        << ",\"activeInstances\":" << stageRenderer_->GetActiveInstanceCount()
+        << ",\"individualBuffers\":" << stageRenderer_->GetIndividualInstanceBufferCount() << "}";
+    PostQuitMessage(success ? 0 : 3);
 }
 
 // 探索の移動・梯子・衝突判定を実際のPlayerで確認する。

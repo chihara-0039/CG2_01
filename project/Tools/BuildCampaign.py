@@ -116,8 +116,8 @@ for x,z in [(3,3),(14,3),(32,3),(3,27),(32,27)]:
     for y in (3,4): c.put(x,y,z,2)
 c.save()
 
-campaign=[('rotationHarbor.txt','01 ROTATING HARBOR'),('rotationCitadel.txt','02 SKY CITADEL'),
-          ('skylineRelay.txt','03 SKYLINE RELAY'),('expeditionGrandTour.txt','04 GRAND TOUR')]
+from CampaignCatalog import FILES, NAMES, OBJECTIVES, ENGLISH_LABELS
+campaign=[(file,f'{i+1:02} {label}') for i,(file,label) in enumerate(zip(FILES,ENGLISH_LABELS))]
 legacy=[('gameStage01.txt','05 ORIGINAL 01'),('gameStage02.txt','06 ORIGINAL 02'),('stage04.txt','07 ORIGINAL 04'),
         ('new_stage_03.txt','08 ORIGINAL 03 A'),('stage_03 .txt','09 ORIGINAL 03 B'),
         ('dioramaRuins.txt','10 DIORAMA RUINS'),('tutorial.txt','11 ORIGINAL TUTORIAL')]
@@ -145,10 +145,7 @@ guide('select-pad.png','ステージ選択　十字キー：選択　A：決定�
       '01 → 02 → 03 → 04 の順で要素を体験できます。旧ステージも自由に選べます。')
 guide('clear.png','クリア！　Space / Enter：ステージ選択へ', 'Esc：タイトルへ戻る',(704,64))
 guide('clear-pad.png','クリア！　A：ステージ選択へ', 'B：タイトルへ戻る',(704,64))
-hints=[('01 風見の橋','台座で島を回して北の鍵へ。3個そろえて東のスターへ。'),
-       ('02 鍵とスイッチの庭','鍵はFで拾い、鍵の壁へ接触。PスイッチもF。シャボン玉は4個。'),
-       ('03 空中回廊','細い道・時間足場・動く足場を見回そう。頂上へは梯子。回収は4個。'),
-       ('04 総合探検','鍵・スイッチ・梯子・足場づくりを組み合わせ、10個回収して頂上へ。')]
+hints=[(f'{i+1:02} {title}',detail) for i,(title,detail) in enumerate(zip(NAMES,OBJECTIVES))]
 for i,(title,detail) in enumerate(hints): guide(f'objective-{i}.png',title,detail,(960,72))
 
 # Keep curated selection previews and compact guides consistent with the maps.

@@ -24,7 +24,8 @@ for pad in (False,True):
     im.save(out/f'help{"-pad" if pad else ""}.png')
 
 names=BuildAdventureUI.names
-details=['台座で島を回して北の鍵へ。3個集めて、東のスターへ。','3基の回転回廊をつなぎ、6個の鍵と神殿のスターへ。','細い道と動く足場を越えて、3個の鍵を探そう。','回収・配置・仕掛けを組み合わせ、6個の鍵と頂上の星へ。']
+from CampaignCatalog import OBJECTIVES
+details=OBJECTIVES
 for i,(title,detail) in enumerate(zip(names,details)):
     im=Image.new('RGBA',(960,72));d=sheet(im,(0,0,956,67))
     text(d,(20,10),f'{i+1:02}  {title}',23,INK,True);text(d,(20,40),detail,17,MUTED)

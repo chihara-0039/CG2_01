@@ -3,7 +3,7 @@ import math
 import struct
 import numpy as np
 
-DURATIONS = {'Idle': 2.8, 'Walk': .9, 'Run': .62, 'Jump': .65, 'Fall': 1.2, 'Ladder': 1.1, 'StarGet': 4.0}
+DURATIONS = {'Idle': 2.8, 'Walk': .9, 'Run': .62, 'Jump': .65, 'Fall': 1.2, 'Ladder': 1.1, 'StarGet': 4.0, 'LongJump': .75, 'AirDash': 1/6, 'WallJump': .45, 'GroundPound': .35}
 
 
 # glTFのクォータニオンを、親子姿勢の計算に使う回転行列へ変換する。
@@ -84,6 +84,30 @@ def pose_targets(name, time, duration):
             upper = (sign*.70, -.65, -.40)
             fore = (sign*.35, -.55, .5)
             body_tilt = .10*(1-progress)
+        elif name in ('LongJump', 'AirDash'):
+            progress = min(1, time/duration)
+            stretch = math.sin(progress*math.pi)
+            upper = (sign*.45, -.55, -.85)
+            fore = (sign*.25, -.35, -.65)
+            thigh = (sign*.10, -.8, .45 if sign > 0 else -.4)
+            shin = (0, -.75, -.65)
+            body_tilt = (.48 if name == 'LongJump' else .72)*(.75+.25*stretch)
+            head_yaw = .015*math.sin(progress*math.pi)
+        elif name == 'WallJump':
+            # 壁を蹴った脚を伸ばし、反対の膝を引き上げる。
+            progress = min(1, time/duration)
+            upper = (sign*.72, -.45, -.35)
+            fore = (sign*.35, -.5, .4)
+            thigh = (sign*.12, -.55 if sign > 0 else -.95, .8 if sign > 0 else -.3)
+            shin = (0, -.8, -.6 if sign > 0 else .15)
+            body_tilt = -.18*(1-progress)
+        elif name == 'GroundPound':
+            # 腕を体の外へ出したまま膝を抱え、着地まで丸まった姿勢を保つ。
+            upper = (sign*.65, -.6, .55)
+            fore = (sign*.25, -.3, .9)
+            thigh = (sign*.2, -.25, 1)
+            shin = (0, -.65, -.8)
+            body_tilt = .16 + .06*min(1, time/duration)
         elif name == 'Fall':
             upper = (sign*.95, -.35, .20+.05*sine)
             fore = (sign*.45, -.65, .35)

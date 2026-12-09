@@ -353,6 +353,7 @@ void SkinnedObject::CreateSkeletonDebugModels(DirectXCommon *dxCommon, TextureMa
 
 // モデルの姿勢とワールド変換を、描画・影・スキニングの定数へ反映する。
 void SkinnedObject::Update(DirectXCommon *dxCommon, const Matrix4x4 &lightVP) {
+    ++poseUpdateCount_;
     // 影パスと通常パスで同じCompute Shaderを二重実行しないよう、
     // フレーム開始時に実行済みフラグを戻す。
     skinningDispatchedThisFrame_ = false;

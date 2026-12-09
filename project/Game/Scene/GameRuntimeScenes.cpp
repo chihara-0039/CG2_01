@@ -1,5 +1,8 @@
 ﻿// シーンの入退場、切り替え要求、各シーン更新関数への振り分けを管理する。
 #include "GameRuntime.h"
+#include "../Environment/WeatherPresetManager.h"
+#include "../Stage/StageFootSurface.h"
+#include "RuntimeDiagnostics.h"
 #include <algorithm>
 #include <cmath>
 
@@ -144,6 +147,11 @@ void GameRuntime::SyncTitleCamera(const Vector3 &position, const Vector3 &rotati
 
 // 入場先のモードへ切り替え、シーン固有の演出・カメラを準備する。
 void GameRuntime::OnSceneEntered(SceneType sceneType) {
+    const auto entry = std::string("scene=") + std::to_string(static_cast<int>(sceneType)) + " stage=" +
+        (stageSelect_ && stageSelect_->GetStageCount() > 0 ? stageSelect_->GetSelectedFileName() : "none");
+    RuntimeDiagnostics::Write("Scene entered", entry.c_str());
+    const auto listName = L"Main graphics: scene " + std::to_wstring(static_cast<int>(sceneType));
+    dxCommon->GetCommandList()->SetName(listName.c_str());
     if (sceneType == SceneType::GamePlay) {
         footstepEmitter_.Reset();
     }
@@ -260,7 +268,7 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
             player_->SetPosition(startIntro_->GetPlayerPosition());
             player_->SetRotation(startIntro_->GetPlayerRotation());
             player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-            player_->UpdateTransform(lightCamera_->GetViewProjectionMatrix(), dxCommon.get());
+            // 最終カメラ確定後のUpdatePlayerCameraAndTransformで、一度だけGPUへ反映する。
         }
         startIntroPending_ = false;
     }
@@ -282,6 +290,7 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
 void GameRuntime::OnSceneExited(SceneType sceneType) {
     if (sceneType == SceneType::GamePlay) {
         starGetPresentation_.Cancel(player_.get());
+        islandTurnCamera_.Reset();
     }
     if (sceneType == SceneType::GamePlay && gameOver_) {
         gameOver_->Cancel(camera.get());
@@ -471,7 +480,6 @@ bool GameRuntime::RunGamePlayScene() {
             player_->SetRotation(gameOver_->GetRotation());
             player_->SetPresentationScale(gameOver_->GetPlayerScale());
             player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-            player_->UpdateTransform(lightCamera_->GetViewProjectionMatrix(), dxCommon.get());
         }
         if (action == GameOver::Action::Retry && player_) {
             player_->Respawn(true);
@@ -483,7 +491,6 @@ bool GameRuntime::RunGamePlayScene() {
             gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
                                                   stageSelect_ ? stageSelect_->GetSelectedCameraPresetIndex() : 0);
             player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-            player_->UpdateTransform(lightCamera_->GetViewProjectionMatrix(), dxCommon.get());
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
         } else if (action == GameOver::Action::StageSelect) {
             return true;
@@ -507,7 +514,6 @@ bool GameRuntime::RunGamePlayScene() {
             player_->SetPosition(startIntro_->GetPlayerPosition());
             player_->SetRotation(startIntro_->GetPlayerRotation());
             player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-            player_->UpdateTransform(lightCamera_->GetViewProjectionMatrix(), dxCommon.get());
         }
         const int cloudKind = startIntro_->ConsumeFlightCloud();
         if (cloudKind && particleManager && player_) {
@@ -517,8 +523,10 @@ bool GameRuntime::RunGamePlayScene() {
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
             if (particleManager && player_) {
                 Vector3 feet = player_->GetPosition();
-                feet.y -= player_->GetRadius().y;
-                particleManager->EmitLandingDust(feet);
+                const auto *weather = WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
+                const auto surface = StageFootSurface::Resolve(stageMap_, feet, weather && weather->impactEffect == "Snow",
+                                                               weather && weather->impactEffect == "Rain");
+                particleManager->EmitSurfaceContact(feet, {}, 2.f, surface);
             }
         }
         if (startIntro_->BlocksInput()) {

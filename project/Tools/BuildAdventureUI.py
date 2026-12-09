@@ -31,13 +31,25 @@ def key(d,x,y,scale=1,color=GOLD):
 # 交互の半径から星の輪郭を作り、アイコンを描く。
 def star(d,x,y,r=24):
     badge_star(d,x,y,r)
-names=['風見の橋','天空の回転遺跡','空中回廊','総合探検']
+from CampaignCatalog import FILES, NAMES, SUBTITLES
+names=NAMES
 
 # 通常プレイの操作帯だけを再生成できるよう、他のUI生成から分離する。
 def build_play_controls(pad):
     im=Image.new('RGBA',(1000,40));d=sheet(im,(0,0,996,35))
-    text(d,(15,6),'左スティック  移動    右スティック  視点    LB  道具袋    START  休憩' if pad else 'WASD  移動    マウス / 矢印  視点    Alt  カーソル    B  道具袋    F1  手帳    Esc  休憩',18)
+    text(d,(15,6),'左スティック 移動 / RT+A 大跳び   A ジャンプ   RS押込 空中ダッシュ   LB 道具袋   START 休憩' if pad else 'WASD 移動   Space 跳ぶ   Shift+Space 大跳び   X 空中ダッシュ   マウス 視点   B 道具袋   F1 手帳   Esc 休憩',16)
     im.save(out/f'play{"-pad" if pad else ""}.png')
+
+# アクションと道具・回転の役割を、共通の手帳にまとめて表示する。
+def build_action_help(pad):
+    im=Image.new('RGBA',(1000,155));d=sheet(im,(0,0,996,150))
+    text(d,(22,10),'探検の手帳',25,INK,True)
+    text(d,(23,50),'A 跳ぶ / RT+A 大跳び   空中で RS押込 ダッシュ（着地で回復）' if pad else 'Space 跳ぶ / 移動しながら Shift+Space 大跳び   空中で X ダッシュ（着地で回復）',17)
+    text(d,(23,82),'LB 道具袋   X 扉・スイッチ   Y 台座を回転 / LB+Y 逆回転   START 休憩' if pad else 'B 道具袋   F 扉・スイッチ・台座 / Shift+F 逆回転   Z 配置を戻す   Esc 休憩',17)
+    text(d,(23,114),'壁のそばで A 壁キック / 空中で B 急降下   鍵をすべて集めてスターへ。F1 閉じる' if pad else '壁のそばで Space 壁キック / 空中で Ctrl 急降下   鍵をすべて集めてスターへ。F1 閉じる',17,TEAL)
+    im.save(out/f'help{"-pad" if pad else ""}.png')
+    if not pad:
+        im.save(root/'Resources/UI/campaign/rotation-trial.png')
 
 # 配置中も同じフリールック操作を案内する。
 def build_placement_controls(pad):
@@ -85,13 +97,15 @@ if __name__=='__main__' and '--menus-only' in sys.argv:
     raise SystemExit(0)
 
 if __name__=='__main__' and ('--play-only' in sys.argv or '--controls-only' in sys.argv):
-    for pad in (False,True):build_play_controls(pad)
+    for pad in (False,True):
+        build_play_controls(pad)
+        build_action_help(pad)
     if '--controls-only' in sys.argv:
         for pad in (False,True):build_placement_controls(pad)
     raise SystemExit(0)
 
-sub=['島を回して、道をつなぐ','三つの回廊、その先の神殿','高い島へ、もう一歩','すべての経験をひとつに']
-files=['rotationHarbor.txt','rotationCitadel.txt','skylineRelay.txt','expeditionGrandTour.txt']
+sub=SUBTITLES
+files=FILES
 counts=[]
 for f in files:
     cells=[l.split() for l in (root/'Resources/Stages'/f).read_text().splitlines()[1:]]
@@ -131,11 +145,7 @@ im=Image.new('RGBA',(244,76));d=sheet(im,(0,0,239,70));key(d,16,15,.85);text(d,(
 for pad in (False,True):
     build_play_controls(pad)
     build_placement_controls(pad)
-    im=Image.new('RGBA',(1000,155));d=sheet(im,(0,0,996,150));text(d,(22,12),'探検の手帳',27,INK,True)
-    text(d,(23,54),'鍵をすべて集めると、スターを取れる。金色の鍵は触れると回収できる。',19)
-    text(d,(23,86),'扉用の鍵とスイッチは F で操作。シャボン玉は道具袋に入る配置用パーツ。',19)
-    text(d,(23,118),'B  道具袋     1〜0  パーツ選択     Z  直前の配置を戻す     F1  手帳を閉じる',17,TEAL)
-    im.save(out/f'help{"-pad" if pad else ""}.png')
+    build_action_help(pad)
     im=Image.new('RGBA',(1280,720));d=sheet(im,(324,180,956,530));star(d,640,221,25)
     text(d,(500,264),'探 検 完 了',48,INK,True);text(d,(460,342),'すべての鍵を見つけ、星を手に入れた。',20,MUTED)
     d.line((370,399,910,399),fill='#afdaef',width=1)
@@ -180,3 +190,6 @@ im=Image.new('RGBA',(220,70));d=ImageDraw.Draw(im);text(d,(0,0),'十字キーで
 
 # 通常の全生成でも、選択枠付きメニューを最新状態に保つ。
 build_keyboard_menus()
+
+for pad in (False,True):
+    build_action_help(pad)

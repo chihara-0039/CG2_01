@@ -523,6 +523,12 @@ void ParticleManager::EmitArrivalCloud(const Vector3 &pos, bool bank) {
 
 // 足元の小さな塊を後方へ散らす。寿命と大きさをずらし、規則的な輪に見せない。
 void ParticleManager::EmitDust(const Vector3 &position, const Vector3 &motion, float strength) {
+    EmitSurfaceContact(position, motion, strength, ContactSurface::Dirt);
+}
+
+// 土・石・雪は薄い煙、氷は欠片、雨に濡れた床は小さな飛沫として散らす。
+void ParticleManager::EmitSurfaceContact(const Vector3 &position, const Vector3 &motion, float strength,
+                                        ContactSurface surface) {
     strength = std::clamp(strength, .35f, 2.0f);
     std::uniform_real_distribution<float> unit(0, 1);
     const float speed = std::hypot(motion.x, motion.z);
@@ -544,9 +550,29 @@ void ParticleManager::EmitDust(const Vector3 &position, const Vector3 &motion, f
                       (std::sin(angle) * .65f + back.z * .7f) * strength};
         const float shade = .85f + unit(random_) * .15f;
         p.color = {.62f * shade, .48f * shade, .30f * shade, .48f};
+        if (surface == ContactSurface::Stone) {
+            p.color = {.61f * shade, .62f * shade, .58f * shade, .34f};
+        } else if (surface == ContactSurface::Snow) {
+            p.color = {.90f * shade, .96f * shade, 1.f * shade, .58f};
+            p.velocity.y *= 1.4f;
+        }
         p.initialAlpha = p.color.w;
         p.maxTime = .38f + unit(random_) * .30f;
         p.shape = 4;
+        if (surface == ContactSurface::Wet || surface == ContactSurface::Ice ||
+            (surface == ContactSurface::Snow && i % 3 == 0)) {
+            const bool wet = surface == ContactSurface::Wet;
+            p.type = wet ? Particle::Type::Accent : Particle::Type::Debris;
+            p.shape = wet ? 0.f : 7.f;
+            const float chipSize = wet ? .025f + unit(random_) * .02f : .035f + unit(random_) * .035f;
+            p.baseScale = {chipSize, chipSize * (wet ? 2.5f : .8f), 1};
+            p.transform.scale = p.baseScale;
+            p.color = surface == ContactSurface::Snow ? Vector4{.94f, .98f, 1, .8f}
+                        : wet ? Vector4{.48f, .76f, .86f, .55f} : Vector4{.65f, .88f, 1, .7f};
+            p.velocity.y = .7f + unit(random_) * .8f;
+            p.maxTime = wet ? .22f + unit(random_) * .13f : .25f + unit(random_) * .18f;
+            p.initialAlpha = p.color.w;
+        }
         Particles().push_back(p);
     }
 }
@@ -554,7 +580,9 @@ void ParticleManager::EmitDust(const Vector3 &position, const Vector3 &motion, f
 // 打刻は紙面に沿って散らし、風は上向き、目標の光は少量だけ漂わせる。
 void ParticleManager::EmitSceneEffect(SceneEffect effect, const Vector3 &position, bool warm) {
     std::uniform_real_distribution<float> unit(0, 1);
-    const bool stamp = effect == SceneEffect::Stamp, trail = effect == SceneEffect::FallTrail;
+    const bool stamp = effect == SceneEffect::Stamp;
+    const bool dash = effect == SceneEffect::Dash;
+    const bool trail = effect == SceneEffect::FallTrail || dash;
     const bool glow = effect == SceneEffect::Glow;
     const int count = stamp ? 30 : trail ? 4 : glow ? 2 : effect == SceneEffect::Ladder ? 5 : 20;
     for (int i = 0; i < count && Particles().size() < kMaxParticles; ++i) {
@@ -579,6 +607,9 @@ void ParticleManager::EmitSceneEffect(SceneEffect effect, const Vector3 &positio
         p.phase = trail ? 0 : angle;
         p.color = warm || effect == SceneEffect::Retry || effect == SceneEffect::Switch ? Vector4{.95f, .63f, .18f, .5f}
                                                                                         : Vector4{.18f, .70f, 1, .42f};
+        if (dash) {
+            p.color = {.72f, .91f, 1, .38f};
+        }
         if (stamp) {
             // インクは通常合成に回し、金色の星だけを光らせる。
             p.color = i % 3 == 0 ? Vector4{1, .65f, .18f, .55f} : Vector4{.55f, .12f, .10f, .65f};

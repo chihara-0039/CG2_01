@@ -19,6 +19,11 @@ void SpriteCommon::Initialize(DirectXCommon *dxCommon) {
 void SpriteCommon::PreDraw() {
     assert(dxCommon_);
     auto commandList = dxCommon_->GetCommandList();
+    // ポストエフェクトは専用SRVヒープへ切り替える。UI画像を読む前に共有ヒープへ戻す。
+    if (textureManager_) {
+        ID3D12DescriptorHeap *heaps[] = {textureManager_->GetSrvHeap()};
+        commandList->SetDescriptorHeaps(1, heaps);
+    }
     commandList->SetGraphicsRootSignature(rootSignature_.Get());
     commandList->SetPipelineState(pipelineState_.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

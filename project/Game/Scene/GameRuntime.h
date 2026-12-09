@@ -12,6 +12,7 @@ struct EditorWorkspaceLayout;
 #include "SceneFactory.h"
 #include "SceneManager.h"
 #include "StarGetPresentation.h"
+#include "IslandTurnCameraMotion.h"
 
 #include "WinApp.h"
 #include "DirectXCommon.h"
@@ -273,6 +274,7 @@ class GameRuntime {
     Vector4 gameplaySkyTint_ = {1.0f, 1.0f, 1.0f, 1.0f};
     std::chrono::steady_clock::time_point objectiveGuideStartedAt_{};
     bool objectiveGuideActive_ = false;
+    int shownHarborGuide_ = -1;
     Vector3 goalGuideTarget_ = {0.0f, 0.0f, 0.0f};
     bool hasGoalGuideTarget_ = false;
     bool isGamePaused_ = false;
@@ -286,6 +288,7 @@ class GameRuntime {
     std::chrono::steady_clock::time_point sceneFadeLastUpdate_{};
 
     bool useFirstPersonCamera_ = false;
+    IslandTurnCameraMotion islandTurnCamera_;
     float fpsCameraYaw_ = 0.0f;
     float fpsCameraPitch_ = 0.0f;
     float fpsCameraFov_ = 0.9f;
@@ -418,6 +421,7 @@ class GameRuntime {
     void VerifyExpeditionFlow();
     void VerifyMenuNavigation();
     void VerifyCampaignFlow();
+    void VerifyKingdomRotation();
     void ConfigureExpeditionCapture(bool expeditionReview, bool placementReview);
     void ConfigureRotationCapture();
     void ConfigureCampaignCapture();
