@@ -1,4 +1,4 @@
-#include "BlockInventoryUI.h"
+﻿#include "BlockInventoryUI.h"
 #include "InventoryNavigation.h"
 #include "DirectXCommon.h"
 #include <cassert>
@@ -244,15 +244,11 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
                 }
             }
         } else {
-            // 通常の特殊ブロックタイプ用のカラー補正
-            if (btn.type == BlockType::IceBlock) {
-                colorR = 0.5f;
-                colorG = 0.85f;
-                colorB = 1.0f; // 美しいアイスブルー
-            } else if (btn.type == BlockType::MovingFloor) {
-                colorR = 0.9f;
-                colorG = 0.65f;
-                colorB = 0.4f; // インダストリアルオレンジ
+            // 通常パーツの配色は、在庫・ラベルと同じ登録行から取得する。
+            if (const auto *definition = InventoryBlocks::Find(btn.type)) {
+                colorR = definition->tint.x;
+                colorG = definition->tint.y;
+                colorB = definition->tint.z;
             }
         }
 
@@ -283,26 +279,11 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
             const int shortcut = ShortcutFor(btn.type, btn.customId);
             std::string name = BlockTypeToString(btn.type);
             if (btn.customId == 0) {
-                switch (btn.type) {
-                case BlockType::Wall:
-                    name = "BLOCK";
-                    break;
-                case BlockType::Ladder:
-                    name = "LADDER";
-                    break;
-                case BlockType::IceBlock:
-                    name = "ICE";
-                    break;
-                case BlockType::MovingFloor:
-                    name = "MOVING";
-                    break;
-                case BlockType::CrumblingFloor:
-                    name = "CRUMBLE";
-                    break;
-                default:
-                    break;
+                if (const auto *definition = InventoryBlocks::Find(btn.type)) {
+                    name = definition->label;
                 }
             }
+
             if (btn.customId > 0 && stageMap) {
                 const auto *part = stageMap->GetCustomPart(btn.customId);
                 if (part && !part->name.empty()) {
@@ -470,18 +451,8 @@ int BlockInventoryUI::ShortcutFor(BlockType type, int customId) {
     if (customId >= 1 && customId <= 5) {
         return customId;
     }
-    switch (type) {
-    case BlockType::Wall:
-        return 6;
-    case BlockType::Ladder:
-        return 7;
-    case BlockType::IceBlock:
-        return 8;
-    case BlockType::MovingFloor:
-        return 9;
-    default:
-        return 0;
-    }
+    const auto *definition = InventoryBlocks::Find(type);
+    return definition ? definition->shortcut : 0;
 }
 
 // 数字キーに対応する在庫を探し、選択と持ち出しの状態へ反映する。

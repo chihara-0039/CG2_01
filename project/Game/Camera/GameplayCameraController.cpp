@@ -1,6 +1,7 @@
 ﻿#include "GameplayCameraController.h"
 #include <algorithm>
 #include <cmath>
+#include "GameplayCameraPresets.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -162,18 +163,17 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
             bool hitUpGuide = isMouseInsideGuide(centerX + upGuideOffset.x, topGuideY + upGuideOffset.y);
             bool hitDownGuide = isMouseInsideGuide(centerX + downGuideOffset.x, bottomGuideY + downGuideOffset.y);
 
-            if (hitLeftGuide) {
-                cameraAngle_ += rotateSpeed;
-                hasCameraParameterChanged = true;
-            } else if (hitRightGuide) {
-                cameraAngle_ -= rotateSpeed;
-                hasCameraParameterChanged = true;
-            } else if (hitUpGuide) {
-                cameraPitch_ -= rotateSpeed;
-                hasCameraParameterChanged = true;
-            } else if (hitDownGuide) {
-                cameraPitch_ += rotateSpeed;
-                hasCameraParameterChanged = true;
+            struct GuideAction { bool hit; float *value; float delta; };
+            const std::array<GuideAction, 4> actions{{
+                {hitLeftGuide, &cameraAngle_, rotateSpeed}, {hitRightGuide, &cameraAngle_, -rotateSpeed},
+                {hitUpGuide, &cameraPitch_, -rotateSpeed}, {hitDownGuide, &cameraPitch_, rotateSpeed}
+            }};
+            for (const auto &action : actions) {
+                if (action.hit) {
+                    *action.value += action.delta;
+                    hasCameraParameterChanged = true;
+                    break;
+                }
             }
 
             cameraPitch_ = std::clamp(cameraPitch_, minPitch, maxPitch);
@@ -291,88 +291,9 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
     float stageDepth = static_cast<float>(stageMap.GetDepth());
     float maxStageSize = (std::max)(stageWidth, stageDepth);
 
-    // ステージごとの見やすさに合わせた初期カメラ設定。
-    CameraPreset preset{};
-
-    switch (stageIndex) {
-    case 0:
-        preset.enableWallTransparency = false;
-        preset.wallTransparencyAlpha = 1.0f;
-
-        // 操作説明ステージ。斜め俯瞰で全体とプレイヤーを見せる。
-        preset.angle = 5.55f;
-        preset.pitch = 0.78f;
-        preset.distanceRate = 1.55f;
-        preset.heightRate = 0.90f;
-        preset.fov = 0.55f;
-        preset.pivotYRate = 0.45f;
-        break;
-
-    case 1:
-        preset.enableWallTransparency = true;
-        preset.wallTransparencyAlpha = 0.50f;
-
-        // 通常ステージ。壁越し表示を有効にしてプレイヤーを見失いにくくする。
-        preset.angle = 0.78f;
-        preset.pitch = 0.72f;
-        preset.distanceRate = 1.85f;
-        preset.heightRate = 1.10f;
-        preset.fov = 1.0f;
-        preset.pivotYRate = 0.38f;
-        break;
-
-    case 2:
-        // 少し広めに見たいステージ。距離と高さを増やして全体を把握しやすくする。
-        preset.angle = 0.785f;
-        preset.pitch = 0.68f;
-        preset.distanceRate = 2.25f;
-        preset.heightRate = 1.35f;
-        preset.fov = 0.55f;
-        preset.pivotYRate = 0.40f;
-        break;
-
-    case 3:
-        // 高低差や複雑な構造があるステージ。より高い位置から見下ろす。
-        preset.angle = 0.785f;
-        preset.pitch = 0.75f;
-        preset.distanceRate = 2.40f;
-        preset.heightRate = 1.45f;
-        preset.fov = 0.60f;
-        preset.pivotYRate = 0.45f;
-        break;
-
-    case 8:
-        // 大型マップでも足元を小さくしない。全景は開始演出と選択プレビューで見せる。
-        preset.enableWallTransparency = false;
-        preset.wallTransparencyAlpha = 1;
-        preset.angle = 2.f;
-        preset.pitch = .72f;
-        preset.distanceRate = 22.f / maxStageSize;
-        preset.heightRate = 16.f / maxStageSize;
-        preset.fov = .66f;
-        preset.pivotYRate = .35f;
-        break;
-    case 7:
-        // Grand tour: show the local challenge clearly; the arrival tour shows the whole island.
-        preset.enableWallTransparency = false;
-        preset.wallTransparencyAlpha = 1.0f;
-        preset.angle = 5.55f;
-        preset.pitch = .78f;
-        preset.distanceRate = .60f;
-        preset.heightRate = .48f;
-        preset.fov = .60f;
-        preset.pivotYRate = .35f;
-        break;
-    default:
-        // 通常ステージ向けの標準カメラ設定。
-        preset.angle = 0.785f;
-        preset.pitch = 0.60f;
-        preset.distanceRate = 2.00f;
-        preset.heightRate = 1.20f;
-        preset.fov = 0.50f;
-        preset.pivotYRate = 0.35f;
-        break;
-    }
+    const auto &preset = GameplayCameraPresets::Get(stageIndex);
+    const std::array<float, 2> distanceUnits{{maxStageSize, 1.f}};
+    const float unit = distanceUnits[static_cast<size_t>(preset.unit)];
 
     // ステージ開始時はプレイヤーの上半身付近を注視点にする。
     Vector3 playerPivotPosition = player->GetPosition();
@@ -382,13 +303,13 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
     cameraAngle_ = preset.angle;
     cameraPitch_ = preset.pitch;
     // 見回しは開始演出が担当し、プレイ開始カメラはプレイヤーを見失わない距離に収める。
-    cameraDistance_ = std::clamp(maxStageSize * preset.distanceRate, 8.0f, 36.0f);
-    cameraHeight_ = std::clamp(maxStageSize * preset.heightRate, 6.0f, 24.0f);
+    cameraDistance_ = std::clamp(unit * preset.distance, 8.0f, 36.0f);
+    cameraHeight_ = std::clamp(unit * preset.height, 6.0f, 24.0f);
     cameraFov_ = preset.fov;
     referenceFov_ = preset.fov;
 
-    enableWallTransparency_ = preset.enableWallTransparency;
-    wallTransparencyAlpha_ = preset.wallTransparencyAlpha;
+    enableWallTransparency_ = preset.wallTransparency;
+    wallTransparencyAlpha_ = preset.wallAlpha;
 
     initialPivotYOffset_ = cameraPivot_.y - player->GetPosition().y;
 

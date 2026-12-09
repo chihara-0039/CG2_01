@@ -138,6 +138,10 @@ class StageRenderer {
   private:
     Object3d *CreateStageObject(Model *model, const Vector3 &position, const Vector3 &scale, const Vector3 &rotation,
                                 BlockType type = BlockType::None);
+    void ApplyPartTint(const StageMap &map, const MapCell &cell, Object3d &object);
+    void ApplyBubbleTint(const StageMap &map, const MapCell &cell, Object3d &object);
+    void ApplySwitchTint(const StageMap &map, const MapCell &cell, Object3d &object);
+    void ApplyKeyTint(const StageMap &map, const MapCell &cell, Object3d &object);
 
     // 動く足場とマップ上のセル位置を紐付ける構造体
     struct MovingFloorInstance {

@@ -1,6 +1,7 @@
-#include "../../Tests/InputTestPlayback.h"
+﻿#include "../../Tests/InputTestPlayback.h"
 #include "../../Tests/TextureFailureChecks.h"
 #include "GameRuntime.h"
+#include "RotationCourseCatalog.h"
 #include "CaptureEnvironment.h"
 #include "GameClearScene.h"
 #include "Goal.h"
@@ -62,22 +63,9 @@ void GameRuntime::ConfigureRotationCapture() {
         fogTrial_ = false;
         buildTrial_ = false;
         const auto rotationCourse = CaptureEnvironment("CG2_ROTATION_COURSE");
-        rotationResultPage_ = rotationCourse == "citadel"  ? 7
-                              : rotationCourse == "kingdom" ? 1
-                              : rotationCourse == "harbor" ? 0
-                              : rotationCourse == "rain"   ? 2
-                              : rotationCourse == "snow"   ? 3
-                              : rotationCourse == "bridge" ? 5
-                              : rotationCourse == "relay"  ? 6
-                                                           : 4;
-        const std::string rotationFile = rotationCourse == "citadel"  ? "rotationCitadel.txt"
-                                         : rotationCourse == "kingdom" ? "rotationKingdom.txt"
-                                         : rotationCourse == "harbor" ? "rotationHarbor.txt"
-                                         : rotationCourse == "rain"   ? "rainwaterSanctuary.txt"
-                                         : rotationCourse == "snow"   ? "snowlightSummit.txt"
-                                         : rotationCourse == "relay"  ? "rotationRelay.txt"
-                                         : rotationCourse == "bridge" ? "rotationBridge.txt"
-                                                                      : "rotationTrial.txt";
+        const auto &course = RotationCourses::Get(rotationCourse);
+        rotationResultPage_ = course.resultPage;
+        const std::string rotationFile = course.file;
         stageMap_.LoadFromFile("Resources/Stages/" + rotationFile);
         if (stageMap_.GetRotationRegions().empty()) {
             stageMap_.AddRotationRegion(RotationIsland::legacy);
@@ -95,23 +83,11 @@ void GameRuntime::ConfigureRotationCapture() {
         RefreshGoalGuideTarget();
         startIntroPending_ = !dxCommon->IsPerformanceCaptureActive();
         sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-        objectiveGuideSprite_->SetTexture(textureManager->LoadTexture(
-            "Resources/UI/campaign/rotation-" +
-            std::string(rotationCourse == "bridge" || rotationCourse == "relay" ? rotationCourse : "trial") + ".png"));
-        objectiveGuideSprite_->SetPosition({24, 24});
-        objectiveGuideSprite_->SetSize({1000, 110});
-        tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-minimal.png"));
-        controllerTutorialSprite_->SetTexture(
-            textureManager->LoadTexture("Resources/UI/campaign/rotation-minimal.png"));
-        if (rotationCourse == "harbor" || rotationCourse == "citadel" || rotationCourse == "kingdom") {
-            objectiveGuideSprite_->SetTexture(
-                textureManager->LoadTexture(rotationCourse != "harbor" ? "Resources/UI/campaign/objective-1.png"
-                                                                        : "Resources/UI/campaign/objective-0.png"));
-            objectiveGuideSprite_->SetSize({960, 72});
-            tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-play.png"));
-            controllerTutorialSprite_->SetTexture(
-                textureManager->LoadTexture("Resources/UI/campaign/rotation-play-pad.png"));
-        }
+        objectiveGuideSprite_->SetTexture(textureManager->LoadTexture(course.guide.objective));
+        objectiveGuideSprite_->SetPosition({24,24});
+        objectiveGuideSprite_->SetSize(course.guide.size);
+        tutorialSprite_->SetTexture(textureManager->LoadTexture(course.guide.keyboard));
+        controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(course.guide.gamepad));
         objectiveGuideActive_ = true;
         objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
         if (CaptureEnvironment("CG2_ROTATION_COURSE_VERIFY") == "1") {

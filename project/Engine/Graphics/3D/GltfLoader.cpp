@@ -1,4 +1,4 @@
-#define NOMINMAX
+﻿#define NOMINMAX
 #define _CRT_SECURE_NO_WARNINGS
 #define TINYGLTF_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
@@ -6,11 +6,44 @@
 #define TINYGLTF_NO_EXTERNAL_IMAGE
 #include "GltfLoader.h"
 #include "tiny_gltf.h"
+#include "GltfScalarCatalog.h"
+#include <string_view>
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
 
 namespace {
+static_assert(GltfScalars::Catalog[0].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE);
+static_assert(GltfScalars::Catalog[1].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT);
+static_assert(GltfScalars::Catalog[2].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT);
+
+// スキンモデルと通常ノードのアニメーションに、同じ項目定義と左手系変換を適用する。
+void ApplyAnimationProperty(JointKeyframe &keyframe, std::string_view path, const float *values,
+                            size_t valueCount, size_t sample) {
+    struct Property {
+        std::string_view path;
+        size_t components;
+        void (*apply)(JointKeyframe &, const float *);
+    };
+    static constexpr std::array<Property, 3> properties{{
+        {"translation", 3, [](JointKeyframe &k, const float *v) { k.translation = {v[0],v[1],-v[2]}; }},
+        {"rotation", 4, [](JointKeyframe &k, const float *v) {
+            k.rotationQuat = {-v[0],-v[1],v[2],v[3]};
+            k.rotation = Math::ToEuler(k.rotationQuat);
+            k.isQuaternion = true;
+        }},
+        {"scale", 3, [](JointKeyframe &k, const float *v) { k.scale = {v[0],v[1],v[2]}; }},
+    }};
+    for (const auto &property : properties) {
+        if (property.path == path) {
+            if (values && sample < valueCount) {
+                property.apply(keyframe, values + sample * property.components);
+            }
+            return;
+        }
+    }
+}
+
 // 右手系行列から左手系行列への変換
 // M_lh = Sz * M_rh * Sz
 Matrix4x4 ConvertMatrixRtL(const Matrix4x4 &m) {
@@ -385,22 +418,11 @@ void ExtractVertices(const tinygltf::Model &model, std::vector<SkinnedVertexData
                 const unsigned char *dataPtr = &buffer.data[bufferView.byteOffset + accessor.byteOffset];
 
                 jointIndicesData.resize(accessor.count * 4);
-                for (size_t i = 0; i < accessor.count; ++i) {
-                    const unsigned char *elementPtr = dataPtr + i * stride;
-                    if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT) {
-                        const uint16_t *ptr = reinterpret_cast<const uint16_t *>(elementPtr);
-                        for (int c = 0; c < 4; ++c) {
-                            jointIndicesData[i * 4 + c] = ptr[c];
-                        }
-                    } else if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE) {
-                        const uint8_t *ptr = reinterpret_cast<const uint8_t *>(elementPtr);
-                        for (int c = 0; c < 4; ++c) {
-                            jointIndicesData[i * 4 + c] = ptr[c];
-                        }
-                    } else if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT) {
-                        const uint32_t *ptr = reinterpret_cast<const uint32_t *>(elementPtr);
-                        for (int c = 0; c < 4; ++c) {
-                            jointIndicesData[i * 4 + c] = ptr[c];
+                if (const auto *format = GltfScalars::Get(accessor.componentType)) {
+                    for (size_t i = 0; i < accessor.count; ++i) {
+                        const auto *element = dataPtr + i * stride;
+                        for (size_t component = 0; component < 4; ++component) {
+                            jointIndicesData[i * 4 + component] = format->read(element + component * format->width);
                         }
                     }
                 }
@@ -418,18 +440,9 @@ void ExtractVertices(const tinygltf::Model &model, std::vector<SkinnedVertexData
                 const unsigned char *dataPtr = &buffer.data[bufferView.byteOffset + accessor.byteOffset];
 
                 indices.resize(accessor.count);
-                if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT) {
-                    const uint32_t *p = reinterpret_cast<const uint32_t *>(dataPtr);
-                    std::copy(p, p + accessor.count, indices.begin());
-                } else if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT) {
-                    const uint16_t *p = reinterpret_cast<const uint16_t *>(dataPtr);
+                if (const auto *format = GltfScalars::Get(accessor.componentType)) {
                     for (size_t i = 0; i < accessor.count; ++i) {
-                        indices[i] = p[i];
-                    }
-                } else if (accessor.componentType == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE) {
-                    const uint8_t *p = reinterpret_cast<const uint8_t *>(dataPtr);
-                    for (size_t i = 0; i < accessor.count; ++i) {
-                        indices[i] = p[i];
+                        indices[i] = format->read(dataPtr + i * format->width);
                     }
                 }
             } else {
@@ -571,27 +584,7 @@ void ExtractMotions(const tinygltf::Model &model, const std::vector<Joint> &outJ
                         kf = &jointAnim.keyframes.back();
                     }
 
-                    if (channel.target_path == "translation") {
-                        kf->translation.x = values[k * 3 + 0];
-                        kf->translation.y = values[k * 3 + 1];
-                        kf->translation.z = values[k * 3 + 2];
-                        // Z反転
-                        kf->translation.z *= -1.0f;
-                    } else if (channel.target_path == "rotation") {
-                        kf->rotationQuat.x = values[k * 4 + 0];
-                        kf->rotationQuat.y = values[k * 4 + 1];
-                        kf->rotationQuat.z = values[k * 4 + 2];
-                        kf->rotationQuat.w = values[k * 4 + 3];
-                        // Z反転
-                        kf->rotationQuat.x *= -1.0f;
-                        kf->rotationQuat.y *= -1.0f;
-                        kf->rotation = Math::ToEuler(kf->rotationQuat);
-                        kf->isQuaternion = true;
-                    } else if (channel.target_path == "scale") {
-                        kf->scale.x = values[k * 3 + 0];
-                        kf->scale.y = values[k * 3 + 1];
-                        kf->scale.z = values[k * 3 + 2];
-                    }
+                    ApplyAnimationProperty(*kf, channel.target_path, values, valueAccessor.count, k);
                 }
 
                 // 時間順にキーフレームをソート
@@ -655,22 +648,7 @@ void ExtractMotions(const tinygltf::Model &model, const std::vector<Joint> &outJ
                         kf = &jointAnim.keyframes.back();
                     }
 
-                    if (channel.target_path == "translation") {
-                        kf->translation.x = values[k * 3 + 0];
-                        kf->translation.y = values[k * 3 + 1];
-                        kf->translation.z = values[k * 3 + 2] * -1.0f;
-                    } else if (channel.target_path == "rotation") {
-                        kf->rotationQuat.x = values[k * 4 + 0] * -1.0f;
-                        kf->rotationQuat.y = values[k * 4 + 1] * -1.0f;
-                        kf->rotationQuat.z = values[k * 4 + 2];
-                        kf->rotationQuat.w = values[k * 4 + 3];
-                        kf->rotation = Math::ToEuler(kf->rotationQuat);
-                        kf->isQuaternion = true;
-                    } else if (channel.target_path == "scale") {
-                        kf->scale.x = values[k * 3 + 0];
-                        kf->scale.y = values[k * 3 + 1];
-                        kf->scale.z = values[k * 3 + 2];
-                    }
+                    ApplyAnimationProperty(*kf, channel.target_path, values, valueAccessor.count, k);
                 }
 
                 std::sort(jointAnim.keyframes.begin(), jointAnim.keyframes.end(),

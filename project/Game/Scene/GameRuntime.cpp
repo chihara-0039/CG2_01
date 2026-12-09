@@ -1,9 +1,10 @@
-#include "../Stage/StageParticleCollisionWorld.h"
+﻿#include "../Stage/StageParticleCollisionWorld.h"
 #include "../Stage/HarborActionGuide.h"
 #include "EditorWorkspaceLayout.h"
 #include <algorithm>
 #include <cmath>
 #include "GameRuntime.h"
+#include "SceneEntryCatalog.h"
 #include "CameraVisibility.h"
 #include "EffectPresetStore.h"
 #include "../Environment/WeatherPresetManager.h"
@@ -155,28 +156,36 @@ void GameRuntime::HandleModeChange() {
         particleManager->SetStormActive(false);
     }
 
-    if (currentMode_ == AppMode::SkinningEditor) {
-        EnsureSkinningEditorInitialized();
-        EnsureTerrainInitialized();
-        debugFlags_.showTerrain = true;
-        terrainObject_->SetPosition({0.0f, -0.45f, 0.0f});
-        terrainObject_->SetScale({0.22f, 0.22f, 0.22f});
-        camera->ForceReset({0.0f, 1.0f, 0.0f}, 3.5f, {0.1f, 0.0f, 0.0f});
-    } else if (currentMode_ == AppMode::DebugView) {
-        // DebugViewへ戻った時は、評価確認用の標準オブジェクトと地形を復帰させる。
-        debugFlags_.show3DObjects = true;
-        debugFlags_.showTerrain = true;
-        EnsureTerrainInitialized();
-    } else if (currentMode_ == AppMode::StageEditor) {
-        FrameEditorStage();
-    } else if (currentMode_ == AppMode::EffectPreview || currentMode_ == AppMode::EffectShowcase) {
-        EnsureTerrainInitialized();
-        camera->ForceReset(effectPreviewPosition_, 4.0f, {0.25f, 0.0f, 0.0f});
-        effectShowcaseController_.Reset();
-    } else if (currentMode_ == AppMode::PostEffectShowcase) {
+    // モード別の初期値はシーン定義から取得し、必要な準備を同じ順序で行う。
+    const auto &definition = SceneEntries::Get(GetCurrentSceneType());
+    if (definition.initializePostProcess) {
         EnsurePostProcessInitialized();
+    }
+    if (definition.initializeSkinning) {
+        EnsureSkinningEditorInitialized();
+    }
+    if (definition.showObjects) {
+        debugFlags_.show3DObjects = *definition.showObjects;
+    }
+    if (definition.showTerrain) {
+        debugFlags_.showTerrain = *definition.showTerrain;
+    }
+    if (definition.initializeTerrain) {
         EnsureTerrainInitialized();
-        camera->ForceReset({0.0f, 1.0f, 0.0f}, 7.0f, {0.35f, 0.0f, 0.0f});
+    }
+    if (definition.frameStage) {
+        FrameEditorStage();
+    }
+    if (definition.terrain) {
+        terrainObject_->SetPosition(definition.terrain->position);
+        terrainObject_->SetScale(definition.terrain->scale);
+    }
+    if (definition.orbit) {
+        const auto &orbit = *definition.orbit;
+        camera->ForceReset(orbit.useEffectPosition ? effectPreviewPosition_ : orbit.focus, orbit.distance, orbit.angles);
+    }
+    if (definition.resetEffects) {
+        effectShowcaseController_.Reset();
     }
 
     prevMode_ = currentMode_;

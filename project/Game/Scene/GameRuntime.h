@@ -137,6 +137,25 @@ class GameRuntime {
 
     using SceneFadePhase = SceneFadeFlow::Phase;
 
+    struct ModeBinding {
+        SceneType scene;
+        AppMode mode;
+    };
+    // 通常遷移・配置モードの即時切替・逆変換で、対応関係を重複させない。
+    inline static constexpr std::array<ModeBinding, 11> modeBindings_{{
+        {SceneType::Title, AppMode::Title},
+        {SceneType::StageSelect, AppMode::StageSelect},
+        {SceneType::GameClear, AppMode::GameClear},
+        {SceneType::DebugView, AppMode::DebugView},
+        {SceneType::StageEditor, AppMode::StageEditor},
+        {SceneType::GamePlay, AppMode::GamePlay},
+        {SceneType::GamePlayBlockPlace, AppMode::GamePlay_BlockPlace},
+        {SceneType::SkinningEditor, AppMode::SkinningEditor},
+        {SceneType::EffectPreview, AppMode::EffectPreview},
+        {SceneType::EffectShowcase, AppMode::EffectShowcase},
+        {SceneType::PostEffectShowcase, AppMode::PostEffectShowcase},
+    }};
+
     struct DebugDrawFlags {
         bool show3DObjects = true;
         bool showSkybox = true;

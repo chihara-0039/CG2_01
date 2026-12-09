@@ -3,37 +3,8 @@
 #include <cstdint>
 #include <string>
 #include "MyMath.h"
+#include "BlockCatalog.h"
 
-// ブロック種類
-enum class BlockType : uint32_t {
-    None = 0,
-    Ground,
-    Wall,
-    Ladder,
-    Star,
-    BubblePickup,
-    Goal,
-    PlayerStart,
-    Door,
-    PSwitch,
-    PBlock,
-    CrumblingFloor,
-    IceBlock,
-    MovingFloor,
-    Key,           // 拾える鍵
-    KeyBlock,      // 鍵で開くブロック
-    Spike,         // トゲ
-    EnemyWalker,   // 敵（歩行）
-    EnemyFlyer,    // 敵（飛行）
-    EnemyChaser,   // 敵（追尾）
-    PBlockAppears, // 押すと出現するPブロック
-    Checkpoint,    // 中間地点
-    TimedBlock,    // 時間差ブロック
-    OnOffSwitch,   // ON/OFF切り替えスイッチ
-    OnBlock,       // ONの時に実体化するブロック（赤）
-    OffBlock,      // OFFの時に実体化するブロック（青）
-    TransparentBlock
-};
 
 struct MovingFloorRef {
     int x = 0;
@@ -47,67 +18,6 @@ struct EnemyRef {
     int z = 0;
 };
 
-// ブロックの種類を、エディタに表示する名前へ変換する。
-inline const char *BlockTypeToString(BlockType type) {
-    switch (type) {
-    case BlockType::None:
-        return "None";
-    case BlockType::Ground:
-        return "Ground";
-    case BlockType::Wall:
-        return "Wall";
-    case BlockType::Ladder:
-        return "Ladder";
-    case BlockType::Star:
-        return "Star";
-    case BlockType::BubblePickup:
-        return "BubblePickup";
-    case BlockType::Goal:
-        return "Goal";
-    case BlockType::PlayerStart:
-        return "PlayerStart";
-    case BlockType::Door:
-        return "Door";
-    case BlockType::PSwitch:
-        return "PSwitch";
-    case BlockType::PBlock:
-        return "PBlock";
-    case BlockType::CrumblingFloor:
-        return "CrumblingFloor";
-    case BlockType::IceBlock:
-        return "IceBlock";
-    case BlockType::MovingFloor:
-        return "MovingFloor";
-    case BlockType::Key:
-        return "Key";
-    case BlockType::KeyBlock:
-        return "KeyBlock";
-    case BlockType::Spike:
-        return "Spike";
-    case BlockType::EnemyWalker:
-        return "EnemyWalker";
-    case BlockType::EnemyFlyer:
-        return "EnemyFlyer";
-    case BlockType::EnemyChaser:
-        return "EnemyChaser";
-    case BlockType::PBlockAppears:
-        return "PBlock (On)";
-    case BlockType::Checkpoint:
-        return "Checkpoint";
-    case BlockType::TimedBlock:
-        return "TimedBlock";
-    case BlockType::OnOffSwitch:
-        return "OnOffSwitch";
-    case BlockType::OnBlock:
-        return "OnBlock";
-    case BlockType::OffBlock:
-        return "OffBlock";
-    case BlockType::TransparentBlock:
-        return "TransparentBrock";
-    default:
-        return "Unknown";
-    }
-}
 
 // シャボン玉の中身のエンコード・デコード用ヘルパー関数
 inline int PackBubbleContents(BlockType type, int customId) {

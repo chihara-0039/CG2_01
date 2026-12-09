@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
     <Filter Include="Engine">
@@ -415,6 +415,48 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Engine\Graphics\3D\GltfScalarCatalog.h">
+      <Filter>Engine\Graphics\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\LightningDirectionCatalog.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleRenderCatalog.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\CellVisualCatalog.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\SwitchColorCatalog.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\SceneEntryCatalog.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Scene\RotationCourseCatalog.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\BlockType.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\BlockCatalog.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\BlockMaterialCatalog.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Block\InventoryBlockCatalog.h">
+      <Filter>Game\Block</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Camera\GameplayCameraPresets.h">
+      <Filter>Game\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\PostEffectCatalog.h">
+      <Filter>Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleAppearanceCatalog.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
     <ClInclude Include="Game\Scene\PostEffectShowcaseScene.h">
       <Filter>Game\Scene</Filter>
     </ClInclude>

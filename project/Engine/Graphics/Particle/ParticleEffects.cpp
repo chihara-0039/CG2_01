@@ -1,5 +1,7 @@
-#include "ParticleManager.h"
+﻿#include "ParticleManager.h"
 #include "IParticleCollisionWorld.h"
+#include "ParticleAppearanceCatalog.h"
+#include "LightningDirectionCatalog.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -156,18 +158,9 @@ void ParticleManager::EmitFireworkBurst(const Vector3 &pos) {
 
     const int pattern = static_cast<int>(zeroOne(random_) * 3) % 3;
     const int palette = static_cast<int>(zeroOne(random_) * 4.0f) % 4;
-    Vector4 primary = {1.0f, 0.34f, 0.12f, 1.0f};
-    Vector4 secondary = {1.0f, 0.88f, 0.24f, 1.0f};
-    if (palette == 1) {
-        primary = {0.22f, 0.72f, 1.0f, 1.0f};
-        secondary = {0.72f, 0.94f, 1.0f, 1.0f};
-    } else if (palette == 2) {
-        primary = {1.0f, 0.20f, 0.68f, 1.0f};
-        secondary = {0.72f, 0.30f, 1.0f, 1.0f};
-    } else if (palette == 3) {
-        primary = {0.34f, 1.0f, 0.40f, 1.0f};
-        secondary = {1.0f, 0.92f, 0.36f, 1.0f};
-    }
+    const auto &colors = ParticleAppearance::Fireworks[palette];
+    const Vector4 primary = colors.primary;
+    const Vector4 secondary = colors.secondary;
 
     // 横方向を広くした球状に火花を飛ばし、大輪でも粒がまばらにならない密度を保つ。
     for (int i = 0; i < sparkCount && Particles().size() < kMaxParticles; ++i) {
@@ -312,22 +305,14 @@ void ParticleManager::EmitHitEffect(const Vector3 &pos, const HitEffectSettings 
 
         const int lightningSegments = std::clamp(settings.lightningSegments, 2, 16);
         for (int i = 0; i < lightningCount; ++i) {
-            float angle = 0.0f;
-            switch (settings.lightningMode) {
-            case 1: // Slash Forward
-                angle = settings.slashAngle + kPi * 0.5f;
-                break;
-            case 2: // Slash Axis
-                angle = settings.slashAngle + kPi * 0.5f + (i % 2 == 0 ? 0.0f : kPi);
-                break;
-            case 3: // Custom
-                angle = settings.lightningDirection;
-                break;
-            default: // Radial
+            const auto &direction = LightningDirections::Get(settings.lightningMode);
+            float angle = LightningDirections::DirectedAngle(direction, settings.slashAngle,
+                                                             settings.lightningDirection, i);
+            if (direction.radial) {
+                // 放射モードだけ乱数を消費し、他のモードの粒子の並びを変えない。
                 angle = settings.randomizeDirection
                             ? distLightningAngle(random_)
                             : (static_cast<float>(i) / static_cast<float>(lightningCount)) * kPi * 2.0f;
-                break;
             }
             if (settings.lightningMode != 0 && settings.randomizeDirection) {
                 angle += distDirection(random_) * settings.lightningDirectionSpread;
@@ -549,28 +534,22 @@ void ParticleManager::EmitSurfaceContact(const Vector3 &position, const Vector3 
         p.velocity = {(std::cos(angle) * .65f + back.x * .7f) * strength, .25f + unit(random_) * .4f,
                       (std::sin(angle) * .65f + back.z * .7f) * strength};
         const float shade = .85f + unit(random_) * .15f;
-        p.color = {.62f * shade, .48f * shade, .30f * shade, .48f};
-        if (surface == ContactSurface::Stone) {
-            p.color = {.61f * shade, .62f * shade, .58f * shade, .34f};
-        } else if (surface == ContactSurface::Snow) {
-            p.color = {.90f * shade, .96f * shade, 1.f * shade, .58f};
-            p.velocity.y *= 1.4f;
-        }
+        const auto &dust = ParticleAppearance::ForSurface(surface);
+        p.color = {dust.color.x * shade, dust.color.y * shade, dust.color.z * shade, dust.color.w};
+        p.velocity.y *= dust.lift;
         p.initialAlpha = p.color.w;
         p.maxTime = .38f + unit(random_) * .30f;
         p.shape = 4;
-        if (surface == ContactSurface::Wet || surface == ContactSurface::Ice ||
-            (surface == ContactSurface::Snow && i % 3 == 0)) {
-            const bool wet = surface == ContactSurface::Wet;
-            p.type = wet ? Particle::Type::Accent : Particle::Type::Debris;
-            p.shape = wet ? 0.f : 7.f;
-            const float chipSize = wet ? .025f + unit(random_) * .02f : .035f + unit(random_) * .035f;
-            p.baseScale = {chipSize, chipSize * (wet ? 2.5f : .8f), 1};
+        if (dust.chip && i % dust.chip->interval == 0) {
+            const auto &chip = *dust.chip;
+            p.type = chip.type;
+            p.shape = chip.shape;
+            const float chipSize = chip.size + unit(random_) * chip.sizeSpread;
+            p.baseScale = {chipSize, chipSize * chip.stretch, 1};
             p.transform.scale = p.baseScale;
-            p.color = surface == ContactSurface::Snow ? Vector4{.94f, .98f, 1, .8f}
-                        : wet ? Vector4{.48f, .76f, .86f, .55f} : Vector4{.65f, .88f, 1, .7f};
+            p.color = chip.color;
             p.velocity.y = .7f + unit(random_) * .8f;
-            p.maxTime = wet ? .22f + unit(random_) * .13f : .25f + unit(random_) * .18f;
+            p.maxTime = chip.life + unit(random_) * chip.lifeSpread;
             p.initialAlpha = p.color.w;
         }
         Particles().push_back(p);

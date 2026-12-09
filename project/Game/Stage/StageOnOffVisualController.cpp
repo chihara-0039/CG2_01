@@ -1,6 +1,7 @@
-#include "StageOnOffVisualController.h"
+﻿#include "StageOnOffVisualController.h"
 
 #include "Object3d.h"
+#include "SwitchColorCatalog.h"
 
 // StageMapのON/OFF状態に応じて、描画オブジェクトの色を更新する。
 std::vector<Object3d *> StageOnOffVisualController::Apply(const StageMap &stageMap,
@@ -32,18 +33,12 @@ std::vector<Object3d *> StageOnOffVisualController::Apply(const StageMap &stageM
                     continue;
                 }
 
-                if (cell->type == BlockType::OnOffSwitch) {
-                    // スイッチは現在状態そのものを赤/青で表示する。
-                    obj->SetColor(isOn ? Vector4{1.0f, 0.2f, 0.2f, 1.0f} : Vector4{0.2f, 0.2f, 1.0f, 1.0f});
-                    dirtyObjects.push_back(obj);
-                } else if (cell->type == BlockType::OnBlock) {
-                    // ONブロックは非アクティブ時も位置確認できるよう半透明で残す。
-                    obj->SetColor(isOn ? Vector4{1.0f, 0.2f, 0.2f, 1.0f} : Vector4{1.0f, 0.2f, 0.2f, 0.3f});
-                    dirtyObjects.push_back(obj);
-                } else if (cell->type == BlockType::OffBlock) {
-                    // OFFブロックはONブロックと逆の条件で不透明/半透明を切り替える。
-                    obj->SetColor(!isOn ? Vector4{0.2f, 0.2f, 1.0f, 1.0f} : Vector4{0.2f, 0.2f, 1.0f, 0.3f});
-                    dirtyObjects.push_back(obj);
+                // 旧比較経路も、通常経路と同じ配色定義を参照する。
+                if (cell->type == BlockType::OnOffSwitch || cell->type == BlockType::OnBlock || cell->type == BlockType::OffBlock) {
+                    if (const auto color = SwitchColors::Get(cell->type, isOn, cell->isSolid)) {
+                        obj->SetColor(*color);
+                        dirtyObjects.push_back(obj);
+                    }
                 }
 
                 ++objIndex;

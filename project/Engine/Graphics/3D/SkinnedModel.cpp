@@ -1,5 +1,9 @@
-#define NOMINMAX
+﻿#define NOMINMAX
 #include "SkinnedModel.h"
+#include <array>
+#include <string_view>
+#include <limits>
+#include <optional>
 #include "GltfLoader.h"
 #include "MyMath.h"
 #include <cassert>
@@ -165,12 +169,15 @@ void SkinnedModel::ResetPose() {
     for (size_t i = 0; i < joints_.size(); ++i) {
         joints_[i].scale = {1.0f, 1.0f, 1.0f};
 
-        if (joints_[i].name == "LeftShoulder") {
-            joints_[i].rotation = {0.0f, 0.0f, 1.3f}; // ()
-        } else if (joints_[i].name == "RightShoulder") {
-            joints_[i].rotation = {0.0f, 0.0f, -1.3f}; // ()
-        } else {
-            joints_[i].rotation = {0.0f, 0.0f, 0.0f};
+        static constexpr std::array<std::pair<std::string_view, Vector3>, 2> shoulders{{
+            {"LeftShoulder", {0,0,1.3f}}, {"RightShoulder", {0,0,-1.3f}}
+        }};
+        joints_[i].rotation = {0,0,0};
+        for (const auto &[name, rotation] : shoulders) {
+            if (joints_[i].name == name) {
+                joints_[i].rotation = rotation;
+                break;
+            }
         }
         joints_[i].rotationQuat = Math::MakeQuaternionFromEuler(joints_[i].rotation);
         joints_[i].isQuaternion = false;
@@ -381,6 +388,10 @@ void SkinnedModel::AddExplorerOutfit() {
     }
     const Vector4 khaki{.61f, .47f, .25f, 1}, leather{.22f, .12f, .065f, 1};
     const Vector4 olive{.24f, .31f, .16f, 1}, skin{.81f, .58f, .39f, 1};
+
+    const std::array<std::pair<float, Vector4>, 3> clothing{{
+        {.22f, leather}, {.60f, olive}, {std::numeric_limits<float>::infinity(), khaki}
+    }};
     for (auto &v : skinnedVertices_) {
         const auto &name = joints_[v.jointIndices[0]].name;
         // 首の付け根を保って頭を少し小さくし、顔の横に腕を出せる余白を作る。
@@ -391,15 +402,19 @@ void SkinnedModel::AddExplorerOutfit() {
             v.normal = Math::Normalize({v.normal.x / .80f, v.normal.y / .85f, v.normal.z / .82f});
         }
 
-        if (name.find("Head") != std::string::npos || name.find("Neck") != std::string::npos ||
-            name.find("Hand") != std::string::npos) {
-            v.color = skin;
-        } else if (v.position.y < .22f) {
-            v.color = leather;
-        } else if (v.position.y < .60f) {
-            v.color = olive;
-        } else {
-            v.color = khaki;
+        v.color = khaki;
+        for (const auto &[height, color] : clothing) {
+            if (v.position.y < height) {
+                v.color = color;
+                break;
+            }
+        }
+        static constexpr std::array<std::string_view, 3> skinJoints{{"Head", "Neck", "Hand"}};
+        for (const auto part : skinJoints) {
+            if (name.find(part) != std::string::npos) {
+                v.color = skin;
+                break;
+            }
         }
     }
     auto box = [&](Vector3 c, Vector3 size, int bone, Vector4 color) {
@@ -458,20 +473,26 @@ void SkinnedModel::SmoothWeights() {
         Vector3 pos = {v.position.x, v.position.y, v.position.z};
         int primaryJoint = v.jointIndices[0];
 
-        if (primaryJoint == 1 && pos.y < 1.0f) {
-            float dist = (pos.y - 0.8f) / 0.2f;
-            float weightSpine = std::max(0.0f, std::min(1.0f, dist));
-            v.jointIndices[0] = 1;
-            v.weights[0] = weightSpine;
-            v.jointIndices[1] = 0;
-            v.weights[1] = 1.0f - weightSpine;
-        } else if (primaryJoint == 0 && pos.y > 0.85f) {
-            float dist = (pos.y - 0.8f) / 0.1f;
-            float weightSpine = std::max(0.0f, std::min(1.0f, dist));
-            v.jointIndices[0] = 0;
-            v.weights[0] = 1.0f - weightSpine;
-            v.jointIndices[1] = 1;
-            v.weights[1] = weightSpine;
+        struct BlendRule {
+            int primary, secondary;
+            std::optional<float> minimum, maximum;
+            float ramp;
+            bool spineFirst;
+        };
+        static constexpr std::array<BlendRule, 2> rules{{
+            {1,0,std::nullopt,1.f,.2f,true}, {0,1,.85f,std::nullopt,.1f,false}
+        }};
+        for (const auto &rule : rules) {
+            if (rule.primary == primaryJoint && (!rule.minimum || pos.y > *rule.minimum) &&
+                (!rule.maximum || pos.y < *rule.maximum)) {
+                const float spineWeight = std::clamp((pos.y - .8f) / rule.ramp, 0.f, 1.f);
+                const std::array<float, 2> weights{{1.f - spineWeight, spineWeight}};
+                v.jointIndices[0] = rule.primary;
+                v.jointIndices[1] = rule.secondary;
+                v.weights[0] = weights[rule.spineFirst];
+                v.weights[1] = weights[!rule.spineFirst];
+                break;
+            }
         }
     }
 }

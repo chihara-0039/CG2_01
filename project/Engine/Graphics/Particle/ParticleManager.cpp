@@ -1,4 +1,6 @@
-#include "ParticleManager.h"
+﻿#include "ParticleManager.h"
+#include <array>
+#include <functional>
 #include "IParticleCollisionWorld.h"
 #include <algorithm>
 #include <cassert>
@@ -181,16 +183,13 @@ void ParticleManager::UpdateCpuParticles(float deltaTime, const IParticleCollisi
                     // 天候ごとに専用の着地表現を生成して元のパーティクルを消滅させる。
                     Vector3 splashPos = it->transform.translate;
                     splashPos.y = *impactHeight;
-                    switch (weatherEmitter_.impactEffect) {
-                    case WeatherImpactEffect::Rain:
-                        // Tempest Stormと同じ控えめな雨粒の飛沫を使う。
-                        EmitStormRainSplash(splashPos, it->color);
-                        break;
-                    case WeatherImpactEffect::Snow:
-                        EmitSnowImpact(splashPos, it->color);
-                        break;
-                    case WeatherImpactEffect::None:
-                        break;
+                    // 接触時に呼ぶエミッターは登録表で選び、更新ループを分岐させない。
+                    using Impact = decltype(&ParticleManager::EmitStormRainSplash);
+                    static constexpr std::array<Impact, 3> impacts{{nullptr,
+                        &ParticleManager::EmitStormRainSplash, &ParticleManager::EmitSnowImpact}};
+                    const auto impact = static_cast<size_t>(weatherEmitter_.impactEffect);
+                    if (impact < impacts.size() && impacts[impact]) {
+                        std::invoke(impacts[impact], *this, splashPos, it->color);
                     }
                     it = group.particles.erase(it);
                     continue;

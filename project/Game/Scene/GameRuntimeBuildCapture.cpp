@@ -1,6 +1,8 @@
-#include "../../Tests/InputTestPlayback.h"
+﻿#include "../../Tests/InputTestPlayback.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
+#include <array>
+#include <utility>
 #include "CaptureEnvironment.h"
 #include "GameClearScene.h"
 #include "Goal.h"
@@ -294,18 +296,17 @@ void GameRuntime::VerifyBuilding() {
 
 // 現在の配置可否を、表示用の状態番号へ変換する。
 int GameRuntime::PlacementStatus(Placement::Reason reason) const {
-    switch (reason) {
-    case Placement::Reason::Ready:
-        return 6;
-    case Placement::Reason::Occupied:
-        return 2;
-    case Placement::Reason::Outside:
-        return 8;
-    case Placement::Reason::PlayerOverlap:
-        return 9;
-    case Placement::Reason::NoInventory:
-        return 10;
-    default:
-        return 11;
+    static constexpr std::array<std::pair<Placement::Reason, int>, 5> statuses{{
+        {Placement::Reason::Ready, 6},
+        {Placement::Reason::Occupied, 2},
+        {Placement::Reason::Outside, 8},
+        {Placement::Reason::PlayerOverlap, 9},
+        {Placement::Reason::NoInventory, 10},
+    }};
+    for (const auto &[key, status] : statuses) {
+        if (key == reason) {
+            return status;
+        }
     }
+    return 11;
 }

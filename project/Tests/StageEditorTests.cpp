@@ -33,9 +33,18 @@
 #include "KingdomEditorChecks.h"
 #include "MovementWeatherChecks.h"
 #include "HarborActionEditorChecks.h"
+#include "DataDrivenChecks.h"
+#include "FullDataDrivenChecks.h"
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    VerifyDataDrivenInventory();
+    VerifyDataDrivenBlocks();
+    VerifyDataDrivenGraphicsDefinitions();
+    VerifyCellVisualDefinitions();
+    VerifyCourseAndEntryDefinitions();
+    VerifyEngineDataRegistrations();
+    VerifyScenePropertyRegistrations();
     VerifyMovementWeather();
     VerifyHarborActionEditorData();
     ResubmissionStateChecks::AerialStates();

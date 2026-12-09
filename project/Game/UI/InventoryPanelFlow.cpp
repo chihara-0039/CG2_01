@@ -1,4 +1,6 @@
-#include "InventoryPanelFlow.h"
+﻿#include "InventoryPanelFlow.h"
+#include <array>
+#include <utility>
 #include <cmath>
 
 class InventoryPanelFlow::State {
@@ -79,15 +81,16 @@ const InventoryPanelFlow::State &InventoryPanelFlow::StateFor(Phase phase) {
     static const OpeningState opening;
     static const OpenedState opened;
     static const ClosingState closing;
-    switch (phase) {
-    case Phase::Closed:
-        return closed;
-    case Phase::Opening:
-        return opening;
-    case Phase::Opened:
-        return opened;
-    case Phase::Closing:
-        return closing;
+    const std::array<std::pair<Phase, const State *>, 4> states{{
+        {Phase::Closed, &closed},
+        {Phase::Opening, &opening},
+        {Phase::Opened, &opened},
+        {Phase::Closing, &closing},
+    }};
+    for (const auto &[key, state] : states) {
+        if (key == phase) {
+            return *state;
+        }
     }
     return closed;
 }

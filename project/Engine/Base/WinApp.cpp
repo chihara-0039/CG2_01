@@ -1,4 +1,5 @@
 ﻿#include "WinApp.h"
+#include <array>
 #include <cstdint>
 #include <mmsystem.h>
 
@@ -174,11 +175,22 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
     }
 
 #endif
-    switch (msg) {
-    case WM_CLOSE:
-        SetCursor(LoadCursor(nullptr, IDC_ARROW));
-        PostQuitMessage(0);
-        return 0;
+    // ImGuiが処理しなかったメッセージを、OSメッセージと処理の対応表へ渡す。
+    struct Handler {
+        UINT message;
+        LRESULT (*execute)(HWND, WPARAM, LPARAM);
+    };
+    static constexpr std::array<Handler, 1> handlers{{
+        {WM_CLOSE, [](HWND, WPARAM, LPARAM) -> LRESULT {
+            SetCursor(LoadCursor(nullptr, IDC_ARROW));
+            PostQuitMessage(0);
+            return 0;
+        }},
+    }};
+    for (const auto &handler : handlers) {
+        if (handler.message == msg) {
+            return handler.execute(hwnd, wparam, lparam);
+        }
     }
     return DefWindowProcW(hwnd, msg, wparam, lparam);
 }

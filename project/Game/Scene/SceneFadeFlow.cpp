@@ -1,4 +1,6 @@
-#include "SceneFadeFlow.h"
+﻿#include "SceneFadeFlow.h"
+#include <array>
+#include <utility>
 #include <algorithm>
 #include <cmath>
 
@@ -77,15 +79,16 @@ const SceneFadeFlow::State &SceneFadeFlow::StateFor(Phase phase) {
     static const ClosingState closing;
     static const CoveredState covered;
     static const OpeningState opening;
-    switch (phase) {
-    case Phase::None:
-        return idle;
-    case Phase::FadingOut:
-        return closing;
-    case Phase::HoldingBlack:
-        return covered;
-    case Phase::FadingIn:
-        return opening;
+    const std::array<std::pair<Phase, const State *>, 4> states{{
+        {Phase::None, &idle},
+        {Phase::FadingOut, &closing},
+        {Phase::HoldingBlack, &covered},
+        {Phase::FadingIn, &opening},
+    }};
+    for (const auto &[key, state] : states) {
+        if (key == phase) {
+            return *state;
+        }
     }
     return idle;
 }

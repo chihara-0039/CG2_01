@@ -1,16 +1,22 @@
 #include "StageTransparencyPolicy.h"
+#include <array>
 
-// ステージごとの透過エリア判定を行う。
+namespace {
+struct Region {
+    int stage;
+    int minX, maxX, minY, maxY, minZ, maxZ;
+};
+// 透過対象の通路は範囲データで追加する。記載のないステージは通常表示。
+constexpr std::array<Region, 1> regions{{{1, 6, 15, 1, 3, 6, 6}}};
+}
+
+// ステージ番号と全軸の範囲を同じ手順で照合する。
 bool StageTransparencyPolicy::IsTransparencyArea(int stageIndex, int x, int y, int z) {
-    switch (stageIndex) {
-    case 0:
-        // ステージ0は壁透過用の特殊エリアを持たない。
-        return false;
-    case 1:
-        // ステージ1の通路部分だけを透過対象にし、他の壁は通常表示のままにする。
-        return x >= 6 && x <= 15 && y >= 1 && y <= 3 && z == 6;
-    default:
-        // 未定義ステージでは誤透過を避けるため、安全側でfalseに倒す。
-        return false;
+    for (const auto &region : regions) {
+        if (stageIndex == region.stage && x >= region.minX && x <= region.maxX &&
+            y >= region.minY && y <= region.maxY && z >= region.minZ && z <= region.maxZ) {
+            return true;
+        }
     }
+    return false;
 }

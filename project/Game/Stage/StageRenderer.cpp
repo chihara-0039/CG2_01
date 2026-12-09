@@ -1,4 +1,7 @@
 ﻿#include "StageRenderer.h"
+#include "BlockMaterialCatalog.h"
+#include "CellVisualCatalog.h"
+#include "SwitchColorCatalog.h"
 #include "IslandTurnDustSources.h"
 #include "RotationControlVisual.h"
 #include <array>
@@ -266,6 +269,29 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
 
 // セルの種類と編集モードから、表示オブジェクトと更新対象の索引を構築する。
 void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
+    // 所有中のモデルと更新先を一度だけ束ね、各セルは定義の番号で参照する。
+    const std::array<Model *, static_cast<size_t>(CellVisuals::ModelSource::Count)> models{{
+        nullptr, wallModel_.get(), ladderModel_.get(), bubbleModel_.get(), goalModel_.get(), doorModel_.get(),
+        pSwichModel_.get(), pBlockOnModel_.get(), crumbleModel_.get(), iceBlockModel_.get(), movingFloorModel_.get(),
+        keyModel_.get(), keyBlockModel_.get(), checkpointModel_.get(), spikeModel_.get(), onOffSwichModel_.get(),
+        onBlockModel_.get(), offBlockModel_.get(), collectibleKeyModel_.get()
+    }};
+    using Tint = decltype(&StageRenderer::ApplyPartTint);
+    static constexpr std::array<Tint, 5> tints{{nullptr, &StageRenderer::ApplyPartTint,
+        &StageRenderer::ApplyBubbleTint, &StageRenderer::ApplySwitchTint, &StageRenderer::ApplyKeyTint}};
+    using Register = void (*)(StageRenderer &, Object3d *, const Vector3 &, const Int3 &);
+    static constexpr std::array<Register, 9> registrations{{
+        nullptr,
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.wallObjects_.push_back(o); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.goalObjects_.push_back(o); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pSwitchObjects_.push_back({o,s,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pBlockObjects_.push_back({o,s,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.timedBlockInstances_.push_back({o,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.crumblingFloorInstances_.push_back({o,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.movingFloorInstances_.push_back({o,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.enemyInstances_.push_back({o,i}); },
+    }};
+
     // ステージマップの全セルを走査して、ブロックがある場所に対応するモデルのオブジェクトを生成していく
     for (int y = 0; y < stageMap.GetHeight(); y++) {
         // 深さ方向もループして、全てのセルをチェック
@@ -304,305 +330,100 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                     pedestal->SetEmissive(.04f);
                     continue;
                 }
-                switch (cell->type) {
-                // ブロックの種類が Ground（地面）の場合
-                case BlockType::Ground:
-                    CreateStageObject(ResolveTerrainModel(stageMap, *cell, {x, y, z}), position, blockScale_, {0, 0, 0},
-                                      BlockType::Ground);
-                    break;
-
-                // ブロックの種類が Wall（壁）の場合
-                case BlockType::Wall: {
-                    Object3d *obj = CreateStageObject(ResolveTerrainModel(stageMap, *cell, {x, y, z}), position,
-                                                      blockScale_, {0, 0, 0}, BlockType::Wall);
-
-                    // Wallだけを透明化対象として保存
-                    if (obj) {
-                        wallObjects_.push_back(obj);
-                    }
-
-                    if (cell->variant >= 1 && cell->variant <= 5) {
-                        const auto *part = stageMap.GetCustomPart(cell->variant);
-                        if (part) {
-                            if (UsesDioramaStyle(stageMap) && cell->variant == 1 && part->name == "RUIN-BRIDGE") {
-                                obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-                            } else {
-                                obj->SetColor({part->colorR, part->colorG, part->colorB, 1.0f});
-                            }
-                        }
-                    } else if (cell->variant == 6) {
-                        // プレイヤー設置の Wall (可愛いライトレッド)
-                        obj->SetColor({1.0f, 0.4f, 0.4f, 1.0f});
-                    }
-                } break;
-
-                // ブロックの種類が Ladder（はしご）の場合
-                case BlockType::Ladder: {
-                    Object3d *obj = CreateStageObject(ladderModel_.get(), position, blockScale_,
-                                                      {0.0f, cell->rotationY, 0.0f}, BlockType::Ladder);
-                    // Ladderだけを透明化対象として保存
-                    if (cell->variant >= 1 && cell->variant <= 5) {
-                        const auto *part = stageMap.GetCustomPart(cell->variant);
-                        if (part) {
-                            obj->SetColor({part->colorR, part->colorG, part->colorB, 1.0f});
-                        }
-                    } else if (cell->variant == 7) {
-                        // プレイヤー設置の Ladder (可愛いライトグリーン)
-                        obj->SetColor({0.4f, 1.0f, 0.4f, 1.0f});
-                    }
-                } break;
-
-                // ブロックの種類が BubblePickup（泡の回収アイテム）の場合
-                case BlockType::BubblePickup: {
-                    Object3d *obj =
-                        CreateStageObject(bubbleModel_.get(), position,
-                                          {blockScale_.x * 0.7f, blockScale_.y * 0.7f, blockScale_.z * 0.7f},
-                                          {0.0f, 0.0f, 0.0f}, BlockType::BubblePickup);
-                    int insideCustomId = UnpackBubbleCustomId(cell->variant);
-                    BlockType insideType = UnpackBubbleType(cell->variant);
-
-                    // カスタムパーツIDが1〜5の範囲内であれば、カスタムパーツの色を適用する
-                    if (insideCustomId >= 1 && insideCustomId <= 5) {
-                        const auto *part = stageMap.GetCustomPart(insideCustomId);
-                        if (part) {
-                            obj->SetColor({part->colorR, part->colorG, part->colorB, 1.0f});
-                        }
-                    } else {
-                        if (insideType == BlockType::Wall) {
-                            obj->SetColor({1.0f, 0.5f, 0.5f, 0.95f});
-                        } else if (insideType == BlockType::Ladder) {
-                            obj->SetColor({0.5f, 1.0f, 0.5f, 0.95f});
-                        } else {
-                            obj->SetColor({1.0f, 1.0f, 1.0f, 0.95f});
-                        }
-                    }
-                } break;
-
-                // ブロックの種類が Goal（ゴール）の場合
-                case BlockType::Goal:
-                    goalObjects_.push_back(CreateStageObject(
-                        goalModel_.get(), position, {blockScale_.x * 0.8f, blockScale_.y * 0.8f, blockScale_.z * 0.8f},
-                        {0.0f, 0.0f, 0.0f}, BlockType::Goal));
-                    break;
-
-                // ブロックの種類が Star（仮のアイテム）の場合
-                case BlockType::Star:
-                    CreateStageObject(wallModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::Star);
-                    break;
-                // ブロックの種類が Door (ドア) の場合
-                case BlockType::Door:
-                    CreateStageObject(doorModel_.get(), position, {0.6f, 0.6f, 0.6f}, {0.0f, 0.0f, 0.0f},
-                                      BlockType::Door);
-                    break;
-                    // ブロックの種類が PSwitch(Pスイッチ) の場合
-                case BlockType::PSwitch: {
-                    Vector3 scale = {0.6f, 0.6f, 0.6f};
-
-                    Object3d *obj =
-                        CreateStageObject(pSwichModel_.get(), position, scale, {0.0f, 0.0f, 0.0f}, BlockType::PSwitch);
-
-                    if (obj) {
-                        pSwitchObjects_.push_back({obj, scale, {x, y, z}});
-                    }
-                } break;
-
-                // ブロックの種類が PBlock（Pブロック）の場合
-                case BlockType::PBlock:
-
-                // Pブロックは、押されて消えている状態と、実体化している状態の両方があるため、描画オブジェクトを生成する際に状態に応じて色を変える
-                case BlockType::PBlockAppears: {
-                    Object3d *obj =
-                        CreateStageObject(pBlockOnModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f}, cell->type);
-
-                    if (obj) {
-                        if (!cell->isSolid) {
-                            // 押されて消えている状態（すり抜ける状態）は青色で半透明にする
-                            // ※マテリアルのアルファブレンドが有効になっている必要があります
-                            obj->SetColor({0.3f, 0.3f, 0.8f, 0.4f});
-                        } else {
-                            // 実体化している状態は元の色
-                            obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-                        }
-
-                        // リストで管理している場合は追加
-                        if (cell->type == BlockType::PBlock) {
-                            pBlockObjects_.push_back({obj, blockScale_, {x, y, z}});
-                        }
-                    }
-                } break;
-
-                // ブロックの種類が TimedBlock（時間で消える足場）の場合
-                case BlockType::TimedBlock: {
-                    Object3d *newObj = CreateStageObject(wallModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f},
-                                                         BlockType::TimedBlock);
-
-                    if (newObj) {
-                        TimedBlockInstance instance;
-                        instance.object = newObj;
-                        instance.cellIndex = {x, y, z};
-                        timedBlockInstances_.push_back(instance);
-                    }
-                } break;
-
-                // ブロックの種類が CrumblingFloor（崩れる足場）の場合
-                case BlockType::CrumblingFloor: {
-                    Object3d *newObj = CreateStageObject(crumbleModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f},
-                                                         BlockType::CrumblingFloor);
-
-                    // 生成に成功したら専用の管理リストに記録する
-                    if (newObj) {
-                        CrumblingFloorInstance instance;
-                        instance.object = newObj;
-                        instance.cellIndex = {x, y, z};
-                        crumblingFloorInstances_.push_back(instance);
-                    }
-                } break;
-                    // ブロックの種類が IceBlock（滑る足場）の場合
-                case BlockType::IceBlock:
-                    CreateStageObject(iceBlockModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f},
-                                      BlockType::IceBlock);
-                    break;
-                    // ブロックの種類が MovingFloor（動く足場）の場合
-                case BlockType::MovingFloor: {
-                    // 1. 3Dオブジェクトを生成 (既存の他のブロックと同様の生成処理)
-                    Object3d *newObj = CreateStageObject(movingFloorModel_.get(), position, blockScale_,
-                                                         {0.0f, cell->rotationY, 0.0f}, BlockType::MovingFloor);
-
-                    // 2. 生成に成功したら、更新用のリストに「オブジェクト」と「セルのインデックス」を記録
-                    if (newObj) {
-
-                        newObj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-
-                        MovingFloorInstance instance;
-                        instance.object = newObj;
-                        instance.cellIndex = {x, y, z}; // 現在ループで走査中の [x, y, z]
-                        movingFloorInstances_.push_back(instance);
-                    }
-                } break;
-                    // 鍵の場合
-                case BlockType::Key: {
-                    auto *key = CreateStageObject(cell->variant == 1 ? collectibleKeyModel_.get() : keyModel_.get(),
-                                                  position, blockScale_, {0, 0, 0});
-                    key->SetColor(cell->variant == 1 ? Vector4{1, .78f, .25f, 1} : Vector4{.60f, .80f, 1, 1});
-                    key->SetMetallic(.3f);
-                    key->SetEmissive(cell->variant == 1 ? .12f : .02f);
-                    break;
+                const auto *definition = CellVisuals::Get(cell->type);
+                if (!definition) {
+                    continue;
                 }
-                    // 鍵ブロックの場合
-                case BlockType::KeyBlock:
-                    CreateStageObject(keyBlockModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f});
-                    break;
-                case BlockType::Checkpoint:
-                    CreateStageObject(checkpointModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f});
-                    break;
-
-                //トゲの場合
-                case BlockType::Spike: {
-                    CreateStageObject(spikeModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::Spike);
-                } break;
-
-                // ブロックの種類が EnemyWalker（歩く敵）の場合
-                case BlockType::EnemyWalker: {
-                    Object3d *obj =
-                        CreateStageObject(bubbleModel_.get(), // 球体モデルを流用
-                                          position, {blockScale_.x * 0.6f, blockScale_.y * 0.6f, blockScale_.z * 0.6f},
-                                          {0.0f, 0.0f, 0.0f}, BlockType::EnemyWalker);
-                    if (obj) {
-                        obj->SetColor({0.7f, 0.1f, 0.7f, 1.0f}); // 紫色の敵
-                        EnemyInstance inst;
-                        inst.object = obj;
-                        inst.cellIndex = {x, y, z};
-                        enemyInstances_.push_back(inst);
-                    }
-                } break;
-
-                // ブロックの種類が EnemyFlyer（飛行する敵）の場合
-                case BlockType::EnemyFlyer: {
-                    Object3d *obj =
-                        CreateStageObject(bubbleModel_.get(), position,
-                                          {blockScale_.x * 0.6f, blockScale_.y * 0.6f, blockScale_.z * 0.6f},
-                                          {0.0f, 0.0f, 0.0f}, BlockType::EnemyFlyer);
-                    if (obj) {
-                        obj->SetColor({0.8f, 0.8f, 0.1f, 1.0f}); // 黄色の敵
-                        EnemyInstance inst;
-                        inst.object = obj;
-                        inst.cellIndex = {x, y, z};
-                        enemyInstances_.push_back(inst);
-                    }
-                } break;
-
-                // ブロックの種類が EnemyChaser（追尾する敵）の場合
-                case BlockType::EnemyChaser: {
-                    Object3d *obj =
-                        CreateStageObject(bubbleModel_.get(), position,
-                                          {blockScale_.x * 0.6f, blockScale_.y * 0.6f, blockScale_.z * 0.6f},
-                                          {0.0f, 0.0f, 0.0f}, BlockType::EnemyChaser);
-                    if (obj) {
-                        obj->SetColor({0.1f, 0.8f, 0.8f, 1.0f}); // シアンの敵
-                        EnemyInstance inst;
-                        inst.object = obj;
-                        inst.cellIndex = {x, y, z};
-                        enemyInstances_.push_back(inst);
-                    }
-                } break;
-
-                // ブロックの種類が EnemyShooter（弾を撃つ敵）の場合
-                case BlockType::OnOffSwitch: {
-                    Object3d *obj =
-                        CreateStageObject(onOffSwichModel_.get(), // 専用モデルを使用
-                                          position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OnOffSwitch);
-                    if (obj) {
-                        if (stageMap.IsOnState()) {
-                            obj->SetColor({1.0f, 0.2f, 0.2f, 1.0f}); // 最初はON（赤）
-                        } else {
-                            obj->SetColor({0.2f, 0.2f, 1.0f, 1.0f}); // OFF（青）
-                        }
-                    }
-                } break;
-
-                // ブロックの種類が OnBlock（ONブロック）の場合
-                case BlockType::OnBlock: {
-                    Object3d *obj = CreateStageObject(onBlockModel_.get(), // 専用モデルを使用
-                                                      position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OnBlock);
-                    if (obj) {
-                        if (stageMap.IsOnState()) {
-                            obj->SetColor({1.0f, 0.2f, 0.2f, 1.0f}); // 最初はON（赤・不透明で出現）
-                        } else {
-                            obj->SetColor({1.0f, 0.2f, 0.2f, 0.3f}); // OFF（赤・透明で消滅）
-                        }
-                    }
-                } break;
-
-                // ブロックの種類が OffBlock（OFFブロック）の場合
-                case BlockType::OffBlock: {
-                    Object3d *obj = CreateStageObject(offBlockModel_.get(), // 専用モデルを使用
-                                                      position, blockScale_, {0.0f, 0.0f, 0.0f}, BlockType::OffBlock);
-                    if (obj) {
-                        if (!stageMap.IsOnState()) {
-                            obj->SetColor({0.2f, 0.2f, 1.0f, 1.0f}); // 最初はOFF（青・不透明で出現）
-                        } else {
-                            obj->SetColor({0.2f, 0.2f, 1.0f, 0.3f}); // ON（青・透明で消滅）
-                        }
-                    }
-                } break;
-
-                // ブロックの種類が TransparentBlock（透明ブロック）の場合
-                case BlockType::TransparentBlock: {
-                    Object3d *obj = CreateStageObject(wallModel_.get(), position, blockScale_, {0.0f, 0.0f, 0.0f},
-                                                      BlockType::TransparentBlock);
-
-                    if (obj) {
-                        obj->SetColor({1.0f, 1.0f, 1.0f, 0.35f});
-                    }
-                } break;
-
-                // ブロックの種類が不明な場合は何もしない
-                default:
-                    break;
+                auto source = definition->model;
+                if (definition->alternate && cell->variant == definition->alternateVariant) {
+                    source = *definition->alternate;
                 }
+                Model *model = source == CellVisuals::ModelSource::Terrain
+                                   ? ResolveTerrainModel(stageMap, *cell, {x,y,z})
+                                   : models[static_cast<size_t>(source)];
+                const Vector3 base = definition->relativeScale ? blockScale_ : Vector3{1,1,1};
+                const Vector3 scale{base.x * definition->scale, base.y * definition->scale, base.z * definition->scale};
+                const Vector3 rotation{0, definition->rotate ? cell->rotationY : 0, 0};
+                auto *object = CreateStageObject(model, position, scale, rotation, definition->material.value_or(cell->type));
+                if (!object) {
+                    continue;
+                }
+                if (definition->color) {
+                    object->SetColor(*definition->color);
+                }
+                if (const auto tint = tints[static_cast<size_t>(definition->tint)]) {
+                    std::invoke(tint, *this, stageMap, *cell, *object);
+                }
+                if (const auto record = registrations[static_cast<size_t>(definition->track)]) {
+                    record(*this, object, scale, {x,y,z});
+                }
+
             }
         }
     }
+}
+
+// 複合パーツの登録色を優先し、旧配置用variantの色も対応表から適用する。
+void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+    if (cell.variant >= 1 && cell.variant <= 5) {
+        if (const auto *part = map.GetCustomPart(cell.variant)) {
+            const bool miniatureBridge = cell.type == BlockType::Wall && UsesDioramaStyle(map) &&
+                                         cell.variant == 1 && part->name == "RUIN-BRIDGE";
+            object.SetColor(miniatureBridge ? Vector4{1,1,1,1} : Vector4{part->colorR,part->colorG,part->colorB,1});
+        }
+        return;
+    }
+    struct VariantColor { BlockType type; int variant; Vector4 color; };
+    static constexpr std::array<VariantColor, 2> colors{{
+        {BlockType::Wall, 6, {1,.4f,.4f,1}}, {BlockType::Ladder, 7, {.4f,1,.4f,1}}
+    }};
+    for (const auto &entry : colors) {
+        if (entry.type == cell.type && entry.variant == cell.variant) {
+            object.SetColor(entry.color);
+            return;
+        }
+    }
+}
+
+// シャボン玉はカスタムパーツの色、または中身の種類の色を使う。
+void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+    const int id = UnpackBubbleCustomId(cell.variant);
+    if (id >= 1 && id <= 5) {
+        if (const auto *part = map.GetCustomPart(id)) {
+            object.SetColor({part->colorR,part->colorG,part->colorB,1});
+        }
+        return;
+    }
+    static constexpr std::array<std::pair<BlockType, Vector4>, 2> colors{{
+        {BlockType::Wall, {1,.5f,.5f,.95f}}, {BlockType::Ladder, {.5f,1,.5f,.95f}}
+    }};
+    Vector4 color{1,1,1,.95f};
+    for (const auto &[type, value] : colors) {
+        if (type == UnpackBubbleType(cell.variant)) {
+            color = value;
+            break;
+        }
+    }
+    object.SetColor(color);
+}
+
+// 初回生成にも更新時と同じスイッチ配色を使う。
+void StageRenderer::ApplySwitchTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+    if (const auto color = SwitchColors::Get(cell.type, map.IsOnState(), cell.isSolid)) {
+        object.SetColor(*color);
+    }
+}
+
+// 収集鍵と旧ギミック鍵で異なる色・発光だけを選び、設定手順を共有する。
+void StageRenderer::ApplyKeyTint(const StageMap &, const MapCell &cell, Object3d &object) {
+    struct Appearance { Vector4 color; float emissive; };
+    static constexpr std::array<Appearance, 2> colors{{
+        {{.60f,.80f,1,1}, .02f}, {{1,.78f,.25f,1}, .12f}
+    }};
+    const auto &appearance = colors[cell.variant == 1];
+    object.SetColor(appearance.color);
+    object.SetMetallic(.3f);
+    object.SetEmissive(appearance.emissive);
 }
 
 // 一括描画対象の個別GPUバッファを数え、不要な確保の再発を検出する。
@@ -1089,12 +910,8 @@ void StageRenderer::ApplyOnOffVisualState(const StageMap &stageMap) {
         return;
     }
     for (const auto &[type, obj] : onOffVisualObjects_) {
-        if (type == BlockType::OnOffSwitch) {
-            obj->SetColor(isOn ? Vector4{1, .2f, .2f, 1} : Vector4{.2f, .2f, 1, 1});
-        } else if (type == BlockType::OnBlock) {
-            obj->SetColor({1, .2f, .2f, isOn ? 1.0f : .3f});
-        } else {
-            obj->SetColor({.2f, .2f, 1, isOn ? .3f : 1.0f});
+        if (const auto color = SwitchColors::Get(type, isOn, false)) {
+            obj->SetColor(*color);
         }
     }
     // 半透明グループへの所属も、スイッチが変わった時だけ更新する。
@@ -1149,73 +966,12 @@ Object3d *StageRenderer::CreateStageObject(Model *model, const Vector3 &position
     obj->SetPosition(position);
     obj->SetScale(scale);
     obj->SetRotation(rotation);
-    obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f}); // 確実に色をリセット
-    obj->SetShininess(0.3f);                 // パラメータを確実にリセット
-    obj->SetMetallic(0.0f);                  // パラメータを確実にリセット
-    obj->SetEmissive(0.0f);                  // 発光も確実にリセット
-
-    // 高品質マイクロマテリアル設定の自動適用
-    switch (type) {
-    case BlockType::Ground:
-        obj->SetShininess(0.3f);
-        obj->SetMetallic(0.0f);
-        obj->SetEmissive(0.0f);
-        break;
-    case BlockType::Wall:
-        obj->SetShininess(0.4f);
-        obj->SetMetallic(0.0f);
-        obj->SetEmissive(0.0f);
-        obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-        break;
-
-    case BlockType::TransparentBlock:
-        obj->SetShininess(0.4f);
-        obj->SetMetallic(0.0f);
-        obj->SetEmissive(0.0f);
-        obj->SetColor({1.0f, 1.0f, 1.0f, 0.35f});
-        break;
-
-    case BlockType::Ladder:
-        obj->SetShininess(0.5f);
-        obj->SetMetallic(0.2f);
-        obj->SetEmissive(0.0f);
-        break;
-    case BlockType::IceBlock:
-        obj->SetShininess(0.95f);
-        obj->SetMetallic(0.7f);
-        obj->SetEmissive(0.1f);
-        break;
-    case BlockType::Goal:
-    case BlockType::Star:
-        obj->SetShininess(0.8f);
-        obj->SetMetallic(0.5f);
-        obj->SetEmissive(0.7f);
-        break;
-    case BlockType::CrumblingFloor:
-        obj->SetShininess(0.15f);
-        obj->SetMetallic(0.0f);
-        obj->SetEmissive(0.0f);
-        break;
-    case BlockType::MovingFloor:
-        obj->SetShininess(0.7f);
-        obj->SetMetallic(0.4f);
-        obj->SetEmissive(0.0f);
-        obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-        break;
-    case BlockType::PSwitch:
-    case BlockType::PBlock:
-        obj->SetShininess(0.8f);
-        obj->SetMetallic(0.3f);
-        obj->SetEmissive(0.4f);
-        break;
-    case BlockType::BubblePickup:
-        obj->SetShininess(1.0f);
-        obj->SetMetallic(0.0f);
-        obj->SetEmissive(20.0f); // さらに強く発光させる（アルファ乗算負けしないように）
-        break;
-    default:
-        break;
-    }
+    // プールから再利用したオブジェクトにも、登録された全マテリアル値を適用し直す。
+    const auto &material = BlockMaterials::Get(type);
+    obj->SetColor({1, 1, 1, material.alpha});
+    obj->SetShininess(material.shininess);
+    obj->SetMetallic(material.metallic);
+    obj->SetEmissive(material.emissive);
 
     // Matte miniature materials reuse the existing instance draw and shadow passes.
     if (model == dioramaGrass_.get() || model == dioramaStone_.get() || model == dioramaBridge_.get()) {

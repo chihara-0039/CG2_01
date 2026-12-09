@@ -1,4 +1,5 @@
-#pragma once
+﻿#pragma once
+#include "PostEffectCatalog.h"
 #include "DirectXCommon.h"
 #include "MyMath.h"
 #include <wrl/client.h>
@@ -176,19 +177,7 @@ class PostProcessRenderer {
     ID3D12Resource *depthStencilResource_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12RootSignature>
         copyRootSignature_; ///< コピー/エフェクト用 RootSignature (SRV t0, CBV b0)
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> copyPipelineState_;             ///< 通常コピー PSO (エフェクトなし)
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> grayscalePipelineState_;        ///< グレースケール PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> sepiaPipelineState_;            ///< セピア調 PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> vignettePipelineState_;         ///< ヴィネッティング PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> boxFilter3x3PipelineState_;     ///< 3x3 BoxFilter PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> boxFilter5x5PipelineState_;     ///< 5x5 BoxFilter PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> gaussianFilterPipelineState_;   ///< GaussianFilter PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> luminanceOutlinePipelineState_; ///< LuminanceBasedOutline PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> depthOutlinePipelineState_;     ///< DepthBasedOutline PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> radialBlurPipelineState_;       ///< RadialBlur PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> dissolvePipelineState_;         ///< Dissolve PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> randomPipelineState_;           ///< Random PSO
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> bloomPipelineState_;            ///< Bloom PSO
+    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, PostEffects::Catalog.size()> pipelineStates_;
     Microsoft::WRL::ComPtr<ID3D12Resource> vignetteConstantBuffer_;   ///< ヴィネット用定数バッファ (Upload ヒープ)
     Microsoft::WRL::ComPtr<ID3D12Resource> outlineConstantBuffer_;    ///< Outline用定数バッファ (Upload ヒープ)
     Microsoft::WRL::ComPtr<ID3D12Resource> radialBlurConstantBuffer_; ///< RadialBlur用定数バッファ
