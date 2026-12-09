@@ -1,4 +1,4 @@
-#include "GameRuntime.h"
+﻿#include "GameRuntime.h"
 #include "EditorWorkspaceLayout.h"
 #include "../Stage/StageEditorLabels.h"
 #include "externals/imgui/imgui.h"
@@ -12,32 +12,7 @@
 namespace {
 // ポストエフェクト番号をUI表示名へ変換する。
 const char *GetPostEffectShowcaseName(int mode) {
-    switch (mode) {
-    case 1:
-        return "Grayscale";
-    case 2:
-        return "Sepia";
-    case 3:
-        return "Vignetting";
-    case 4:
-        return "BoxFilter 3x3";
-    case 5:
-        return "BoxFilter 5x5";
-    case 6:
-        return "GaussianFilter / Smoothing";
-    case 7:
-        return "LuminanceBasedOutline";
-    case 8:
-        return "DepthBasedOutline";
-    case 9:
-        return "RadialBlur";
-    case 10:
-        return "Dissolve";
-    case 11:
-        return "Random";
-    default:
-        return "Normal";
-    }
+    return PostEffects::Get(mode).name;
 }
 }
 
@@ -289,67 +264,85 @@ void GameRuntime::DrawEditorBottomImGui(const EditorWorkspaceLayout &layout) {
     ImGui::SetNextWindowPos(ImVec2(layout.viewportX, io.DisplaySize.y - layout.bottomPanelHeight), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(layout.viewportWidth, layout.bottomPanelHeight), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(1.0f);
-    ImGui::Begin(currentMode_ == AppMode::StageEditor ? "いつでも見られる操作ガイド" : "操作・タイムライン", nullptr,
-                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+    // モードと表示パネルを登録し、利用可能性・見出し・描画を同じ入口で扱う。
+    struct Panel {
+        AppMode mode;
+        void (*draw)(GameRuntime &);
+        bool (*available)(GameRuntime &) = nullptr;
+        const char *title = "操作・タイムライン";
+    };
+    static constexpr std::array<Panel, 9> panels{{
+        {AppMode::SkinningEditor, [](GameRuntime &game) {
+            game.DrawSkinningTimelineImGui();
+        }, [](GameRuntime &game) { return static_cast<bool>(game.skinningEditorInitialized_ && game.skinningEditor_.HasPreviewObject()); }},
+        {AppMode::EffectPreview, [](GameRuntime &game) {
+            game.DrawEffectQuickControlsImGui();
+        }},
+        {AppMode::GamePlay, [](GameRuntime &game) {
+            game.DrawGameplayStatusImGui();
+        }, [](GameRuntime &game) { return static_cast<bool>(game.player_); }},
+        {AppMode::StageEditor, [](GameRuntime &game) {
+            game.DrawStageQuickGuideImGui();
+        }, nullptr, "いつでも見られる操作ガイド"},
+        {AppMode::GamePlay_BlockPlace, [](GameRuntime &game) {
+            game.DrawPlacementStatusImGui();
+        }},
+        {AppMode::EffectShowcase, [](GameRuntime &game) {
+            game.DrawEffectShowcaseStatusImGui();
+        }},
+        {AppMode::PostEffectShowcase, [](GameRuntime &game) {
+            game.DrawPostEffectStatusImGui();
+        }},
+        {AppMode::StageSelect, [](GameRuntime &game) {
+            ImGui::TextColored(ImVec4(0.4f, 0.85f, 1.0f, 1.0f), "[ Stage Select ]");
+            ImGui::Text("Choose a stage from the center view.");
+            ImGui::Text("Only stage selection UI is active in this mode.");
+        }},
+        {AppMode::DebugView, [](GameRuntime &game) {
+            ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "[ Debug View ]");
+            ImGui::Text("General object, terrain, sprite, and particle checks.");
 
-    if (currentMode_ == AppMode::SkinningEditor && skinningEditorInitialized_ && skinningEditor_.HasPreviewObject()) {
-        DrawSkinningTimelineImGui();
-    } else if (currentMode_ == AppMode::EffectPreview) {
-        DrawEffectQuickControlsImGui();
-
-    } else if (currentMode_ == AppMode::GamePlay && player_) {
-        DrawGameplayStatusImGui();
-    } else if (currentMode_ == AppMode::StageEditor) {
-        DrawStageQuickGuideImGui();
-    } else if (currentMode_ == AppMode::GamePlay_BlockPlace) {
-        DrawPlacementStatusImGui();
-    } else if (currentMode_ == AppMode::EffectShowcase) {
-        DrawEffectShowcaseStatusImGui();
-    } else if (currentMode_ == AppMode::PostEffectShowcase) {
-        DrawPostEffectStatusImGui();
-    } else if (currentMode_ == AppMode::StageSelect) {
-        ImGui::TextColored(ImVec4(0.4f, 0.85f, 1.0f, 1.0f), "[ Stage Select ]");
-        ImGui::Text("Choose a stage from the center view.");
-        ImGui::Text("Only stage selection UI is active in this mode.");
-
-    } else if (currentMode_ == AppMode::DebugView) {
-        ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "[ Debug View ]");
-        ImGui::Text("General object, terrain, sprite, and particle checks.");
-
-        if (ImGui::CollapsingHeader("Player Settings")) {
-            ImGui::SliderFloat("Player Glow", &playerGlow_, 0.0f, 5.0f);
-            if (player_) {
-                player_->SetGlow(playerGlow_);
-            }
-            if (skinningEditorInitialized_ && player_) {
-                skinningEditor_.DrawDebugViewAttachmentImGui(player_->GetSkinnedObject());
-            }
-        }
-
-        ImGui::SeparatorText("Debug View Controls");
-        ImGui::Text("W/A/S/D or Left Stick : Move");
-        ImGui::Text("SPACE or Xbox A       : Jump");
-        ImGui::Text("Mouse Drag / Right Stick : Camera");
-        ImGui::Text("Mouse Wheel / Triggers   : Zoom");
-
-        if (ImGui::CollapsingHeader("Environment Map", ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGui::SliderFloat("Debug Objects", &debugObjectEnvironmentCoefficient_, 0.0f, 1.0f);
-            ImGui::SliderFloat("Terrain", &terrainEnvironmentCoefficient_, 0.0f, 1.0f);
-            ImGui::SliderFloat("Player", &playerEnvironmentCoefficient_, 0.0f, 1.0f);
-
-            for (auto &obj : objectList) {
-                if (obj) {
-                    obj->SetEnvironmentCoefficient(debugObjectEnvironmentCoefficient_);
+            if (ImGui::CollapsingHeader("Player Settings")) {
+                ImGui::SliderFloat("Player Glow", &game.playerGlow_, 0.0f, 5.0f);
+                if (game.player_) {
+                    game.player_->SetGlow(game.playerGlow_);
+                }
+                if (game.skinningEditorInitialized_ && game.player_) {
+                    game.skinningEditor_.DrawDebugViewAttachmentImGui(game.player_->GetSkinnedObject());
                 }
             }
-            if (terrainObject_) {
-                terrainObject_->SetEnvironmentCoefficient(terrainEnvironmentCoefficient_);
-            }
-            if (player_) {
-                player_->SetEnvironmentCoefficient(playerEnvironmentCoefficient_);
-            }
-        }
 
+            ImGui::SeparatorText("Debug View Controls");
+            ImGui::Text("W/A/S/D or Left Stick : Move");
+            ImGui::Text("SPACE or Xbox A       : Jump");
+            ImGui::Text("Mouse Drag / Right Stick : Camera");
+            ImGui::Text("Mouse Wheel / Triggers   : Zoom");
+
+            if (ImGui::CollapsingHeader("Environment Map", ImGuiTreeNodeFlags_DefaultOpen)) {
+                ImGui::SliderFloat("Debug Objects", &game.debugObjectEnvironmentCoefficient_, 0.0f, 1.0f);
+                ImGui::SliderFloat("Terrain", &game.terrainEnvironmentCoefficient_, 0.0f, 1.0f);
+                ImGui::SliderFloat("Player", &game.playerEnvironmentCoefficient_, 0.0f, 1.0f);
+
+                for (auto &obj : game.objectList) {
+                    if (obj) {
+                        obj->SetEnvironmentCoefficient(game.debugObjectEnvironmentCoefficient_);
+                    }
+                }
+                if (game.terrainObject_) {
+                    game.terrainObject_->SetEnvironmentCoefficient(game.terrainEnvironmentCoefficient_);
+                }
+                if (game.player_) {
+                    game.player_->SetEnvironmentCoefficient(game.playerEnvironmentCoefficient_);
+                }
+            }
+        }},
+    }};
+    const auto panel = std::find_if(panels.begin(), panels.end(), [&](const auto &entry) { return entry.mode == currentMode_; });
+    ImGui::Begin(panel != panels.end() ? panel->title : "操作・タイムライン", nullptr,
+                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+
+    if (panel != panels.end() && (!panel->available || panel->available(*this))) {
+        panel->draw(*this);
     } else {
         ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "[ Application Status ]");
         ImGui::Text("No mode-specific tools.");

@@ -1,5 +1,6 @@
 #pragma once
 #include "../Stage/StageMap.h" // BlockTypeを使用するため
+#include "InventoryBlockCatalog.h"
 
 // プレイヤーが所持している配置可能ブロックの種類別・カスタム別個数を管理する。
 class BlockInventory {
@@ -24,10 +25,6 @@ class BlockInventory {
     bool HasBlock() const; // 後方互換用。何か1つでも所持しているかを返す。
 
   private:
-    int wallCount_ = 0;
-    int ladderCount_ = 0;
-    int iceCount_ = 0;
-    int movingCount_ = 0;
-    int crumbleCount_ = 0;
-    int customCounts_[5] = {0, 0, 0, 0, 0}; // カスタムパーツID 1～5 の所持数
+    static int Slot(BlockType type, int customId);
+    std::array<int, InventoryBlocks::Catalog.size() + InventoryBlocks::CustomSlots> counts_{};
 };

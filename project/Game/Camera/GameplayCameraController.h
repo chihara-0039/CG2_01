@@ -148,18 +148,6 @@ class GameplayCameraController {
     float initialPivotYOffset_ = 8.0f;
     bool followPlayerMode_ = true;
 
-    struct CameraPreset {
-        float angle;
-        float pitch;
-        float distanceRate;
-        float heightRate;
-        float fov;
-        float pivotYRate;
-
-        bool enableWallTransparency;
-
-        float wallTransparencyAlpha;
-    };
 
     //透過させるか
     bool enableWallTransparency_ = true;

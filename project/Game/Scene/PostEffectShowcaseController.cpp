@@ -1,4 +1,4 @@
-#include "PostEffectShowcaseController.h"
+﻿#include "PostEffectShowcaseController.h"
 
 #include "Input.h"
 #include "ParticleManager.h"
@@ -13,31 +13,26 @@ struct PostEffectBinding {
     BYTE key;
     int mode;
     const char *keyLabel;
-    const char *effectName;
 };
 
 constexpr PostEffectBinding kBindings[] = {
-    {DIK_1, 1, "1", "Grayscale"},
-    {DIK_2, 3, "2", "Vignetting"},
-    {DIK_3, 6, "3", "GaussianFilter / Smoothing"},
-    {DIK_4, 4, "4", "BoxFilter 3x3"},
-    {DIK_5, 5, "5", "BoxFilter 5x5"},
-    {DIK_6, 7, "6", "LuminanceBasedOutline"},
-    {DIK_7, 8, "7", "DepthBasedOutline"},
-    {DIK_8, 9, "8", "RadialBlur"},
-    {DIK_9, 10, "9", "Dissolve"},
-    {DIK_0, 11, "0", "Random"},
+    {DIK_1, 1, "1"},
+    {DIK_2, 3, "2"},
+    {DIK_3, 6, "3"},
+    {DIK_4, 4, "4"},
+    {DIK_5, 5, "5"},
+    {DIK_6, 7, "6"},
+    {DIK_7, 8, "7"},
+    {DIK_8, 9, "8"},
+    {DIK_9, 10, "9"},
+    {DIK_0, 11, "0"},
 };
 
 // ポストエフェクトの番号を、画面に表示する名前へ変換する。
 const char *GetEffectName(int mode) {
-    for (const PostEffectBinding &binding : kBindings) {
-        if (binding.mode == mode) {
-            return binding.effectName;
-        }
-    }
-    return mode == 2 ? "Sepia" : "Normal";
+    return PostEffects::Get(mode).name;
 }
+
 } // namespace
 
 void PostEffectShowcaseController::Reset(PostProcessRenderer &postProcess) {
@@ -215,7 +210,7 @@ void PostEffectShowcaseController::DrawImGui(const PostProcessRenderer &postProc
     ImGui::TextUnformatted("Particle effects are disabled so each screen-space effect is easy to inspect.");
     ImGui::Columns(2, "PostEffectOnlyKeyColumns", false);
     for (int i = 0; i < static_cast<int>(std::size(kBindings)); ++i) {
-        ImGui::Text("%s : %s", kBindings[i].keyLabel, kBindings[i].effectName);
+        ImGui::Text("%s : %s", kBindings[i].keyLabel, GetEffectName(kBindings[i].mode));
         if (i == 4) {
             ImGui::NextColumn();
         }

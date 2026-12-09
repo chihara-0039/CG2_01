@@ -1,4 +1,5 @@
-#include "ParticleManager.h"
+﻿#include "ParticleManager.h"
+#include "ParticleRenderCatalog.h"
 #include "ParticleBillboard.h"
 #include "IParticleCollisionWorld.h"
 #include <algorithm>
@@ -106,32 +107,24 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
         group.ringInstanceCount = 0;
         group.cylinderInstanceCount = 0;
 
+        // グループごとの出力先を束ね、粒子の描画方式だけで参照先を選ぶ。
+        struct Batch { uint32_t *count; uint32_t *groupCount; InstanceData *data; };
+        const std::array<Batch, 4> batches{{
+            {&planeInstanceCount_, &group.planeInstanceCount, instancingDataMapped_},
+            {&cloudInstanceCount_, &group.cloudInstanceCount, cloudInstancingDataMapped_},
+            {&ringInstanceCount_, &group.ringInstanceCount, ringInstancingDataMapped_},
+            {&cylinderInstanceCount_, &group.cylinderInstanceCount, cylinderInstancingDataMapped_}
+        }};
         // 透過粒子は奥から描く。作業領域を再利用し、奥行きの再計算も避ける。
         drawOrder_.Build(group.particles, viewMatrix);
         for (const auto &entry : drawOrder_.Entries()) {
             const Particle &particle = *entry.particle;
-            uint32_t *indexPtr = &planeInstanceCount_;
-            uint32_t *groupCountPtr = &group.planeInstanceCount;
-            InstanceData *instancingData = instancingDataMapped_;
-            bool useBillboard = !particle.worldAligned;
-
-            // 土煙も発光させず、雲と同じ通常の半透明合成で描く。
-            if (particle.type == Particle::Type::StormCloud || particle.type == Particle::Type::Dust ||
-                particle.type == Particle::Type::Debris ||
-                (particle.type == Particle::Type::Accent && particle.shape == 0)) {
-                indexPtr = &cloudInstanceCount_;
-                groupCountPtr = &group.cloudInstanceCount;
-                instancingData = cloudInstancingDataMapped_;
-            } else if (particle.type == Particle::Type::Ring) {
-                indexPtr = &ringInstanceCount_;
-                groupCountPtr = &group.ringInstanceCount;
-                instancingData = ringInstancingDataMapped_;
-            } else if (particle.type == Particle::Type::Cylinder) {
-                indexPtr = &cylinderInstanceCount_;
-                groupCountPtr = &group.cylinderInstanceCount;
-                instancingData = cylinderInstancingDataMapped_;
-                useBillboard = false;
-            }
+            const auto kind = ParticleRendering::Get(particle.type, particle.shape);
+            const auto &batch = batches[static_cast<size_t>(kind)];
+            uint32_t *indexPtr = batch.count;
+            uint32_t *groupCountPtr = batch.groupCount;
+            InstanceData *instancingData = batch.data;
+            const bool useBillboard = !particle.worldAligned && kind != ParticleRendering::Batch::Cylinder;
 
             uint32_t &index = *indexPtr;
 

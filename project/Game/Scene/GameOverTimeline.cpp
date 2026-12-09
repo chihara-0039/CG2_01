@@ -1,4 +1,6 @@
-#include "GameOverTimeline.h"
+﻿#include "GameOverTimeline.h"
+#include <array>
+#include <utility>
 #include <algorithm>
 #include <cmath>
 namespace {
@@ -113,17 +115,17 @@ const GameOverTimeline::Flow::State &GameOverTimeline::Flow::StateFor(Phase phas
     static const MenuState menu;
     static const RevealState reveal;
     static const LeavingState leaving;
-    switch (phase) {
-    case Phase::Inactive:
-        return inactive;
-    case Phase::Failure:
-        return failure;
-    case Phase::Menu:
-        return menu;
-    case Phase::Reveal:
-        return reveal;
-    case Phase::Leaving:
-        return leaving;
+    const std::array<std::pair<Phase, const State *>, 5> states{{
+        {Phase::Inactive, &inactive},
+        {Phase::Failure, &failure},
+        {Phase::Menu, &menu},
+        {Phase::Reveal, &reveal},
+        {Phase::Leaving, &leaving},
+    }};
+    for (const auto &[key, state] : states) {
+        if (key == phase) {
+            return *state;
+        }
     }
     return inactive;
 }

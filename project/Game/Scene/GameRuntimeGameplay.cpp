@@ -1,4 +1,4 @@
-// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
+﻿// プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
 #include "GameRuntime.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"
@@ -646,27 +646,36 @@ void GameRuntime::UpdatePauseMenu() {
 
     // 従来のショートカットも、同じメニュー操作として扱う。
     auto action = static_cast<PauseMenuAction>(pauseMenuSelection_);
-    if (input->TriggerKey(DIK_T) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
-        action = PauseMenuAction::Title;
-    } else if (input->TriggerControllerButton(XINPUT_GAMEPAD_Y)) {
-        action = PauseMenuAction::StageSelect;
-    } else if (!MenuNavigation::Confirm(*input)) {
+    struct Shortcut { BYTE key; WORD button; PauseMenuAction action; };
+    static constexpr std::array<Shortcut, 2> shortcuts{{
+        {DIK_T, XINPUT_GAMEPAD_X, PauseMenuAction::Title},
+        {0, XINPUT_GAMEPAD_Y, PauseMenuAction::StageSelect}
+    }};
+    bool shortcutTriggered = false;
+    for (const auto &shortcut : shortcuts) {
+        if ((shortcut.key != 0 && input->TriggerKey(shortcut.key)) || input->TriggerControllerButton(shortcut.button)) {
+            action = shortcut.action;
+            shortcutTriggered = true;
+            break;
+        }
+    }
+    if (!shortcutTriggered && !MenuNavigation::Confirm(*input)) {
         return;
     }
 
-    switch (action) {
-    case PauseMenuAction::Resume:
-        isGamePaused_ = false;
-        break;
-    case PauseMenuAction::StageSelect:
-        ReturnToStageSelect();
-        break;
-    case PauseMenuAction::Title:
-        isGamePaused_ = false;
-        RequestSceneChange(SceneType::Title);
-        break;
-    case PauseMenuAction::Count:
-        break;
+    // メニューの並びと実行処理を登録し、同じ決定処理から呼び出す。
+    using Execute = void (*)(GameRuntime &);
+    static constexpr std::array<Execute, 3> actions{{
+        [](GameRuntime &game) { game.isGamePaused_ = false; },
+        [](GameRuntime &game) { game.ReturnToStageSelect(); },
+        [](GameRuntime &game) {
+            game.isGamePaused_ = false;
+            game.RequestSceneChange(SceneType::Title);
+        },
+    }};
+    const auto index = static_cast<size_t>(action);
+    if (index < actions.size()) {
+        actions[index](*this);
     }
 }
 

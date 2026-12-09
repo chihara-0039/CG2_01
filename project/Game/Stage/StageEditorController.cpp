@@ -1,4 +1,4 @@
-#include "../Scene/EditorWorkspaceLayout.h"
+﻿#include "../Scene/EditorWorkspaceLayout.h"
 #include "StageEditorLabels.h"
 #include "TerrainMaterialCatalog.h"
 #include "StageEditorController.h"
@@ -1036,12 +1036,9 @@ void StageEditorController::DrawBlockSettings(StageMap &stageMap) {
             // コンボボックスを描画し、選択が変更された場合の処理
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ImGui::Combo("##中に入れる物", &currentItem, itemsPtr.data(), static_cast<int>(itemsPtr.size()))) {
-                if (currentItem == 0) {
-                    bubbleInsideBlockType_ = BlockType::Wall;
-                    bubbleInsideCustomSlot_ = 0;
-                    // デフォルトブロックの選択肢を反映
-                } else if (currentItem == 1) {
-                    bubbleInsideBlockType_ = BlockType::Ladder;
+                static constexpr std::array<BlockType, 2> standard{{BlockType::Wall, BlockType::Ladder}};
+                if (currentItem >= 0 && currentItem < static_cast<int>(standard.size())) {
+                    bubbleInsideBlockType_ = standard[currentItem];
                     bubbleInsideCustomSlot_ = 0;
                 } else {
                     // カスタムパーツの選択肢を反映

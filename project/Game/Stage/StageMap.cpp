@@ -1,4 +1,4 @@
-#include "StageMap.h"
+﻿#include "StageMap.h"
 #include "StageCellBehavior.h"
 #include <cassert>
 #include <fstream>
@@ -10,6 +10,8 @@
 #include <stdexcept>
 #include <new>
 #include <filesystem>
+#include <array>
+#include <string_view>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -348,23 +350,17 @@ bool StageMap::ParseFromFile(const std::string &filename) {
     lightDirection_ = {0.5f, -1.0f, 0.5f};
 
     // PARTCELL があるスロットだけプリセット形状を消して、ファイル側の定義で上書きする。
-    bool partCleared[5] = {false, false, false, false, false};
+    std::array<bool,5> partCleared{};
 
-    std::string line;
-    while (std::getline(ifs, line)) {
-        if (line.empty()) {
-            continue;
-        }
-
-        // 行の先頭トークンを取得して、行の種類を判定する。
-        std::stringstream lineSS(line);
-        std::string token;
-        lineSS >> token;
-        if (token.empty() || token[0] == '#') {
-            continue;
-        }
-
-        if (token == "ROTATION") {
+    // メタデータの項目名と読込処理を登録し、セル行とは共通の入口で振り分ける。
+    struct ParseContext { StageMap &map; std::array<bool,5> &partCleared; };
+    ParseContext context{*this,partCleared};
+    struct Parser {
+        std::string_view keyword;
+        bool (*read)(ParseContext &, std::stringstream &);
+    };
+    static constexpr std::array<Parser, 6> parsers{{
+        {"ROTATION", [](ParseContext &context, std::stringstream &lineSS) {
             RotationRegion r;
             if (!(lineSS >> r.x >> r.z >> r.size >> r.control.x >> r.control.y >> r.control.z)) {
                 return false;
@@ -373,23 +369,22 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             if (!lineSS.eof() && !(lineSS >> r.alternate.x >> r.alternate.y >> r.alternate.z)) {
                 return false;
             }
-            if (!AddRotationRegion(r)) {
+            if (!context.map.AddRotationRegion(r)) {
                 return false;
             }
-            continue;
-        }
-        if (token == "VISUAL_STYLE") {
+            return true;
+        }},
+        {"VISUAL_STYLE", [](ParseContext &context, std::stringstream &lineSS) {
             std::string style;
             lineSS >> style;
             if (style == "Auto" || style == "Classic" || style == "Miniature") {
-                visualStyle_ = style;
+                context.map.visualStyle_ = style;
             } else {
                 return false;
             }
-            continue;
-        }
-
-        if (token == "PART") {
+            return true;
+        }},
+        {"PART", [](ParseContext &context, std::stringstream &lineSS) {
             // カスタムブロックのスロット情報。色や名前など、UI と描画に使う設定を復元する。
             int id, baseTypeVal;
             float r, g, b;
@@ -405,8 +400,8 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             }
 
             // パーツスロットの範囲内であれば復元する
-            if (id >= 1 && id <= (int)customParts_.size()) {
-                auto &part = customParts_[id - 1];
+            if (id >= 1 && id <= (int)context.map.customParts_.size()) {
+                auto &part = context.map.customParts_[id - 1];
                 part.id = id;
                 part.baseType = static_cast<BlockType>(baseTypeVal);
                 part.colorR = r;
@@ -414,7 +409,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
                 part.colorB = b;
                 part.name = name;
             }
-        } else if (token == "PARTCELL") {
+            return true;
+        }},
+        {"PARTCELL", [](ParseContext &context, std::stringstream &lineSS) {
             // カスタムブロックの内部セル情報。3x3x3 のどこに何のブロックがあるかを復元する。
             int id, lx, ly, lz, typeVal;
             // 互換性重視のパース設計：
@@ -424,11 +421,11 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             }
             {
                 // 座標が 0～2 の範囲内であることを確認してから配置する
-                if (id >= 1 && id <= (int)customParts_.size()) {
-                    auto &part = customParts_[id - 1];
+                if (id >= 1 && id <= (int)context.map.customParts_.size()) {
+                    auto &part = context.map.customParts_[id - 1];
 
                     // ファイルにアセンブリセル情報があるスロットのみ、初回出現時に元のプリセット形状をクリアして適用
-                    if (!partCleared[id - 1]) {
+                    if (!context.partCleared[id - 1]) {
                         for (int y = 0; y < 3; ++y) {
                             for (int z = 0; z < 3; ++z) {
                                 for (int x = 0; x < 3; ++x) {
@@ -436,7 +433,7 @@ bool StageMap::ParseFromFile(const std::string &filename) {
                                 }
                             }
                         }
-                        partCleared[id - 1] = true;
+                        context.partCleared[id - 1] = true;
                     }
 
                     // 座標が 0～2 の範囲内であることを確認してから配置する
@@ -446,7 +443,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
                 }
             }
             // ステージの見た目を再現するため、天候プリセット名とライト設定も復元する。
-        } else if (token == "PRESET") {
+            return true;
+        }},
+        {"PRESET", [](ParseContext &context, std::stringstream &lineSS) {
             // 天候プリセット名は空白を含められるようにダブルクォート付きで保存している。
             std::string presetName;
             std::getline(lineSS, presetName);
@@ -454,24 +453,51 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             size_t start = presetName.find('\"');
             size_t end = presetName.rfind('\"');
             if (start != std::string::npos && end != std::string::npos && start < end) {
-                weatherPresetName_ = presetName.substr(start + 1, end - start - 1);
+                context.map.weatherPresetName_ = presetName.substr(start + 1, end - start - 1);
             } else {
                 return false;
             }
             // 天候プリセット名を復元したら、ステージの見た目を再現するために ApplyWeatherPreset を呼ぶ。
-        } else if (token == "ENVIRONMENT") {
+            return true;
+        }},
+        {"ENVIRONMENT", [](ParseContext &context, std::stringstream &lineSS) {
             // 背景色、ライト強度、ライト色、ライト方向を復元する。
-            lineSS >> clearColor_.x >> clearColor_.y >> clearColor_.z >> clearColor_.w >> lightIntensity_ >>
-                lightColor_.x >> lightColor_.y >> lightColor_.z >> lightDirection_.x >> lightDirection_.y >>
-                lightDirection_.z;
-            if (!lineSS || !std::isfinite(clearColor_.x) || !std::isfinite(clearColor_.y) ||
-                !std::isfinite(clearColor_.z) || !std::isfinite(clearColor_.w) || !std::isfinite(lightIntensity_) ||
-                !std::isfinite(lightColor_.x) || !std::isfinite(lightColor_.y) || !std::isfinite(lightColor_.z) ||
-                !std::isfinite(lightDirection_.x) || !std::isfinite(lightDirection_.y) ||
-                !std::isfinite(lightDirection_.z)) {
+            lineSS >> context.map.clearColor_.x >> context.map.clearColor_.y >> context.map.clearColor_.z >> context.map.clearColor_.w >> context.map.lightIntensity_ >>
+                context.map.lightColor_.x >> context.map.lightColor_.y >> context.map.lightColor_.z >> context.map.lightDirection_.x >> context.map.lightDirection_.y >>
+                context.map.lightDirection_.z;
+            if (!lineSS || !std::isfinite(context.map.clearColor_.x) || !std::isfinite(context.map.clearColor_.y) ||
+                !std::isfinite(context.map.clearColor_.z) || !std::isfinite(context.map.clearColor_.w) || !std::isfinite(context.map.lightIntensity_) ||
+                !std::isfinite(context.map.lightColor_.x) || !std::isfinite(context.map.lightColor_.y) || !std::isfinite(context.map.lightColor_.z) ||
+                !std::isfinite(context.map.lightDirection_.x) || !std::isfinite(context.map.lightDirection_.y) ||
+                !std::isfinite(context.map.lightDirection_.z)) {
                 return false;
             }
-        } else {
+            return true;
+        }},
+    }};
+
+    std::string line;
+    while (std::getline(ifs, line)) {
+        if (line.empty()) {
+            continue;
+        }
+
+        // 行の先頭トークンを取得して、行の種類を判定する。
+        std::stringstream lineSS(line);
+        std::string token;
+        lineSS >> token;
+        if (token.empty() || token[0] == '#') {
+            continue;
+        }
+
+        const auto parser = std::find_if(parsers.begin(), parsers.end(), [&](const auto &entry) { return entry.keyword == token; });
+        if (parser != parsers.end()) {
+            if (!parser->read(context, lineSS)) {
+                return false;
+            }
+            continue;
+        }
+        {
             // 通常のブロック配置行（token は x 座標）
             size_t consumed = 0;
             int x = std::stoi(token, &consumed);
@@ -705,14 +731,18 @@ void StageMap::SetPSwitchActive(int switchId) {
 void StageMap::ResetPSwitchStateNoRebuild() {
     isPSwitchActive_ = false;
     for (auto &cell : cells_) {
-        if (cell.type == BlockType::PSwitch) {
-            cell.isSolid = false;
-            cell.isHidden = false;
-        } else if (cell.type == BlockType::PBlock) {
-            cell.isSolid = true;
-            cell.isHidden = false;
-        } else if (cell.type == BlockType::PBlockAppears) {
-            cell.isSolid = false;
+        struct Reset { BlockType type; bool solid; bool reveal; };
+        static constexpr std::array<Reset, 3> resets{{
+            {BlockType::PSwitch, false, true}, {BlockType::PBlock, true, true}, {BlockType::PBlockAppears, false, false}
+        }};
+        for (const auto &reset : resets) {
+            if (cell.type == reset.type) {
+                cell.isSolid = reset.solid;
+                if (reset.reveal) {
+                    cell.isHidden = false;
+                }
+                break;
+            }
         }
     }
     needsRebuild_ = false;
@@ -722,10 +752,9 @@ void StageMap::ResetPSwitchStateNoRebuild() {
 void StageMap::ToggleOnState() {
     isOnState_ = !isOnState_;
     for (auto &cell : cells_) {
-        if (cell.type == BlockType::OnBlock) {
-            cell.isSolid = isOnState_;
-        } else if (cell.type == BlockType::OffBlock) {
-            cell.isSolid = !isOnState_;
+        const auto &definition = BlockCatalog::Get(cell.type);
+        if (definition.solidWhenOn != definition.solidWhenOff) {
+            cell.isSolid = isOnState_ ? definition.solidWhenOn : definition.solidWhenOff;
         }
     }
     needsRebuild_ = true;
@@ -848,30 +877,17 @@ int StageMap::ToIndex(int x, int y, int z) const {
     return x + (z * width_) + (y * width_ * depth_);
 }
 
-// Int3 版の ToIndex
+// 共通定義から初期セルを作り、動く足場だけ移動量も復元する。
 MapCell StageMap::MakeCell(BlockType type, int variant) {
     MapCell cell{};
     cell.type = type;
     cell.variant = variant;
 
-    switch (type) {
-    case BlockType::None:
-        cell.isSolid = false;
-        break;
+    const auto &definition = BlockCatalog::Get(type);
+    cell.isSolid = isOnState_ ? definition.solidWhenOn : definition.solidWhenOff;
 
-    case BlockType::Ground:
-    case BlockType::Wall:
-    case BlockType::Star:
-    case BlockType::CrumblingFloor:
-    case BlockType::IceBlock:
-    case BlockType::KeyBlock: // 鍵ブロックは通り抜けられない
-    case BlockType::PBlock:
-    case BlockType::TransparentBlock:
-        cell.isSolid = true;
-        break;
-
-    case BlockType::MovingFloor:
-        cell.isSolid = true;
+    // 動く足場だけが持つ移動量のデコードは、初期値の選択と分離する。
+    if (type == BlockType::MovingFloor) {
         if (variant == 0) {
             cell.moveOffset = {0, 0, 3}; // デフォルト Z 軸に 3 マス
         } else {
@@ -884,33 +900,6 @@ MapCell StageMap::MakeCell(BlockType type, int variant) {
                 cell.moveOffset = {0, 0, 3};
             }
         }
-        break;
-
-    case BlockType::BubblePickup:
-    case BlockType::Goal:
-    case BlockType::PlayerStart:
-    case BlockType::Door:
-    case BlockType::PSwitch:
-    case BlockType::Key:        // 鍵は通り抜けられる
-    case BlockType::Checkpoint: // 🌟 追加：中間地点は通り抜けられる
-    case BlockType::TimedBlock: // 🌟 追加：時間差ブロック（最初は消えている）
-        cell.isSolid = false;
-        break;
-
-    case BlockType::OnBlock:
-        // ON状態なら実体化（true）、OFF状態ならすり抜ける（false）
-        cell.isSolid = isOnState_;
-        break;
-
-    case BlockType::OffBlock:
-        // OFF状態なら実体化（true）、ON状態ならすり抜ける（false）
-        cell.isSolid = !isOnState_;
-        break;
-
-    case BlockType::OnOffSwitch:
-        // スイッチ自体は叩く必要があるので常に当たり判定を持たせる
-        cell.isSolid = false;
-        break;
     }
 
     return cell;

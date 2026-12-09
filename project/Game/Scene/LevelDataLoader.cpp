@@ -1,8 +1,9 @@
-#include "LevelDataLoader.h"
+﻿#include "LevelDataLoader.h"
 
 #include "json.hpp"
 
 #include <cassert>
+#include <array>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -200,6 +201,58 @@ LevelSpawnPointData ReadSpawnPointFromJson(const json &object) {
     return spawnPoint;
 }
 
+// テキスト形式の各項目を、共通の照合・変換の入口へ登録する。
+void ApplySceneProperty(const std::string &line, LevelObjectData &object, Transform &transform) {
+    using Apply = void (*)(LevelObjectData &, Transform &, const std::string &, const Vector3 &, const char *);
+    struct Property { const char *key; bool vector; Apply apply; };
+    static constexpr Apply disabled = [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+        o.disabled = ReadBoolText(ReadTextValueFromLine(line,key));
+    };
+    static constexpr Apply spawn = [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+        const auto value = ReadTextValueFromLine(line,key);
+        o.spawnPoint.enabled = true;
+        o.spawnPoint.type = value.empty() ? "Player" : value;
+    };
+    static constexpr std::array<Property, 11> properties{{
+        {"T", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
+            t.translate = ConvertBlenderVector(v);
+        }},
+        {"R", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
+            t.rotate = ConvertBlenderEulerDegrees(v);
+        }},
+        {"S", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
+            t.scale = ConvertBlenderVector(v);
+        }},
+        {"N", false, [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+            o.fileName = ReadTextValueFromLine(line,key);
+            o.name = o.fileName.empty() ? o.name : o.fileName;
+        }},
+        {"C", false, [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+            o.collider.enabled = true;
+            o.collider.type = ReadTextValueFromLine(line,key);
+        }},
+        {"CC", true, [](LevelObjectData &o, Transform &, const std::string &, const Vector3 &v, const char *) {
+            o.collider.center = ConvertBlenderVector(v);
+            o.collider.enabled = true;
+        }},
+        {"CS", true, [](LevelObjectData &o, Transform &, const std::string &, const Vector3 &v, const char *) {
+            o.collider.size = ConvertBlenderVector(v);
+            o.collider.enabled = true;
+        }},
+        {"D", false, disabled}, {"DISABLED", false, disabled},
+        {"SP", false, spawn}, {"SPAWN", false, spawn},
+    }};
+    for (const auto &property : properties) {
+        Vector3 value{};
+        const bool matches = property.vector ? ReadVector3FromLine(line,property.key,value)
+                                             : line.rfind(std::string(property.key)+" ",0) == 0;
+        if (matches) {
+            property.apply(object,transform,line,value,property.key);
+            return;
+        }
+    }
+}
+
 // シーンの親子構造と変換を引き継ぎ、オブジェクト一覧へ展開する。
 LevelObjectData ReadSceneObjectRecursive(const std::vector<std::string> &lines, size_t &index, int level,
                                          const Transform &parentTransform) {
@@ -226,35 +279,7 @@ LevelObjectData ReadSceneObjectRecursive(const std::vector<std::string> &lines, 
             break;
         }
 
-        Vector3 value{};
-        if (ReadVector3FromLine(line, "T", value)) {
-            localTransform.translate = ConvertBlenderVector(value);
-        } else if (ReadVector3FromLine(line, "R", value)) {
-            localTransform.rotate = ConvertBlenderEulerDegrees(value);
-        } else if (ReadVector3FromLine(line, "S", value)) {
-            localTransform.scale = ConvertBlenderVector(value);
-        } else if (line.rfind("N ", 0) == 0) {
-            result.fileName = ReadTextValueFromLine(line, "N");
-            result.name = result.fileName.empty() ? result.name : result.fileName;
-        } else if (line.rfind("C ", 0) == 0) {
-            result.collider.enabled = true;
-            result.collider.type = ReadTextValueFromLine(line, "C");
-        } else if (ReadVector3FromLine(line, "CC", value)) {
-            result.collider.center = ConvertBlenderVector(value);
-            result.collider.enabled = true;
-        } else if (ReadVector3FromLine(line, "CS", value)) {
-            result.collider.size = ConvertBlenderVector(value);
-            result.collider.enabled = true;
-        } else if (line.rfind("D ", 0) == 0 || line.rfind("DISABLED ", 0) == 0) {
-            const std::string rawValue =
-                line.rfind("D ", 0) == 0 ? ReadTextValueFromLine(line, "D") : ReadTextValueFromLine(line, "DISABLED");
-            result.disabled = ReadBoolText(rawValue);
-        } else if (line.rfind("SP ", 0) == 0 || line.rfind("SPAWN ", 0) == 0) {
-            const std::string rawValue =
-                line.rfind("SP ", 0) == 0 ? ReadTextValueFromLine(line, "SP") : ReadTextValueFromLine(line, "SPAWN");
-            result.spawnPoint.enabled = true;
-            result.spawnPoint.type = rawValue.empty() ? "Player" : rawValue;
-        }
+        ApplySceneProperty(line, result, localTransform);
 
         ++index;
     }

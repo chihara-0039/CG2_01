@@ -1,6 +1,7 @@
 ﻿#include "StagePlacementPreviewBuilder.h"
 
 #include <cmath>
+#include <array>
 #include "../Block/PlacementPlan.h"
 #include "Model.h"
 #include "Object3d.h"
@@ -31,39 +32,30 @@ PreviewStyle ResolvePreviewStyle(const StageMap &stageMap, const StagePlacementP
         return style;
     }
 
-    // 通常ブロックは配置予定の種類ごとに、実体と同じモデルか識別しやすい半透明色を選ぶ。
-    switch (type) {
-    case BlockType::Wall:
-        style.color = {1.0f, 0.4f, 0.4f, 0.4f};
-        style.model = models.wall;
-        break;
-    case BlockType::TransparentBlock:
-        style.color = {1.0f, 1.0f, 1.0f, 0.4f};
-        style.model = models.wall;
-        break;
-    case BlockType::Ladder:
-        style.color = {0.4f, 1.0f, 0.4f, 0.4f};
-        style.model = models.ladder;
-        break;
-    case BlockType::Ground:
-        style.color = {0.7f, 0.7f, 0.7f, 0.4f};
-        style.model = models.ground;
-        break;
-    case BlockType::IceBlock:
-        style.color = {0.5f, 0.85f, 1.0f, 0.4f};
-        style.model = models.iceBlock;
-        break;
-    case BlockType::MovingFloor:
-        style.color = {0.9f, 0.65f, 0.4f, 0.4f};
-        style.model = models.movingFloor;
-        break;
-    case BlockType::CrumblingFloor:
-        style.color = {0.8f, 0.6f, 0.4f, 0.4f};
-        style.model = models.crumble;
-        break;
-    default:
-        style.canPreview = false;
-        break;
+    // 同じ選択手順へ、種類ごとの色とModels内の参照先だけを渡す。
+    using Models = StagePlacementPreviewBuilder::Models;
+    struct Definition {
+        BlockType type;
+        Vector4 color;
+        decltype(&Models::wall) model;
+    };
+    static constexpr std::array<Definition, 7> definitions{{
+        {BlockType::Wall, {1, .4f, .4f, .4f}, &Models::wall},
+        {BlockType::TransparentBlock, {1, 1, 1, .4f}, &Models::wall},
+        {BlockType::Ladder, {.4f, 1, .4f, .4f}, &Models::ladder},
+        {BlockType::Ground, {.7f, .7f, .7f, .4f}, &Models::ground},
+        {BlockType::IceBlock, {.5f, .85f, 1, .4f}, &Models::iceBlock},
+        {BlockType::MovingFloor, {.9f, .65f, .4f, .4f}, &Models::movingFloor},
+        {BlockType::CrumblingFloor, {.8f, .6f, .4f, .4f}, &Models::crumble},
+    }};
+    style.canPreview = false;
+    for (const auto &definition : definitions) {
+        if (definition.type == type) {
+            style.color = definition.color;
+            style.model = models.*definition.model;
+            style.canPreview = true;
+            break;
+        }
     }
 
     return style;

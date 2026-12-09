@@ -3,6 +3,7 @@
 #include "../Environment/WeatherPresetManager.h"
 #include "../Stage/StageFootSurface.h"
 #include "RuntimeDiagnostics.h"
+#include "SceneEntryCatalog.h"
 #include <algorithm>
 #include <cmath>
 
@@ -152,7 +153,8 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
     RuntimeDiagnostics::Write("Scene entered", entry.c_str());
     const auto listName = L"Main graphics: scene " + std::to_wstring(static_cast<int>(sceneType));
     dxCommon->GetCommandList()->SetName(listName.c_str());
-    if (sceneType == SceneType::GamePlay) {
+    const auto &definition = SceneEntries::Get(sceneType);
+    if (definition.resetFootsteps) {
         footstepEmitter_.Reset();
     }
     // 画面効果はシーン固有の状態として扱い、前のシーンから持ち越さない。
@@ -162,62 +164,35 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
     postProcess_.SetEnabled(true);
     // 通常シーンの標準画作りとしてBloomを使う。専用展示シーンだけは
     // キー入力で各ポストエフェクトを単独確認できる従来仕様を優先する。
-    postProcess_.SetPostEffectMode(sceneType == SceneType::PostEffectShowcase ? 0 : 12);
+    postProcess_.SetPostEffectMode(definition.postEffect);
 
-    switch (sceneType) {
-    case SceneType::Title:
-        currentMode_ = AppMode::Title;
-        titleTimer_ = 0.0f;
-        // クリアから戻った際にスター取得HUDやポーズ状態を持ち越さない。
+    ApplySceneTypeToMode(sceneType);
+    // 設定で指定された初期化を共通の手順で適用する。
+    if (definition.resetTitle) {
+        titleTimer_ = 0;
+    }
+    if (definition.resetGoal) {
         isGoalReached_ = false;
         isGoalBlocked_ = false;
         isGamePaused_ = false;
-        goalCelebrationTimer_ = 0.0f;
-        stageMap_.SetClearColor({0.26f, 0.61f, 0.94f, 1.0f});
-        break;
-    case SceneType::StageSelect:
-        currentMode_ = AppMode::StageSelect;
-        camera->SetPosition({0, 14, -26});
-        camera->SetRotation({.25f, 0, 0});
-        camera->SetFov(.75f);
-        camera->Update();
-        break;
-    case SceneType::GameClear:
-        currentMode_ = AppMode::GameClear;
-        gameClearTimer_ = 0.0f;
-        gameClearFireworkTimer_ = 0.0f;
+        goalCelebrationTimer_ = 0;
+    }
+    if (definition.resetResult) {
+        gameClearTimer_ = 0;
+        gameClearFireworkTimer_ = 0;
         gameClearCelebrationStarted_ = false;
-        // クリア文字と花火が同じ座標系になるよう、ランタイム側も専用カメラへ揃える。
-        if (camera) {
-            camera->SetPosition({0.0f, 2.0f, -20.0f});
-            camera->SetRotation({0.25f, 0.0f, 0.0f});
-            camera->Update();
+    }
+    if (definition.clearColor) {
+        stageMap_.SetClearColor(*definition.clearColor);
+    }
+    if (camera && definition.camera) {
+        const auto &pose = *definition.camera;
+        camera->SetPosition(pose.position);
+        camera->SetRotation(pose.rotation);
+        if (pose.fov) {
+            camera->SetFov(*pose.fov);
         }
-        break;
-    case SceneType::DebugView:
-        currentMode_ = AppMode::DebugView;
-        break;
-    case SceneType::StageEditor:
-        currentMode_ = AppMode::StageEditor;
-        break;
-    case SceneType::GamePlay:
-        currentMode_ = AppMode::GamePlay;
-        break;
-    case SceneType::GamePlayBlockPlace:
-        currentMode_ = AppMode::GamePlay_BlockPlace;
-        break;
-    case SceneType::SkinningEditor:
-        currentMode_ = AppMode::SkinningEditor;
-        break;
-    case SceneType::EffectPreview:
-        currentMode_ = AppMode::EffectPreview;
-        break;
-    case SceneType::EffectShowcase:
-        currentMode_ = AppMode::EffectShowcase;
-        break;
-    case SceneType::PostEffectShowcase:
-        currentMode_ = AppMode::PostEffectShowcase;
-        break;
+        camera->Update();
     }
 
     HandleModeChange();
@@ -341,40 +316,11 @@ void GameRuntime::RequestSceneChange(SceneType sceneType) {
 
 // シーンの種類を、従来の実行モードへ対応付ける。
 void GameRuntime::ApplySceneTypeToMode(SceneType sceneType) {
-    switch (sceneType) {
-    case SceneType::Title:
-        currentMode_ = AppMode::Title;
-        break;
-    case SceneType::StageSelect:
-        currentMode_ = AppMode::StageSelect;
-        break;
-    case SceneType::GameClear:
-        currentMode_ = AppMode::GameClear;
-        break;
-    case SceneType::DebugView:
-        currentMode_ = AppMode::DebugView;
-        break;
-    case SceneType::StageEditor:
-        currentMode_ = AppMode::StageEditor;
-        break;
-    case SceneType::GamePlay:
-        currentMode_ = AppMode::GamePlay;
-        break;
-    case SceneType::GamePlayBlockPlace:
-        currentMode_ = AppMode::GamePlay_BlockPlace;
-        break;
-    case SceneType::SkinningEditor:
-        currentMode_ = AppMode::SkinningEditor;
-        break;
-    case SceneType::EffectPreview:
-        currentMode_ = AppMode::EffectPreview;
-        break;
-    case SceneType::EffectShowcase:
-        currentMode_ = AppMode::EffectShowcase;
-        break;
-    case SceneType::PostEffectShowcase:
-        currentMode_ = AppMode::PostEffectShowcase;
-        break;
+    for (const auto &binding : modeBindings_) {
+        if (binding.scene == sceneType) {
+            currentMode_ = binding.mode;
+            return;
+        }
     }
 }
 
@@ -410,40 +356,11 @@ void GameRuntime::UpdateSceneFade() {
 
 // 現在のAppModeをSceneTypeに変換して返す。SceneManagerが使われていない場合に
 SceneType GameRuntime::GetCurrentSceneType() const {
-    if (currentMode_ == AppMode::Title) {
-        return SceneType::Title;
+    for (const auto &binding : modeBindings_) {
+        if (binding.mode == currentMode_) {
+            return binding.scene;
+        }
     }
-    if (currentMode_ == AppMode::StageSelect) {
-        return SceneType::StageSelect;
-    }
-    if (currentMode_ == AppMode::GameClear) {
-        return SceneType::GameClear;
-    }
-    if (currentMode_ == AppMode::DebugView) {
-        return SceneType::DebugView;
-    }
-    if (currentMode_ == AppMode::StageEditor) {
-        return SceneType::StageEditor;
-    }
-    if (currentMode_ == AppMode::GamePlay) {
-        return SceneType::GamePlay;
-    }
-    if (currentMode_ == AppMode::GamePlay_BlockPlace) {
-        return SceneType::GamePlayBlockPlace;
-    }
-    if (currentMode_ == AppMode::SkinningEditor) {
-        return SceneType::SkinningEditor;
-    }
-    if (currentMode_ == AppMode::EffectPreview) {
-        return SceneType::EffectPreview;
-    }
-    if (currentMode_ == AppMode::EffectShowcase) {
-        return SceneType::EffectShowcase;
-    }
-    if (currentMode_ == AppMode::PostEffectShowcase) {
-        return SceneType::PostEffectShowcase;
-    }
-
     return SceneType::DebugView;
 }
 

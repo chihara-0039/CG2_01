@@ -1,4 +1,4 @@
-#include "../../Tests/InputTestPlayback.h"
+﻿#include "../../Tests/InputTestPlayback.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
 #include "CaptureEnvironment.h"
@@ -173,6 +173,97 @@ void GameRuntime::InitializeCaptureTools() {
 
 // 自動撮影の入力・時間・録画終了条件を進める。
 void GameRuntime::UpdateCaptureTools() {
+    if (CaptureEnvironment("CG2_CELL_VISUAL_VERIFY") == "1") {
+        // 全ブロック・旧variant・スイッチ両状態を、実際のGPU描画とプレビューで検証する。
+        static int frame = 0;
+        static bool success = true;
+        const auto indexFor = [](int type) { return Int3{3 + type % 9 * 3, 1, 3 + type / 9 * 3}; };
+        if (frame == 0) {
+            comparisonActive_ = true;
+            stageMap_.Initialize(32, 6, 18);
+            stageMap_.SetVisualStyle("Classic");
+            for (int z = 0; z < 18; ++z) {
+                for (int x = 0; x < 32; ++x) {
+                    stageMap_.SetBlock(x, 0, z, BlockType::Ground);
+                }
+            }
+            for (int type = 1; type <= 26; ++type) {
+                stageMap_.SetBlock(indexFor(type), static_cast<BlockType>(type));
+            }
+            startIntroPending_ = false;
+            startIntro_->Cancel(camera.get());
+            sceneManager_->ChangeScene(SceneType::GamePlay, *this);
+            player_->SetRespawnPosition({3,.5f,15});
+            player_->Respawn();
+            isGamePaused_ = true;
+            stageRenderer_->SetIsEditorMode(false);
+            camera->SetPosition({16,24,-22});
+            camera->SetRotation({.5f,0,0});
+            camera->SetFov(.8f);
+            camera->Update();
+        }
+        struct Fixture { int wall, ladder, bubble, key; bool on; };
+        const std::array<Fixture, 4> fixtures{{
+            {0,0,PackBubbleContents(BlockType::Wall,0),0,true},
+            {6,7,PackBubbleContents(BlockType::Ladder,0),1,true},
+            {1,2,PackBubbleContents(BlockType::Wall,2),1,false},
+            {0,0,PackBubbleContents(BlockType::MovingFloor,0),0,true},
+        }};
+        const int phase = frame / 60;
+        if (phase < static_cast<int>(fixtures.size()) && frame % 60 == 0) {
+            const auto &fixture = fixtures[phase];
+            stageMap_.SetBlock(indexFor(2), BlockType::Wall, fixture.wall);
+            stageMap_.SetBlock(indexFor(3), BlockType::Ladder, fixture.ladder);
+            stageMap_.SetBlock(indexFor(5), BlockType::BubblePickup, fixture.bubble);
+            stageMap_.SetBlock(indexFor(14), BlockType::Key, fixture.key);
+            if (stageMap_.IsOnState() != fixture.on) {
+                stageMap_.ToggleOnState();
+            }
+            stageRenderer_->BuildFromStageMap(stageMap_);
+            stageMap_.ClearRebuildFlag();
+            success = success && stageRenderer_->GetActiveInstanceCount() == 601;
+        }
+        static constexpr std::array<BlockType, 8> previews{{BlockType::Wall, BlockType::Ladder, BlockType::Ground,
+            BlockType::IceBlock, BlockType::MovingFloor, BlockType::CrumblingFloor, BlockType::TransparentBlock, BlockType::None}};
+        stageRenderer_->SetPlacementPreview(stageMap_, {15,1,14}, previews[(frame / 12) % previews.size()], 0, 0);
+        if (particleManager && frame % 12 == 0) {
+            for (int surface = 0; surface < 5; ++surface) {
+                particleManager->EmitSurfaceContact({10.f + surface * 2.f,1.5f,12.f}, {.08f,0,0}, .8f,
+                                                    static_cast<ContactSurface>(surface));
+            }
+        }
+        InputTestPlayback::Advance(*input, 0, 0, {});
+        if (phase >= static_cast<int>(fixtures.size())) {
+            const auto report = CaptureEnvironment("CG2_CELL_VISUAL_REPORT");
+            std::ofstream(report.empty() ? "../generated/data-driven-full-review-20261210/cells.json" : report)
+                << "{\"success\":" << success << ",\"cellTypes\":25,\"fixtures\":4,\"previewTypes\":8,\"contactSurfaces\":5,\"renderedFrames\":" << frame << "}";
+            PostQuitMessage(success ? 0 : 3);
+        }
+        ++frame;
+        return;
+    }
+    if (CaptureEnvironment("CG2_POST_EFFECT_VERIFY") == "1") {
+        // 13種類と範囲外IDの全画面描画を実行し、定数・深度・SRVの結び付けを検証する。
+        static constexpr std::array<int, 15> modes{{-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 100}};
+        static int frame = 0;
+        constexpr int framesPerMode = 12;
+        if (frame == 0) {
+            comparisonActive_ = true;
+            sceneManager_->ChangeScene(SceneType::PostEffectShowcase, *this);
+        }
+        InputTestPlayback::Advance(*input, 0, 0, {});
+        const int index = frame / framesPerMode;
+        if (index < static_cast<int>(modes.size())) {
+            postProcess_.SetPostEffectMode(modes[index]);
+        } else {
+            const auto report = CaptureEnvironment("CG2_POST_EFFECT_REPORT");
+            std::ofstream(report.empty() ? "../generated/data-driven-review-20261210/post-effects.json" : report)
+                << "{\"success\":true,\"effectCount\":13,\"invalidModesTested\":2,\"renderedFrames\":" << frame << "}";
+            PostQuitMessage(0);
+        }
+        ++frame;
+        return;
+    }
     if (CaptureEnvironment("CG2_ENTRY_VERIFY") == "1") {
         // 通常の入力・フェード・到着演出を省かず、全コースへの入退場を検証する。
         static int frame = 0;

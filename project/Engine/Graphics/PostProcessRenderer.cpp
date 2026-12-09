@@ -1,4 +1,4 @@
-#include "PostProcessRenderer.h"
+﻿#include "PostProcessRenderer.h"
 #include "externals/imgui/imgui.h"
 #include <DirectXTex.h>
 #include <cassert>
@@ -158,33 +158,6 @@ void PostProcessRenderer::Initialize(DirectXCommon *dxCommon, const Vector4 &cle
     // ----------------------------------------------------------
     Microsoft::WRL::ComPtr<IDxcBlob> vsBlob =
         dxCommon->CompileShader(L"Resources/shaders/hlsl/Fullscreen.VS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psCopyBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/CopyImage.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psGrayBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Grayscale.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psSepiaBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Sepia.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psVigBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Vignette.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psBox3Blob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/BoxFilter3x3.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psBox5Blob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/BoxFilter5x5.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psGaussianBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/GaussianFilter.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psLuminanceOutlineBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/LuminanceBasedOutline.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psDepthOutlineBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/DepthBasedOutline.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psRadialBlurBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/RadialBlur.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psDissolveBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Dissolve.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psRandomBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Random.PS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psBloomBlob =
-        dxCommon->CompileShader(L"Resources/shaders/hlsl/Bloom.PS.hlsl", L"ps_6_0");
-
     // PSO の共通設定 (入力レイアウトなし・深度テストなし・三角形リスト)
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
     psoDesc.pRootSignature = copyRootSignature_.Get();
@@ -204,70 +177,13 @@ void PostProcessRenderer::Initialize(DirectXCommon *dxCommon, const Vector4 &cle
     psoDesc.SampleDesc.Count = 1;
     psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
-    // A. 通常コピー (エフェクトなし)
-    psoDesc.PS = {psCopyBlob->GetBufferPointer(), psCopyBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&copyPipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // B. グレースケール
-    psoDesc.PS = {psGrayBlob->GetBufferPointer(), psGrayBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&grayscalePipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // C. セピア調
-    psoDesc.PS = {psSepiaBlob->GetBufferPointer(), psSepiaBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&sepiaPipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // D. ヴィネッティング
-    psoDesc.PS = {psVigBlob->GetBufferPointer(), psVigBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&vignettePipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // E. BoxFilter 3x3
-    psoDesc.PS = {psBox3Blob->GetBufferPointer(), psBox3Blob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&boxFilter3x3PipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // F. BoxFilter 5x5
-    psoDesc.PS = {psBox5Blob->GetBufferPointer(), psBox5Blob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&boxFilter5x5PipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // G. GaussianFilter
-    psoDesc.PS = {psGaussianBlob->GetBufferPointer(), psGaussianBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&gaussianFilterPipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // H. LuminanceBasedOutline
-    psoDesc.PS = {psLuminanceOutlineBlob->GetBufferPointer(), psLuminanceOutlineBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&luminanceOutlinePipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // I. DepthBasedOutline
-    psoDesc.PS = {psDepthOutlineBlob->GetBufferPointer(), psDepthOutlineBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&depthOutlinePipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // J. RadialBlur
-    psoDesc.PS = {psRadialBlurBlob->GetBufferPointer(), psRadialBlurBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&radialBlurPipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // K. Dissolve
-    psoDesc.PS = {psDissolveBlob->GetBufferPointer(), psDissolveBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&dissolvePipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // L. Random
-    psoDesc.PS = {psRandomBlob->GetBufferPointer(), psRandomBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&randomPipelineState_));
-    assert(SUCCEEDED(hr));
-
-    // M. Bloom
-    psoDesc.PS = {psBloomBlob->GetBufferPointer(), psBloomBlob->GetBufferSize()};
-    hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&bloomPipelineState_));
-    assert(SUCCEEDED(hr));
+    // シェーダー名だけを変え、全エフェクトのPSOを同じ設定・生成手順で準備する。
+    for (size_t index = 0; index < PostEffects::Catalog.size(); ++index) {
+        const auto shader = dxCommon->CompileShader(PostEffects::Catalog[index].shader, L"ps_6_0");
+        psoDesc.PS = {shader->GetBufferPointer(), shader->GetBufferSize()};
+        hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineStates_[index]));
+        dxCommon->CheckGraphicsResult(hr, "Create post effect pipeline");
+    }
 
     // ----------------------------------------------------------
     // 6. ヴィネッティング用定数バッファの生成
@@ -404,7 +320,9 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
         randomParamsData_->time += 1.0f / 60.0f;
     }
 
-    const bool usesDepth = postEffectMode_ == 8 && depthStencilResource_;
+    const auto effectIndex = PostEffects::Index(postEffectMode_);
+    const auto &effect = PostEffects::Catalog[effectIndex];
+    const bool usesDepth = effect.usesDepth && depthStencilResource_;
     if (usesDepth) {
         D3D12_RESOURCE_BARRIER depthBarrier{};
         depthBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -417,59 +335,13 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
     }
 
     cmdList->SetGraphicsRootSignature(copyRootSignature_.Get());
-    switch (postEffectMode_) {
-    case 1: // グレースケール
-        cmdList->SetPipelineState(grayscalePipelineState_.Get());
-        break;
-    case 2: // セピア調
-        cmdList->SetPipelineState(sepiaPipelineState_.Get());
-        break;
-    case 3: // ヴィネッティング (定数バッファも一緒にバインド)
-        cmdList->SetPipelineState(vignettePipelineState_.Get());
-        cmdList->SetGraphicsRootConstantBufferView(1, vignetteConstantBuffer_->GetGPUVirtualAddress());
-        break;
-    case 4: // BoxFilter 3x3
-        cmdList->SetPipelineState(boxFilter3x3PipelineState_.Get());
-        break;
-    case 5: // BoxFilter 5x5
-        cmdList->SetPipelineState(boxFilter5x5PipelineState_.Get());
-        break;
-    case 6: // GaussianFilter
-        cmdList->SetPipelineState(gaussianFilterPipelineState_.Get());
-        break;
-    case 7: // LuminanceBasedOutline
-        cmdList->SetPipelineState(luminanceOutlinePipelineState_.Get());
-        break;
-    case 8: // DepthBasedOutline
-        cmdList->SetPipelineState(depthOutlinePipelineState_.Get());
-        if (outlineConstantBuffer_) {
-            cmdList->SetGraphicsRootConstantBufferView(2, outlineConstantBuffer_->GetGPUVirtualAddress());
-        }
-        break;
-    case 9: // RadialBlur
-        cmdList->SetPipelineState(radialBlurPipelineState_.Get());
-        if (radialBlurConstantBuffer_) {
-            cmdList->SetGraphicsRootConstantBufferView(3, radialBlurConstantBuffer_->GetGPUVirtualAddress());
-        }
-        break;
-    case 10: // Dissolve
-        cmdList->SetPipelineState(dissolvePipelineState_.Get());
-        if (dissolveConstantBuffer_) {
-            cmdList->SetGraphicsRootConstantBufferView(4, dissolveConstantBuffer_->GetGPUVirtualAddress());
-        }
-        break;
-    case 11: // Random
-        cmdList->SetPipelineState(randomPipelineState_.Get());
-        if (randomConstantBuffer_) {
-            cmdList->SetGraphicsRootConstantBufferView(5, randomConstantBuffer_->GetGPUVirtualAddress());
-        }
-        break;
-    case 12: // Bloom
-        cmdList->SetPipelineState(bloomPipelineState_.Get());
-        break;
-    default: // 通常コピー (エフェクトなし)
-        cmdList->SetPipelineState(copyPipelineState_.Get());
-        break;
+    cmdList->SetPipelineState(pipelineStates_[effectIndex].Get());
+    // 登録された追加定数だけを同じ手順で結び付ける。スロット0はSRV専用。
+    const std::array<ID3D12Resource *, 6> constants{{nullptr, vignetteConstantBuffer_.Get(),
+        outlineConstantBuffer_.Get(), radialBlurConstantBuffer_.Get(), dissolveConstantBuffer_.Get(),
+        randomConstantBuffer_.Get()}};
+    if (const auto buffer = constants[effect.constantSlot]) {
+        cmdList->SetGraphicsRootConstantBufferView(effect.constantSlot, buffer->GetGPUVirtualAddress());
     }
 
     // SRV ヒープをバインドし、RenderTexture の SRV をスロット 0 (t0) にセット

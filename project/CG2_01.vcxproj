@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -330,6 +330,20 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Engine\Graphics\3D\GltfScalarCatalog.h" />
+    <ClInclude Include="Engine\Graphics\Particle\LightningDirectionCatalog.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ParticleRenderCatalog.h" />
+    <ClInclude Include="Game\Stage\CellVisualCatalog.h" />
+    <ClInclude Include="Game\Stage\SwitchColorCatalog.h" />
+    <ClInclude Include="Game\Scene\SceneEntryCatalog.h" />
+    <ClInclude Include="Game\Scene\RotationCourseCatalog.h" />
+    <ClInclude Include="Game\Stage\BlockType.h" />
+    <ClInclude Include="Game\Stage\BlockCatalog.h" />
+    <ClInclude Include="Game\Stage\BlockMaterialCatalog.h" />
+    <ClInclude Include="Game\Block\InventoryBlockCatalog.h" />
+    <ClInclude Include="Game\Camera\GameplayCameraPresets.h" />
+    <ClInclude Include="Engine\Graphics\PostEffectCatalog.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ParticleAppearanceCatalog.h" />
     <ClInclude Include="Game\Scene\PostEffectShowcaseScene.h" />
     <ClInclude Include="Game\Scene\EffectShowcaseScene.h" />
     <ClInclude Include="Game\Scene\EffectPreviewScene.h" />
