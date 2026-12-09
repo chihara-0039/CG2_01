@@ -1,6 +1,7 @@
 #pragma once
 #include "Object3d.h"
 #include "PlayerActionFlow.h"
+#include "PlayerTuning.h"
 #include "Input.h"
 #include "StageMap.h"
 #include "SkinnedObject.h"
@@ -27,7 +28,7 @@ class DirectXCommon;
 //  ─── 物理シミュレーション ────────────────────────────────
 //  簡易的な AABB (軸平行バウンディングボックス) を使ったブロック衝突判定。
 //  velocity_.y に重力を毎フレーム加算し、ブロックに接触したらゼロにする。
-//  ジャンプは velocity_.y = jumpSpeed_ を代入するだけのシンプルな実装。
+//  ジャンプは velocity_.y = tuning_.jumpSpeed を代入するだけのシンプルな実装。
 //
 //  ─── 座標系 ───────────────────────────────────────────────
 //  position_ : キャラクターの足元 (AABB の下端) を基準とした世界座標。
@@ -42,6 +43,8 @@ class DirectXCommon;
 class Player : private IPlayerActionBody {
   public:
     Player() = default;
+    void ApplyTuning(const PlayerTuning &tuning) { tuning_ = tuning; }
+    float GroundInputScale(bool running) const override { return running ? tuning_.runScale : tuning_.walkScale; }
     ~Player();
 
     // -------------------------------------------------------
@@ -291,15 +294,11 @@ class Player : private IPlayerActionBody {
     Vector3 radius_ = {0.35f, 0.8f, 0.35f}; // AABB 半径 (左右 / 上下 / 奥行き)
 
     // ── 物理パラメータ ────────────────────────────────────
-    float walkSpeed_ = 0.12f; // 1フレームあたりの移動量 (メートル)
-    float gravity_ = -0.015f; // 1フレームあたりの重力加速度
-    float jumpSpeed_ = 0.3f;  // ジャンプ時の初速度
+    PlayerTuning tuning_;
     bool isGrounded_ = false; // 地面 or ブロックに接地しているか
-    // 物理は60Hzで更新するため、足場を離れてから6フレーム（0.10秒）だけ跳べる。
-    static constexpr int kCoyoteFrames = 6;
+    // 物理は60Hz。標準の猶予は6フレーム（0.10秒）で、外部設定から変更できる。
     int coyoteFramesRemaining_ = 0;
     // 60Hzの短い空中アクション。再使用権は着地・梯子・再挑戦でのみ回復する。
-    static constexpr int kAirDashFrames = 10;
     int airDashFramesRemaining_ = 0;
     bool airDashUsed_ = false;
     bool longJumpActive_ = false;

@@ -1,4 +1,5 @@
 #pragma once
+#include "PlayerTuning.h"
 #include <vector>
 #include <string>
 
@@ -18,6 +19,7 @@ class IPlayerActionBody {
   public:
     virtual ~IPlayerActionBody() = default;
     virtual PlayerActionFacts ActionFacts() const = 0;
+    virtual float GroundInputScale(bool running) const { return running ? PlayerTuning{}.runScale : PlayerTuning{}.walkScale; }
     virtual void MoveGround(float inputScale, bool jumpRequested) = 0;
     virtual void MoveLadder() = 0;
     virtual void MoveDash() = 0;

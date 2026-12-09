@@ -1,0 +1,1541 @@
+{
+  "_schema": {
+    "camera_controls": {
+      "keySpeed": {
+        "default": 0.025,
+        "integer": false,
+        "label": "矢印キー・画面端の回転速度",
+        "maximum": 0.15,
+        "minimum": 0.001,
+        "unit": "rad/frame"
+      },
+      "keyboardZoom": {
+        "default": 0.008,
+        "integer": false,
+        "label": "Q/Eズーム速度",
+        "maximum": 0.05,
+        "minimum": 0.001,
+        "unit": "rad/frame"
+      },
+      "mouseSpeed": {
+        "default": 0.004,
+        "integer": false,
+        "label": "マウス感度",
+        "maximum": 0.03,
+        "minimum": 0.0001,
+        "unit": "rad/pixel"
+      },
+      "stickSpeed": {
+        "default": 0.045,
+        "integer": false,
+        "label": "スティック回転速度",
+        "maximum": 0.2,
+        "minimum": 0.001,
+        "unit": "rad/frame"
+      },
+      "targetHeight": {
+        "default": 0.8,
+        "integer": false,
+        "label": "注視点の高さ",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "m"
+      },
+      "triggerZoom": {
+        "default": 0.018,
+        "integer": false,
+        "label": "トリガーズーム速度",
+        "maximum": 0.08,
+        "minimum": 0.001,
+        "unit": "rad/frame"
+      }
+    },
+    "camera_default": {
+      "angle": {
+        "default": 0.785,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 2.0,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.5,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 1.2,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.6,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 0.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_0": {
+      "angle": {
+        "default": 5.55,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 1.55,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.55,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 0.9,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.78,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 1.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_1": {
+      "angle": {
+        "default": 0.78,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 1.85,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 1.0,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 1.1,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.72,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 0.5,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_2": {
+      "angle": {
+        "default": 0.785,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 2.25,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.55,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 1.35,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.68,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 0.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_3": {
+      "angle": {
+        "default": 0.785,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 2.4,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.6,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 1.45,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.75,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 0.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_7": {
+      "angle": {
+        "default": 5.55,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 0.6,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.6,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 0.48,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.78,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 1.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "camera_stage_8": {
+      "angle": {
+        "default": 2.0,
+        "integer": false,
+        "label": "開始時の水平角",
+        "maximum": 6.284,
+        "minimum": -6.284,
+        "unit": "rad"
+      },
+      "distance": {
+        "default": 22.0,
+        "integer": false,
+        "label": "開始時の距離",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "fov": {
+        "default": 0.66,
+        "integer": false,
+        "label": "開始時の画角",
+        "maximum": 1.2,
+        "minimum": 0.25,
+        "unit": "rad"
+      },
+      "height": {
+        "default": 16.0,
+        "integer": false,
+        "label": "開始時の高さ",
+        "maximum": 100.0,
+        "minimum": 0.1,
+        "unit": "stage-size / m"
+      },
+      "pitch": {
+        "default": 0.72,
+        "integer": false,
+        "label": "開始時の見下ろし角",
+        "maximum": 1.5,
+        "minimum": 0.1,
+        "unit": "rad"
+      },
+      "wallAlpha": {
+        "default": 1.0,
+        "integer": false,
+        "label": "壁の透過率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "firework_palette_0": {
+      "primary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_b": {
+        "default": 0.12,
+        "integer": false,
+        "label": "primary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_g": {
+        "default": 0.34,
+        "integer": false,
+        "label": "primary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_r": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_b": {
+        "default": 0.24,
+        "integer": false,
+        "label": "secondary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_g": {
+        "default": 0.88,
+        "integer": false,
+        "label": "secondary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_r": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "firework_palette_1": {
+      "primary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_g": {
+        "default": 0.72,
+        "integer": false,
+        "label": "primary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_r": {
+        "default": 0.22,
+        "integer": false,
+        "label": "primary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_g": {
+        "default": 0.94,
+        "integer": false,
+        "label": "secondary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_r": {
+        "default": 0.72,
+        "integer": false,
+        "label": "secondary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "firework_palette_2": {
+      "primary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_b": {
+        "default": 0.68,
+        "integer": false,
+        "label": "primary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_g": {
+        "default": 0.2,
+        "integer": false,
+        "label": "primary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_r": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_g": {
+        "default": 0.3,
+        "integer": false,
+        "label": "secondary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_r": {
+        "default": 0.72,
+        "integer": false,
+        "label": "secondary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "firework_palette_3": {
+      "primary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_b": {
+        "default": 0.4,
+        "integer": false,
+        "label": "primary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_g": {
+        "default": 1.0,
+        "integer": false,
+        "label": "primary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "primary_r": {
+        "default": 0.34,
+        "integer": false,
+        "label": "primary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_a": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_b": {
+        "default": 0.36,
+        "integer": false,
+        "label": "secondary_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_g": {
+        "default": 0.92,
+        "integer": false,
+        "label": "secondary_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "secondary_r": {
+        "default": 1.0,
+        "integer": false,
+        "label": "secondary_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      }
+    },
+    "footstep_dirt": {
+      "dust_a": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_b": {
+        "default": 0.3,
+        "integer": false,
+        "label": "dust_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_g": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_r": {
+        "default": 0.62,
+        "integer": false,
+        "label": "dust_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "lift": {
+        "default": 1.0,
+        "integer": false,
+        "label": "埃の浮き上がり倍率",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      }
+    },
+    "footstep_ice": {
+      "chip_a": {
+        "default": 0.7,
+        "integer": false,
+        "label": "chip_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "chip_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_g": {
+        "default": 0.88,
+        "integer": false,
+        "label": "chip_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_r": {
+        "default": 0.65,
+        "integer": false,
+        "label": "chip_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_a": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_b": {
+        "default": 0.3,
+        "integer": false,
+        "label": "dust_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_g": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_r": {
+        "default": 0.62,
+        "integer": false,
+        "label": "dust_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "life": {
+        "default": 0.25,
+        "integer": false,
+        "label": "破片の基本寿命",
+        "maximum": 5.0,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "lifeSpread": {
+        "default": 0.18,
+        "integer": false,
+        "label": "寿命のばらつき",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "lift": {
+        "default": 1.0,
+        "integer": false,
+        "label": "埃の浮き上がり倍率",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "size": {
+        "default": 0.035,
+        "integer": false,
+        "label": "破片の基本サイズ",
+        "maximum": 1.0,
+        "minimum": 0.001,
+        "unit": "m"
+      },
+      "sizeSpread": {
+        "default": 0.035,
+        "integer": false,
+        "label": "破片サイズのばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "stretch": {
+        "default": 0.8,
+        "integer": false,
+        "label": "破片の縦倍率",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      }
+    },
+    "footstep_snow": {
+      "chip_a": {
+        "default": 0.8,
+        "integer": false,
+        "label": "chip_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "chip_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_g": {
+        "default": 0.98,
+        "integer": false,
+        "label": "chip_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_r": {
+        "default": 0.94,
+        "integer": false,
+        "label": "chip_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_a": {
+        "default": 0.58,
+        "integer": false,
+        "label": "dust_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_b": {
+        "default": 1.0,
+        "integer": false,
+        "label": "dust_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_g": {
+        "default": 0.96,
+        "integer": false,
+        "label": "dust_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_r": {
+        "default": 0.9,
+        "integer": false,
+        "label": "dust_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "life": {
+        "default": 0.25,
+        "integer": false,
+        "label": "破片の基本寿命",
+        "maximum": 5.0,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "lifeSpread": {
+        "default": 0.18,
+        "integer": false,
+        "label": "寿命のばらつき",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "lift": {
+        "default": 1.4,
+        "integer": false,
+        "label": "埃の浮き上がり倍率",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "size": {
+        "default": 0.035,
+        "integer": false,
+        "label": "破片の基本サイズ",
+        "maximum": 1.0,
+        "minimum": 0.001,
+        "unit": "m"
+      },
+      "sizeSpread": {
+        "default": 0.035,
+        "integer": false,
+        "label": "破片サイズのばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "stretch": {
+        "default": 0.8,
+        "integer": false,
+        "label": "破片の縦倍率",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      }
+    },
+    "footstep_stone": {
+      "dust_a": {
+        "default": 0.34,
+        "integer": false,
+        "label": "dust_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_b": {
+        "default": 0.58,
+        "integer": false,
+        "label": "dust_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_g": {
+        "default": 0.62,
+        "integer": false,
+        "label": "dust_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_r": {
+        "default": 0.61,
+        "integer": false,
+        "label": "dust_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "lift": {
+        "default": 1.0,
+        "integer": false,
+        "label": "埃の浮き上がり倍率",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      }
+    },
+    "footstep_wet": {
+      "chip_a": {
+        "default": 0.55,
+        "integer": false,
+        "label": "chip_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_b": {
+        "default": 0.86,
+        "integer": false,
+        "label": "chip_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_g": {
+        "default": 0.76,
+        "integer": false,
+        "label": "chip_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "chip_r": {
+        "default": 0.48,
+        "integer": false,
+        "label": "chip_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_a": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_a",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_b": {
+        "default": 0.3,
+        "integer": false,
+        "label": "dust_b",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_g": {
+        "default": 0.48,
+        "integer": false,
+        "label": "dust_g",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "dust_r": {
+        "default": 0.62,
+        "integer": false,
+        "label": "dust_r",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "life": {
+        "default": 0.22,
+        "integer": false,
+        "label": "破片の基本寿命",
+        "maximum": 5.0,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "lifeSpread": {
+        "default": 0.13,
+        "integer": false,
+        "label": "寿命のばらつき",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "lift": {
+        "default": 1.0,
+        "integer": false,
+        "label": "埃の浮き上がり倍率",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "size": {
+        "default": 0.025,
+        "integer": false,
+        "label": "破片の基本サイズ",
+        "maximum": 1.0,
+        "minimum": 0.001,
+        "unit": "m"
+      },
+      "sizeSpread": {
+        "default": 0.02,
+        "integer": false,
+        "label": "破片サイズのばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "stretch": {
+        "default": 2.5,
+        "integer": false,
+        "label": "破片の縦倍率",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      }
+    },
+    "island_rotation": {
+      "baseDuration": {
+        "default": 0.65,
+        "integer": false,
+        "label": "小さな島の回転時間",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "extraPerCell": {
+        "default": 0.045,
+        "integer": false,
+        "label": "1マスごとの延長",
+        "maximum": 0.3,
+        "minimum": 0.0,
+        "unit": "秒/マス"
+      },
+      "maxExtra": {
+        "default": 1.15,
+        "integer": false,
+        "label": "延長の上限",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "sizeThreshold": {
+        "default": 13.0,
+        "integer": true,
+        "label": "延長し始める島の幅",
+        "maximum": 100.0,
+        "minimum": 1.0,
+        "unit": "マス"
+      }
+    },
+    "player": {
+      "coyoteFrames": {
+        "default": 6.0,
+        "integer": true,
+        "label": "コヨーテジャンプ猶予",
+        "maximum": 30.0,
+        "minimum": 0.0,
+        "unit": "frame"
+      },
+      "dashFallSpeed": {
+        "default": -0.015,
+        "integer": false,
+        "label": "空中ダッシュ落下速度",
+        "maximum": 0.0,
+        "minimum": -0.2,
+        "unit": "m/frame"
+      },
+      "dashFrames": {
+        "default": 10.0,
+        "integer": true,
+        "label": "空中ダッシュの持続",
+        "maximum": 60.0,
+        "minimum": 1.0,
+        "unit": "frame"
+      },
+      "dashSpeed": {
+        "default": 0.24,
+        "integer": false,
+        "label": "空中ダッシュ水平速度",
+        "maximum": 0.7,
+        "minimum": 0.05,
+        "unit": "m/frame"
+      },
+      "gravity": {
+        "default": -0.015,
+        "integer": false,
+        "label": "重力",
+        "maximum": -0.001,
+        "minimum": -0.1,
+        "unit": "m/frame^2"
+      },
+      "groundAcceleration": {
+        "default": 0.08,
+        "integer": false,
+        "label": "通常地形の加速",
+        "maximum": 0.3,
+        "minimum": 0.001,
+        "unit": "m/frame^2"
+      },
+      "groundFriction": {
+        "default": 0.7,
+        "integer": false,
+        "label": "通常地形の速度維持率",
+        "maximum": 0.999,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "iceAcceleration": {
+        "default": 0.01,
+        "integer": false,
+        "label": "氷の加速",
+        "maximum": 0.2,
+        "minimum": 0.001,
+        "unit": "m/frame^2"
+      },
+      "iceFriction": {
+        "default": 0.98,
+        "integer": false,
+        "label": "氷の速度維持率",
+        "maximum": 0.999,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "jumpSpeed": {
+        "default": 0.2,
+        "integer": false,
+        "label": "ジャンプの初速度",
+        "maximum": 0.5,
+        "minimum": 0.05,
+        "unit": "m/frame"
+      },
+      "ladderSnap": {
+        "default": 0.6,
+        "integer": false,
+        "label": "梯子への吸着率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "ladderSpeed": {
+        "default": 0.12,
+        "integer": false,
+        "label": "梯子の移動速度",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "m/frame"
+      },
+      "longJumpAcceleration": {
+        "default": 0.002,
+        "integer": false,
+        "label": "ロングジャンプ空中加速",
+        "maximum": 0.05,
+        "minimum": 0.0,
+        "unit": "m/frame^2"
+      },
+      "longJumpFriction": {
+        "default": 0.99,
+        "integer": false,
+        "label": "ロングジャンプ速度維持率",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "longJumpSpeed": {
+        "default": 0.19,
+        "integer": false,
+        "label": "ロングジャンプ水平速度",
+        "maximum": 0.5,
+        "minimum": 0.05,
+        "unit": "m/frame"
+      },
+      "poundAcceleration": {
+        "default": 0.025,
+        "integer": false,
+        "label": "ヒップドロップ加速",
+        "maximum": 0.1,
+        "minimum": 0.001,
+        "unit": "m/frame^2"
+      },
+      "poundMaxSpeed": {
+        "default": 0.58,
+        "integer": false,
+        "label": "ヒップドロップ上限速度",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "m/frame"
+      },
+      "poundStartSpeed": {
+        "default": 0.38,
+        "integer": false,
+        "label": "ヒップドロップ初速",
+        "maximum": 0.8,
+        "minimum": 0.1,
+        "unit": "m/frame"
+      },
+      "runScale": {
+        "default": 0.8,
+        "integer": false,
+        "label": "走行の入力倍率",
+        "maximum": 3.0,
+        "minimum": 0.05,
+        "unit": "倍率"
+      },
+      "walkScale": {
+        "default": 0.5,
+        "integer": false,
+        "label": "歩行の入力倍率",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "倍率"
+      },
+      "wallAcceleration": {
+        "default": 0.003,
+        "integer": false,
+        "label": "壁蹴り空中加速",
+        "maximum": 0.05,
+        "minimum": 0.0,
+        "unit": "m/frame^2"
+      },
+      "wallFriction": {
+        "default": 0.97,
+        "integer": false,
+        "label": "壁蹴り速度維持率",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "wallJumpRise": {
+        "default": 0.26,
+        "integer": false,
+        "label": "壁蹴り上昇速度",
+        "maximum": 0.5,
+        "minimum": 0.05,
+        "unit": "m/frame"
+      },
+      "wallJumpSpeed": {
+        "default": 0.21,
+        "integer": false,
+        "label": "壁蹴り水平速度",
+        "maximum": 0.5,
+        "minimum": 0.05,
+        "unit": "m/frame"
+      },
+      "wallKickCooldown": {
+        "default": 14.0,
+        "integer": true,
+        "label": "壁蹴り再入力の間隔",
+        "maximum": 60.0,
+        "minimum": 1.0,
+        "unit": "frame"
+      },
+      "wallKickFrames": {
+        "default": 12.0,
+        "integer": true,
+        "label": "壁蹴り慣性の持続",
+        "maximum": 60.0,
+        "minimum": 1.0,
+        "unit": "frame"
+      }
+    }
+  },
+  "values": {
+    "camera_controls": {
+      "keySpeed": 0.025,
+      "keyboardZoom": 0.008,
+      "mouseSpeed": 0.004,
+      "stickSpeed": 0.045,
+      "targetHeight": 0.8,
+      "triggerZoom": 0.018
+    },
+    "camera_default": {
+      "angle": 0.785,
+      "distance": 2.0,
+      "fov": 0.5,
+      "height": 1.2,
+      "pitch": 0.6,
+      "wallAlpha": 0.0
+    },
+    "camera_stage_0": {
+      "angle": 5.55,
+      "distance": 1.55,
+      "fov": 0.55,
+      "height": 0.9,
+      "pitch": 0.78,
+      "wallAlpha": 1.0
+    },
+    "camera_stage_1": {
+      "angle": 0.78,
+      "distance": 1.85,
+      "fov": 1.0,
+      "height": 1.1,
+      "pitch": 0.72,
+      "wallAlpha": 0.5
+    },
+    "camera_stage_2": {
+      "angle": 0.785,
+      "distance": 2.25,
+      "fov": 0.55,
+      "height": 1.35,
+      "pitch": 0.68,
+      "wallAlpha": 0.0
+    },
+    "camera_stage_3": {
+      "angle": 0.785,
+      "distance": 2.4,
+      "fov": 0.6,
+      "height": 1.45,
+      "pitch": 0.75,
+      "wallAlpha": 0.0
+    },
+    "camera_stage_7": {
+      "angle": 5.55,
+      "distance": 0.6,
+      "fov": 0.6,
+      "height": 0.48,
+      "pitch": 0.78,
+      "wallAlpha": 1.0
+    },
+    "camera_stage_8": {
+      "angle": 2.0,
+      "distance": 22.0,
+      "fov": 0.66,
+      "height": 16.0,
+      "pitch": 0.72,
+      "wallAlpha": 1.0
+    },
+    "firework_palette_0": {
+      "primary_a": 1.0,
+      "primary_b": 0.12,
+      "primary_g": 0.34,
+      "primary_r": 1.0,
+      "secondary_a": 1.0,
+      "secondary_b": 0.24,
+      "secondary_g": 0.88,
+      "secondary_r": 1.0
+    },
+    "firework_palette_1": {
+      "primary_a": 1.0,
+      "primary_b": 1.0,
+      "primary_g": 0.72,
+      "primary_r": 0.22,
+      "secondary_a": 1.0,
+      "secondary_b": 1.0,
+      "secondary_g": 0.94,
+      "secondary_r": 0.72
+    },
+    "firework_palette_2": {
+      "primary_a": 1.0,
+      "primary_b": 0.68,
+      "primary_g": 0.2,
+      "primary_r": 1.0,
+      "secondary_a": 1.0,
+      "secondary_b": 1.0,
+      "secondary_g": 0.3,
+      "secondary_r": 0.72
+    },
+    "firework_palette_3": {
+      "primary_a": 1.0,
+      "primary_b": 0.4,
+      "primary_g": 1.0,
+      "primary_r": 0.34,
+      "secondary_a": 1.0,
+      "secondary_b": 0.36,
+      "secondary_g": 0.92,
+      "secondary_r": 1.0
+    },
+    "footstep_dirt": {
+      "dust_a": 0.48,
+      "dust_b": 0.3,
+      "dust_g": 0.48,
+      "dust_r": 0.62,
+      "lift": 1.0
+    },
+    "footstep_ice": {
+      "chip_a": 0.7,
+      "chip_b": 1.0,
+      "chip_g": 0.88,
+      "chip_r": 0.65,
+      "dust_a": 0.48,
+      "dust_b": 0.3,
+      "dust_g": 0.48,
+      "dust_r": 0.62,
+      "life": 0.25,
+      "lifeSpread": 0.18,
+      "lift": 1.0,
+      "size": 0.035,
+      "sizeSpread": 0.035,
+      "stretch": 0.8
+    },
+    "footstep_snow": {
+      "chip_a": 0.8,
+      "chip_b": 1.0,
+      "chip_g": 0.98,
+      "chip_r": 0.94,
+      "dust_a": 0.58,
+      "dust_b": 1.0,
+      "dust_g": 0.96,
+      "dust_r": 0.9,
+      "life": 0.25,
+      "lifeSpread": 0.18,
+      "lift": 1.4,
+      "size": 0.035,
+      "sizeSpread": 0.035,
+      "stretch": 0.8
+    },
+    "footstep_stone": {
+      "dust_a": 0.34,
+      "dust_b": 0.58,
+      "dust_g": 0.62,
+      "dust_r": 0.61,
+      "lift": 1.0
+    },
+    "footstep_wet": {
+      "chip_a": 0.55,
+      "chip_b": 0.86,
+      "chip_g": 0.76,
+      "chip_r": 0.48,
+      "dust_a": 0.48,
+      "dust_b": 0.3,
+      "dust_g": 0.48,
+      "dust_r": 0.62,
+      "life": 0.22,
+      "lifeSpread": 0.13,
+      "lift": 1.0,
+      "size": 0.025,
+      "sizeSpread": 0.02,
+      "stretch": 2.5
+    },
+    "island_rotation": {
+      "baseDuration": 0.65,
+      "extraPerCell": 0.045,
+      "maxExtra": 1.15,
+      "sizeThreshold": 13.0
+    },
+    "player": {
+      "coyoteFrames": 6.0,
+      "dashFallSpeed": -0.015,
+      "dashFrames": 10.0,
+      "dashSpeed": 0.24,
+      "gravity": -0.015,
+      "groundAcceleration": 0.08,
+      "groundFriction": 0.7,
+      "iceAcceleration": 0.01,
+      "iceFriction": 0.98,
+      "jumpSpeed": 0.2,
+      "ladderSnap": 0.6,
+      "ladderSpeed": 0.12,
+      "longJumpAcceleration": 0.002,
+      "longJumpFriction": 0.99,
+      "longJumpSpeed": 0.19,
+      "poundAcceleration": 0.025,
+      "poundMaxSpeed": 0.58,
+      "poundStartSpeed": 0.38,
+      "runScale": 0.8,
+      "walkScale": 0.5,
+      "wallAcceleration": 0.003,
+      "wallFriction": 0.97,
+      "wallJumpRise": 0.26,
+      "wallJumpSpeed": 0.21,
+      "wallKickCooldown": 14.0,
+      "wallKickFrames": 12.0
+    }
+  },
+  "version": 1
+}

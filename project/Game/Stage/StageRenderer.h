@@ -17,6 +17,7 @@
 
 class StageRenderer {
   public:
+    void ApplyTurnTuning(const IslandTurnTuning &tuning) { turnMotion_.ApplyTuning(tuning); }
     ~StageRenderer();
 
     void Initialize(Object3dCommon *object3dCommon);

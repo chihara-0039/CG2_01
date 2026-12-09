@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
     <Filter Include="Engine">
@@ -920,5 +920,16 @@
     <ClInclude Include="Tests\MotionSamplingReference.h">
       <Filter>Tests</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Utility\AdjustmentStore.cpp" />
+    <ClCompile Include="Game\Scene\GameAdjustments.cpp" />
+    <ClCompile Include="Game\Scene\GameRuntimeAdjustments.cpp" />
+    <ClInclude Include="Engine\Utility\AdjustmentStore.h" />
+    <ClInclude Include="Game\Scene\GameAdjustments.h" />
+    <ClInclude Include="Game\Player\PlayerTuning.h" />
+    <ClInclude Include="Game\Camera\CameraControlTuning.h" />
+    <ClInclude Include="Game\Stage\IslandTurnTuning.h" />
+    <None Include="Resources\Settings\gameplay_tuning.json" />
   </ItemGroup>
 </Project>

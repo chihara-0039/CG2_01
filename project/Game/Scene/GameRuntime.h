@@ -8,6 +8,7 @@
 struct EditorWorkspaceLayout;
 
 #include "SceneType.h"
+#include "GameAdjustments.h"
 #include "MenuNavigation.h"
 #include "SceneFactory.h"
 #include "SceneManager.h"
@@ -116,6 +117,13 @@ class GameRuntime {
   private:
     // 初期化は基盤 → ワールド状態 → 描画 → UIの順に行う。
     void InitializePlatformSystems();
+    void ApplyAdjustments();
+    void VerifyExternalAdjustments();
+#ifndef NDEBUG
+    void DrawAdjustmentEditor();
+#endif
+    GameAdjustments adjustments_;
+    bool showAdjustmentEditor_ = false;
     void InitializeWorldState();
     void InitializeWorldGraphics();
     void InitializeInterface();

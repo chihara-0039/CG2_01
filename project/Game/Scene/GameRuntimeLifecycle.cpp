@@ -9,11 +9,13 @@
 
 // 依存する資源の順序を固定し、初期化の各段階を一か所で組み立てる。
 void GameRuntime::Initialize() {
+    adjustments_.Load();
     InitializePlatformSystems();
     InitializeWorldState();
     InitializeWorldGraphics();
     InitializeInterface();
     gameplayCameraController_.Initialize();
+    ApplyAdjustments();
     stageEditorController_.Initialize();
 
     sceneManager_ = SceneManager::GetInstance();
