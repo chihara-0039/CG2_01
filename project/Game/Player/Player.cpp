@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "../Collision/StageCellBounds.h"
 #include "LadderTraversal.h"
 #include <algorithm>
 #include <cctype>
@@ -43,9 +44,7 @@ Player::~Player() = default;
 
 // 初期化：描画用コンポーネントとモデルを設定
 void Player::Initialize(Object3dCommon *common, Model *model) {
-    object_ = std::make_unique<Object3d>();
-    object_->Initialize(common);
-    object_->SetModel(model);
+    object_ = Object3d::Create(common, model);
     // キノピオ隊長のように、モデルを直立させるための初期回転
     object_->SetRotation({0.0f, 0.0f, 0.0f});
 
@@ -970,13 +969,7 @@ bool Player::CheckCollision(const Vector3 &pos, StageMap &map, bool allowKeyUse)
 
     // 描画と同じく整数座標をセル中心として扱い、プレイヤーAABBが重なる
     // 全セルを調べる。旧処理だけY座標に+0.5がなく、床から約半マス浮いていた。
-    constexpr float kBoundaryEpsilon = 0.0001f;
-    const int minX = static_cast<int>(std::floor(pos.x - radius_.x + 0.5f));
-    const int maxX = static_cast<int>(std::floor(pos.x + radius_.x + 0.5f - kBoundaryEpsilon));
-    const int minY = static_cast<int>(std::floor(pos.y + 0.5f));
-    const int maxY = static_cast<int>(std::floor(pos.y + radius_.y * 2.0f + 0.5f - kBoundaryEpsilon));
-    const int minZ = static_cast<int>(std::floor(pos.z - radius_.z + 0.5f));
-    const int maxZ = static_cast<int>(std::floor(pos.z + radius_.z + 0.5f - kBoundaryEpsilon));
+    const auto [minX, maxX, minY, maxY, minZ, maxZ] = StageCollision::PlayerCells(pos, radius_);
 
     for (int gy = minY; gy <= maxY; ++gy) {
         for (int gz = minZ; gz <= maxZ; ++gz) {

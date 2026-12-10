@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <memory>
 #include <wrl.h>
 #include <d3d12.h>
 #include "MyMath.h"
@@ -7,6 +8,9 @@
 // 2D UIやHUD表示に使う矩形スプライト。
 class Sprite {
   public:
+    // 生成と初期化を一組にし、未初期化の描画部品を呼出側へ渡さない。
+    static std::unique_ptr<Sprite> Create(SpriteCommon *common, uint32_t textureHandle);
+
     // 1頂点分の位置とUV。
     struct VertexData {
         Vector4 position;

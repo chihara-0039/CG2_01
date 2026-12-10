@@ -1,4 +1,5 @@
 #include "TextureManager.h"
+#include "GraphicsHelpers.h"
 #include <DirectXTex.h>
 #include <vector>
 #include <cassert>
@@ -296,16 +297,7 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
 
     // D3D12_RESOURCE_DESC構造体を初期化して、
     // アップロード用のバッファの説明を設定する。
-    D3D12_RESOURCE_DESC uploadBufferDesc = {};
-    uploadBufferDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    uploadBufferDesc.Alignment = 0;
-    uploadBufferDesc.Width = uploadBufferSize;
-    uploadBufferDesc.Height = 1;
-    uploadBufferDesc.DepthOrArraySize = 1;
-    uploadBufferDesc.MipLevels = 1;
-    uploadBufferDesc.Format = DXGI_FORMAT_UNKNOWN;
-    uploadBufferDesc.SampleDesc.Count = 1;
-    uploadBufferDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    auto uploadBufferDesc = GraphicsHelpers::BufferDescription(uploadBufferSize);
 
     // アップロード用の中間リソースを作成。
     // CreateCommittedResource関数を使用して、
@@ -380,14 +372,8 @@ uint32_t TextureManager::LoadTexture(const std::string &filePath) {
     }
 
     // 8. リソースバリア（CopyDest -> PixelShaderResource）
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = textureResource.Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-
-    commandList->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList, textureResource.Get(), D3D12_RESOURCE_STATE_COPY_DEST,
+                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 
     // 9. 構造体に保存
     TextureData data;

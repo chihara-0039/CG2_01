@@ -46,8 +46,7 @@ void GameRuntime::DrawEditorToolbarImGui(const EditorWorkspaceLayout &layout) {
             player_->Respawn();
             blockInventory_.Initialize(0);
             blockInventoryUI_->ResetForStage();
-            blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-            bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+            InitializeBlockControllers();
             isGoalReached_ = false;
             isGoalBlocked_ = false;
             isGamePaused_ = false;

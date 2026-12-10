@@ -283,9 +283,7 @@ void SkinnedObject::Initialize(Object3dCommon *object3dCommon, DirectXCommon *dx
     skinnedModel_->Initialize(dxCommon, textureManager);
 
     // 2. 表示用のObject3dを初期化して、SkinnedModel内部のModelを登録
-    object3d_ = std::make_unique<Object3d>();
-    object3d_->Initialize(object3dCommon);
-    object3d_->SetModel(skinnedModel_->GetModel());
+    object3d_ = Object3d::Create(object3dCommon, skinnedModel_->GetModel());
     whiteTextureHandle_ = textureManager->LoadTexture("Resources/Models/Work/human/white.png");
     CreateSkeletonDebugModels(dxCommon, textureManager);
 }
@@ -302,9 +300,7 @@ void SkinnedObject::InitializeFromGltf(Object3dCommon *object3dCommon, DirectXCo
     skinnedModel_->InitializeFromGltf(dxCommon, filePath, textureManager, explorerOutfit);
 
     // 2. 表示用のObject3dを初期化して、SkinnedModel内部のModelを登録
-    object3d_ = std::make_unique<Object3d>();
-    object3d_->Initialize(object3dCommon);
-    object3d_->SetModel(skinnedModel_->GetModel());
+    object3d_ = Object3d::Create(object3dCommon, skinnedModel_->GetModel());
     whiteTextureHandle_ = textureManager->LoadTexture("Resources/Models/Work/human/white.png");
     CreateSkeletonDebugModels(dxCommon, textureManager);
 }
@@ -518,14 +514,10 @@ void SkinnedObject::DrawSkeleton(Object3dCommon *object3dCommon, Model *cubeMode
         jointVisuals_.resize(jointCount);
         jointOutlineVisuals_.resize(jointCount);
         for (size_t jointIndex = 0; jointIndex < jointCount; ++jointIndex) {
-            jointVisuals_[jointIndex] = std::make_unique<Object3d>();
-            jointVisuals_[jointIndex]->Initialize(object3dCommon);
-            jointVisuals_[jointIndex]->SetModel(jointModel);
+            jointVisuals_[jointIndex] = Object3d::Create(object3dCommon, jointModel);
             jointVisuals_[jointIndex]->SetScale({0.04f, 0.04f, 0.04f});
 
-            jointOutlineVisuals_[jointIndex] = std::make_unique<Object3d>();
-            jointOutlineVisuals_[jointIndex]->Initialize(object3dCommon);
-            jointOutlineVisuals_[jointIndex]->SetModel(jointModel);
+            jointOutlineVisuals_[jointIndex] = Object3d::Create(object3dCommon, jointModel);
         }
     }
 
@@ -627,14 +619,10 @@ void SkinnedObject::DrawSkeleton(Object3dCommon *object3dCommon, Model *cubeMode
         }
 
         if (boneVisuals_.size() <= boneVisualCount) {
-            auto boneObj = std::make_unique<Object3d>();
-            boneObj->Initialize(object3dCommon);
-            boneObj->SetModel(boneModel);
+            auto boneObj = Object3d::Create(object3dCommon, boneModel);
             boneVisuals_.push_back(std::move(boneObj));
 
-            auto outlineObj = std::make_unique<Object3d>();
-            outlineObj->Initialize(object3dCommon);
-            outlineObj->SetModel(boneEdgeModel);
+            auto outlineObj = Object3d::Create(object3dCommon, boneEdgeModel);
             boneOutlineVisuals_.push_back(std::move(outlineObj));
         }
 
@@ -709,9 +697,7 @@ void SkinnedObject::DrawSkeleton(Object3dCommon *object3dCommon, Model *cubeMode
         if (axisVisuals_.size() < 3) {
             axisVisuals_.resize(3);
             for (auto &axis : axisVisuals_) {
-                axis = std::make_unique<Object3d>();
-                axis->Initialize(object3dCommon);
-                axis->SetModel(boneModel);
+                axis = Object3d::Create(object3dCommon, boneModel);
             }
         }
 

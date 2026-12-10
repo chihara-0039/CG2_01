@@ -1,4 +1,5 @@
 ﻿#include "Model.h"
+#include "GraphicsHelpers.h"
 #include <array>
 #include <string_view>
 #include <cassert>
@@ -217,16 +218,8 @@ void Model::CreateBuffers(DirectXCommon *dxCommon) {
     auto device = dxCommon->GetDevice();
     const UINT vertexBufferSize = static_cast<UINT>(sizeof(ModelVertexData) * vertices_.size());
 
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resourceDesc = {};
-    resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resourceDesc.Width = vertexBufferSize;
-    resourceDesc.Height = 1;
-    resourceDesc.DepthOrArraySize = 1;
-    resourceDesc.MipLevels = 1;
-    resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resourceDesc.SampleDesc.Count = 1;
+    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resourceDesc = GraphicsHelpers::BufferDescription(vertexBufferSize);
 
     // 頂点バッファをUpload Heapに作成し、CPUから直接書き込めるようにする。
     HRESULT resultCode =

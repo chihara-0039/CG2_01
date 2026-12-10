@@ -120,8 +120,7 @@ void GameRuntime::InitializeWorldState() {
     debugAxisB->SetEnvironmentCoefficient(debugObjectEnvironmentCoefficient_);
 
     uint32_t texHandle = textureManager->LoadTexture("Resources/Models/axis/uvChecker.png");
-    sprite = std::make_unique<Sprite>();
-    sprite->Initialize(spriteCommon.get(), texHandle);
+    sprite = Sprite::Create(spriteCommon.get(), texHandle);
 
     LifecycleTrace::Mark("startup-debug-level");
     bgmController_.Initialize();
@@ -182,9 +181,7 @@ void GameRuntime::InitializeWorldState() {
 void GameRuntime::InitializeWorldGraphics() {
     skydomeModel_ = std::unique_ptr<Model>(
         Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/skydome", "skydome.obj", textureManager.get()));
-    skydomeObject_ = std::make_unique<Object3d>();
-    skydomeObject_->Initialize(object3dCommon.get());
-    skydomeObject_->SetModel(skydomeModel_.get());
+    skydomeObject_ = Object3d::Create(object3dCommon.get(), skydomeModel_.get());
     skydomeObject_->SetEnableLighting(false);
     skydomeObject_->SetScale({90.0f, 90.0f, 90.0f});
 
@@ -219,8 +216,7 @@ void GameRuntime::InitializeWorldGraphics() {
     lightCamera_ = std::make_unique<LightCamera>();
     lightCamera_->Initialize();
 
-    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    InitializeBlockControllers();
     // 操作が成功した地点から光を出す。取消・回収は主人公の道具袋へ吸い込む。
     placementEffects_ =
         blockPlacementController_.ObservePlacement([this](const BlockPlacementController::PlacementEvent &event) {
@@ -260,84 +256,72 @@ void GameRuntime::InitializeInterface() {
     blockInventoryUI_->Initialize(dxCommon.get(), spriteCommon.get(), textureManager.get(), &blockInventory_);
 
     LifecycleTrace::Mark("startup-gameplay-ui");
-    tutorialSprite_ = std::make_unique<Sprite>();
-    tutorialSprite_->Initialize(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play.png"));
+    tutorialSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play.png"));
     tutorialSprite_->SetPosition({24, 651});
     tutorialSprite_->SetSize({1000, 40});
 
-    placementTutorialSprite_ = std::make_unique<Sprite>();
-    placementTutorialSprite_->Initialize(spriteCommon.get(),
-                                         textureManager->LoadTexture("Resources/UI/adventure/place.png"));
+    placementTutorialSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place.png"));
     placementTutorialSprite_->SetPosition({24, 651});
     placementTutorialSprite_->SetSize({1200, 44});
 
-    inventoryTutorialSprite_ = std::make_unique<Sprite>();
-    inventoryTutorialSprite_->Initialize(spriteCommon.get(),
-                                         textureManager->LoadTexture("Resources/UI/adventure/inventory-help.png"));
+    inventoryTutorialSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/inventory-help.png"));
     inventoryTutorialSprite_->SetPosition({20, 20});
     inventoryTutorialSprite_->SetSize({1000, 120});
 
-    controllerTutorialSprite_ = std::make_unique<Sprite>();
-    controllerTutorialSprite_->Initialize(spriteCommon.get(),
-                                          textureManager->LoadTexture("Resources/UI/adventure/play-pad.png"));
+    controllerTutorialSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play-pad.png"));
     controllerTutorialSprite_->SetPosition({24, 651});
     controllerTutorialSprite_->SetSize({1000, 40});
 
-    controllerPlacementTutorialSprite_ = std::make_unique<Sprite>();
-    controllerPlacementTutorialSprite_->Initialize(spriteCommon.get(),
-                                                   textureManager->LoadTexture("Resources/UI/adventure/place-pad.png"));
+    controllerPlacementTutorialSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place-pad.png"));
     controllerPlacementTutorialSprite_->SetPosition({24, 651});
     controllerPlacementTutorialSprite_->SetSize({1200, 44});
 
-    controllerInventoryTutorialSprite_ = std::make_unique<Sprite>();
-    controllerInventoryTutorialSprite_->Initialize(
+    controllerInventoryTutorialSprite_ = Sprite::Create(
         spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/inventory-help-pad.png"));
     controllerInventoryTutorialSprite_->SetPosition({20, 20});
     controllerInventoryTutorialSprite_->SetSize({1000, 120});
 
     // ゲーム開始時の目的と、ステージ選択時の操作をSpriteで案内する。
     objectiveGuideTexture_ = textureManager->LoadTexture("Resources/UI/adventure/objective.png");
-    objectiveGuideSprite_ = std::make_unique<Sprite>();
-    objectiveGuideSprite_->Initialize(spriteCommon.get(), objectiveGuideTexture_);
+    objectiveGuideSprite_ = Sprite::Create(spriteCommon.get(), objectiveGuideTexture_);
     objectiveGuideSprite_->SetPosition({320.0f, 165.0f});
     objectiveGuideSprite_->SetSize({640.0f, 72.0f});
-    keyProgressSprite_ = std::make_unique<Sprite>();
-    keyProgressSprite_->Initialize(spriteCommon.get(),
-                                   textureManager->LoadTexture("Resources/UI/adventure/keys-0-0.png"));
+    keyProgressSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/keys-0-0.png"));
     keyProgressSprite_->SetPosition({24, 24});
     keyProgressSprite_->SetSize({244, 76});
 
     // 選択中の島を、軽く弾む金色の星で示す。
-    stageSelectAccentSprite_ = std::make_unique<Sprite>();
-    stageSelectAccentSprite_->Initialize(spriteCommon.get(),
-                                         textureManager->LoadTexture("Resources/UI/adventure/selection-star.png"));
+    stageSelectAccentSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/selection-star.png"));
     stageSelectAccentSprite_->SetAnchorPoint({.5f, .5f});
     stageSelectAccentSprite_->SetSize({40, 40});
     stageSelectAccentSprite_->SetPosition({28, 258});
     stageSelectAccentSprite_->Update();
 
     stageSelectGuideTexture_ = textureManager->LoadTexture("Resources/UI/adventure/select-0.png");
-    stageSelectGuideSprite_ = std::make_unique<Sprite>();
-    stageSelectGuideSprite_->Initialize(spriteCommon.get(), stageSelectGuideTexture_);
+    stageSelectGuideSprite_ = Sprite::Create(spriteCommon.get(), stageSelectGuideTexture_);
     stageSelectGuideSprite_->SetPosition({0, 0});
     stageSelectGuideSprite_->SetSize({1280, 720});
 
     stageSelectGuideXboxTexture_ = textureManager->LoadTexture("Resources/UI/adventure/select-0-pad.png");
-    stageSelectGuideXboxSprite_ = std::make_unique<Sprite>();
-    stageSelectGuideXboxSprite_->Initialize(spriteCommon.get(), stageSelectGuideXboxTexture_);
+    stageSelectGuideXboxSprite_ = Sprite::Create(spriteCommon.get(), stageSelectGuideXboxTexture_);
     stageSelectGuideXboxSprite_->SetPosition({0, 0});
     stageSelectGuideXboxSprite_->SetSize({1280, 720});
 
     // ゴール到達後にステージ選択へ戻る操作を案内する。
     clearGuideTexture_ = textureManager->LoadTexture("Resources/Models/Journal/guide.png");
-    clearGuideSprite_ = std::make_unique<Sprite>();
-    clearGuideSprite_->Initialize(spriteCommon.get(), clearGuideTexture_);
+    clearGuideSprite_ = Sprite::Create(spriteCommon.get(), clearGuideTexture_);
     clearGuideSprite_->SetPosition({0, 0});
     clearGuideSprite_->SetSize({1280, 720});
 
     clearGuideXboxTexture_ = textureManager->LoadTexture("Resources/Models/Journal/guide-pad.png");
-    clearGuideXboxSprite_ = std::make_unique<Sprite>();
-    clearGuideXboxSprite_->Initialize(spriteCommon.get(), clearGuideXboxTexture_);
+    clearGuideXboxSprite_ = Sprite::Create(spriteCommon.get(), clearGuideXboxTexture_);
     clearGuideXboxSprite_->SetPosition({0, 0});
     clearGuideXboxSprite_->SetSize({1280, 720});
 
@@ -357,45 +341,40 @@ void GameRuntime::InitializeInterface() {
         textureManager->LoadTexture(prefix + ".png");
         textureManager->LoadTexture(prefix + "-pad.png");
     }
-    pauseKeyboardSprite_ = std::make_unique<Sprite>();
-    pauseKeyboardSprite_->Initialize(spriteCommon.get(),
-                                     textureManager->LoadTexture("Resources/UI/adventure/pause.png"));
+    pauseKeyboardSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause.png"));
     pauseKeyboardSprite_->SetPosition({0.0f, 0.0f});
     pauseKeyboardSprite_->SetSize({1280.0f, 720.0f});
 
-    pauseXboxSprite_ = std::make_unique<Sprite>();
-    pauseXboxSprite_->Initialize(spriteCommon.get(),
-                                 textureManager->LoadTexture("Resources/UI/adventure/pause-pad.png"));
+    pauseXboxSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause-pad.png"));
     pauseXboxSprite_->SetPosition({0.0f, 0.0f});
     pauseXboxSprite_->SetSize({1280.0f, 720.0f});
 
-    starGetSprite_ = std::make_unique<Sprite>();
-    starGetSprite_->Initialize(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/star-get.png"));
+    starGetSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/star-get.png"));
     starGetSprite_->SetPosition({380.0f, 595.0f});
     starGetSprite_->SetSize({520.0f, 110.0f});
 
-    goalDirectionSprite_ = std::make_unique<Sprite>();
-    goalDirectionSprite_->Initialize(spriteCommon.get(),
-                                     textureManager->LoadTexture("Resources/UI/adventure/compass.png"));
+    goalDirectionSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/compass.png"));
     goalDirectionSprite_->SetAnchorPoint({0.5f, 0.5f});
     goalDirectionSprite_->SetPosition({1220.0f, 620.0f});
     goalDirectionSprite_->SetSize({42.0f, 42.0f});
 
-    menuExitKeyboardSprite_ = std::make_unique<Sprite>();
-    menuExitKeyboardSprite_->Initialize(spriteCommon.get(),
-                                        textureManager->LoadTexture("Resources/UI/adventure/title-controls.png"));
+    menuExitKeyboardSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/title-controls.png"));
     menuExitKeyboardSprite_->SetPosition({24.0f, 651.0f});
     menuExitKeyboardSprite_->SetSize({1000.0f, 44.0f});
 
-    menuExitXboxSprite_ = std::make_unique<Sprite>();
-    menuExitXboxSprite_->Initialize(spriteCommon.get(),
-                                    textureManager->LoadTexture("Resources/UI/adventure/title-controls-pad.png"));
+    menuExitXboxSprite_ = Sprite::Create(spriteCommon.get(),
+                                         textureManager->LoadTexture("Resources/UI/adventure/title-controls-pad.png"));
     menuExitXboxSprite_->SetPosition({24.0f, 651.0f});
     menuExitXboxSprite_->SetSize({1000.0f, 44.0f});
 
     // 共通シーン遷移用の全画面暗転。白テクスチャへ黒色を乗算して使用する。
-    sceneFadeSprite_ = std::make_unique<Sprite>();
-    sceneFadeSprite_->Initialize(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/inventory/white.png"));
+    sceneFadeSprite_ =
+        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/inventory/white.png"));
     sceneFadeSprite_->SetPosition({0.0f, 0.0f});
     sceneFadeSprite_->SetSize({1280.0f, 720.0f});
     sceneFadeSprite_->SetColor({0.0f, 0.0f, 0.0f, 0.0f});
@@ -422,9 +401,7 @@ void GameRuntime::InitializeInterface() {
 
 // モデルを持つ3Dオブジェクトを作り、初期位置を設定する。
 Object3d *GameRuntime::CreateObject(Model *model, Vector3 initialPosition) {
-    auto createdObject = std::make_unique<Object3d>();
-    createdObject->Initialize(object3dCommon.get());
-    createdObject->SetModel(model);
+    auto createdObject = Object3d::Create(object3dCommon.get(), model);
     createdObject->SetPosition(initialPosition);
     createdObject->SetRotation({1.57f, 0.0f, 0.0f});
     Object3d *createdObjectRawPtr = createdObject.get();
@@ -622,9 +599,7 @@ void GameRuntime::EnsureTerrainInitialized() {
 
     terrainModel_ = std::unique_ptr<Model>(
         Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/terrain", "terrain.obj", textureManager.get()));
-    terrainObject_ = std::make_unique<Object3d>();
-    terrainObject_->Initialize(object3dCommon.get());
-    terrainObject_->SetModel(terrainModel_.get());
+    terrainObject_ = Object3d::Create(object3dCommon.get(), terrainModel_.get());
     terrainObject_->SetPosition({0.0f, 0.0f, 0.0f});
     terrainObject_->SetScale({1.0f, 1.0f, 1.0f});
     terrainObject_->SetRotation({0.0f, 0.0f, 0.0f});
@@ -722,4 +697,10 @@ void GameRuntime::Finalize() {
         winApp->Finalize();
     }
     winApp.reset();
+}
+
+// ステージ読込・再挑戦・編集テストで共通の、配置と回収の接続手順。
+void GameRuntime::InitializeBlockControllers() {
+    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
 }

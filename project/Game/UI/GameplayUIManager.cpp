@@ -32,44 +32,32 @@ void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *text
     cameraGuideUpTextureHandle_ = textureManager->LoadTexture("Resources/UI/arrow/arrow_up.png");
     cameraGuideDownTextureHandle_ = textureManager->LoadTexture("Resources/UI/arrow/arrow_down.png");
 
-    cameraGuideLeftSprite_ = std::make_unique<Sprite>();
-    cameraGuideLeftSprite_->Initialize(spriteCommon, cameraGuideLeftTextureHandle_);
+    cameraGuideLeftSprite_ = Sprite::Create(spriteCommon, cameraGuideLeftTextureHandle_);
 
-    cameraGuideRightSprite_ = std::make_unique<Sprite>();
-    cameraGuideRightSprite_->Initialize(spriteCommon, cameraGuideRightTextureHandle_);
+    cameraGuideRightSprite_ = Sprite::Create(spriteCommon, cameraGuideRightTextureHandle_);
 
-    cameraGuideUpSprite_ = std::make_unique<Sprite>();
-    cameraGuideUpSprite_->Initialize(spriteCommon, cameraGuideUpTextureHandle_);
+    cameraGuideUpSprite_ = Sprite::Create(spriteCommon, cameraGuideUpTextureHandle_);
 
-    cameraGuideDownSprite_ = std::make_unique<Sprite>();
-    cameraGuideDownSprite_->Initialize(spriteCommon, cameraGuideDownTextureHandle_);
+    cameraGuideDownSprite_ = Sprite::Create(spriteCommon, cameraGuideDownTextureHandle_);
 
     // ドア、スイッチ、鍵など、プレイヤーが操作できる対象に出す「F」プロンプト。
     // 同じモデルを複数の Object3d に割り当て、表示位置だけ個別に更新する。
     doorPromptModel_ =
         std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon, "Resources/UI/F", "F.obj", textureManager));
 
-    doorPromptObject_ = std::make_unique<Object3d>();
-    doorPromptObject_->Initialize(object3dCommon);
-    doorPromptObject_->SetModel(doorPromptModel_.get());
+    doorPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
     doorPromptObject_->SetEnableLighting(false);
     doorPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    pSwitchPromptObject_ = std::make_unique<Object3d>();
-    pSwitchPromptObject_->Initialize(object3dCommon);
-    pSwitchPromptObject_->SetModel(doorPromptModel_.get());
+    pSwitchPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
     pSwitchPromptObject_->SetEnableLighting(false);
     pSwitchPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    keyPromptObject_ = std::make_unique<Object3d>();
-    keyPromptObject_->Initialize(object3dCommon);
-    keyPromptObject_->SetModel(doorPromptModel_.get());
+    keyPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
     keyPromptObject_->SetEnableLighting(false);
     keyPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    keyBlockPromptObject_ = std::make_unique<Object3d>();
-    keyBlockPromptObject_->Initialize(object3dCommon);
-    keyBlockPromptObject_->SetModel(doorPromptModel_.get());
+    keyBlockPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
     keyBlockPromptObject_->SetEnableLighting(false);
     keyBlockPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
@@ -77,9 +65,7 @@ void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *text
     ladderPromptModel_ =
         std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon, "Resources/UI/radderUI", "radderUI.obj", textureManager));
 
-    ladderPromptObject_ = std::make_unique<Object3d>();
-    ladderPromptObject_->Initialize(object3dCommon);
-    ladderPromptObject_->SetModel(ladderPromptModel_.get());
+    ladderPromptObject_ = Object3d::Create(object3dCommon, ladderPromptModel_.get());
     ladderPromptObject_->SetEnableLighting(false);
     ladderPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
@@ -87,13 +73,11 @@ void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *text
     cameraModeStageTextureHandle_ = textureManager->LoadTexture("Resources/UI/stage_overview_icon.png");
     cameraModePlayerTextureHandle_ = textureManager->LoadTexture("Resources/UI/follow_player_icon.png");
 
-    cameraModeStageSprite_ = std::make_unique<Sprite>();
-    cameraModeStageSprite_->Initialize(spriteCommon, cameraModeStageTextureHandle_);
+    cameraModeStageSprite_ = Sprite::Create(spriteCommon, cameraModeStageTextureHandle_);
     cameraModeStageSprite_->SetPosition({1180.0f, 100.0f});
     cameraModeStageSprite_->SetSize({64.0f, 64.0f});
 
-    cameraModePlayerSprite_ = std::make_unique<Sprite>();
-    cameraModePlayerSprite_->Initialize(spriteCommon, cameraModePlayerTextureHandle_);
+    cameraModePlayerSprite_ = Sprite::Create(spriteCommon, cameraModePlayerTextureHandle_);
     cameraModePlayerSprite_->SetPosition({1180.0f, 100.0f});
     cameraModePlayerSprite_->SetSize({64.0f, 64.0f});
 }

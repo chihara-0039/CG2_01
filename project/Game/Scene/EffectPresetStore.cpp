@@ -7,6 +7,18 @@
 using json = nlohmann::json;
 
 namespace {
+// ヒットと嵐に共通の雷外観を読み、欠けた項目は各設定の初期値を保つ。
+template <class Settings> void ReadLightningAppearance(const json &item, Settings &s) {
+    s.lightningPower = item.value("lightningPower", s.lightningPower);
+    s.lightningWidth = item.value("lightningWidth", s.lightningWidth);
+    s.lightningGlowWidth = item.value("lightningGlowWidth", s.lightningGlowWidth);
+    s.lightningGlowOpacity = item.value("lightningGlowOpacity", s.lightningGlowOpacity);
+    s.lightningBranchCount = item.value("lightningBranchCount", s.lightningBranchCount);
+    s.lightningBranchLength = item.value("lightningBranchLength", s.lightningBranchLength);
+    s.lightningBranchSpread = item.value("lightningBranchSpread", s.lightningBranchSpread);
+    s.lightningBranchWidth = item.value("lightningBranchWidth", s.lightningBranchWidth);
+}
+
 // 色の各成分をJSONへ書き出す。
 void WriteColor(json &item, const char *key, const Vector4 &color) {
     const std::string prefix = key;
@@ -274,14 +286,7 @@ bool EffectPresetStore::LoadHitPreset(const std::string &path, const std::string
             s.lightningSegments = item.value("lightningSegments", s.lightningSegments);
             s.lightningLength = item.value("lightningLength", s.lightningLength);
             s.lightningSpread = item.value("lightningSpread", s.lightningSpread);
-            s.lightningPower = item.value("lightningPower", s.lightningPower);
-            s.lightningWidth = item.value("lightningWidth", s.lightningWidth);
-            s.lightningGlowWidth = item.value("lightningGlowWidth", s.lightningGlowWidth);
-            s.lightningGlowOpacity = item.value("lightningGlowOpacity", s.lightningGlowOpacity);
-            s.lightningBranchCount = item.value("lightningBranchCount", s.lightningBranchCount);
-            s.lightningBranchLength = item.value("lightningBranchLength", s.lightningBranchLength);
-            s.lightningBranchSpread = item.value("lightningBranchSpread", s.lightningBranchSpread);
-            s.lightningBranchWidth = item.value("lightningBranchWidth", s.lightningBranchWidth);
+            ReadLightningAppearance(item, s);
             s.lightningMode = item.value("lightningMode", s.lightningMode);
             s.lightningDirection = item.value("lightningDirection", s.lightningDirection);
             s.lightningDirectionSpread = item.value("lightningDirectionSpread", s.lightningDirectionSpread);
@@ -463,14 +468,7 @@ bool EffectPresetStore::LoadStormPreset(const std::string &path, const std::stri
             s.lightningSegments = item.value("lightningSegments", s.lightningSegments);
             s.lightningLength = item.value("lightningLength", s.lightningLength);
             s.lightningSpread = item.value("lightningSpread", s.lightningSpread);
-            s.lightningPower = item.value("lightningPower", s.lightningPower);
-            s.lightningWidth = item.value("lightningWidth", s.lightningWidth);
-            s.lightningGlowWidth = item.value("lightningGlowWidth", s.lightningGlowWidth);
-            s.lightningGlowOpacity = item.value("lightningGlowOpacity", s.lightningGlowOpacity);
-            s.lightningBranchCount = item.value("lightningBranchCount", s.lightningBranchCount);
-            s.lightningBranchLength = item.value("lightningBranchLength", s.lightningBranchLength);
-            s.lightningBranchSpread = item.value("lightningBranchSpread", s.lightningBranchSpread);
-            s.lightningBranchWidth = item.value("lightningBranchWidth", s.lightningBranchWidth);
+            ReadLightningAppearance(item, s);
             s.pointLightPower = item.value("pointLightPower", s.pointLightPower);
             s.randomizeLightningPosition = item.value("randomizeLightningPosition", s.randomizeLightningPosition);
             s.randomizeLightningInterval = item.value("randomizeLightningInterval", s.randomizeLightningInterval);

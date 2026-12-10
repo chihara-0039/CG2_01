@@ -125,6 +125,8 @@ class GameRuntime {
     GameAdjustments adjustments_;
     bool showAdjustmentEditor_ = false;
     void InitializeWorldState();
+    void InitializeBlockControllers();
+    bool StartComparisonRecording(FrameRecorder::Options options);
     void InitializeWorldGraphics();
     void InitializeInterface();
 

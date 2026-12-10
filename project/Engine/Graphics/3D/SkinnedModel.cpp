@@ -1,4 +1,5 @@
 ﻿#define NOMINMAX
+#include "GraphicsHelpers.h"
 #include "SkinnedModel.h"
 #include <array>
 #include <string_view>
@@ -663,16 +664,8 @@ void SkinnedModel::CreateBuffers(DirectXCommon *dxCommon) {
     UINT sizeVB = static_cast<UINT>(sizeof(ModelVertexData) * skinnedVertices_.size());
     UINT sizeInfluence = static_cast<UINT>(sizeof(VertexInfluence) * skinnedVertices_.size());
 
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = sizeVB;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
+    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = GraphicsHelpers::BufferDescription(sizeVB);
 
     HRESULT hr =
         device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
@@ -870,14 +863,7 @@ void SkinnedModel::TransitionSkinnedVertexBuffer(ID3D12GraphicsCommandList *comm
         return;
     }
 
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = skinnedVertexBuffer_.Get();
-    barrier.Transition.StateBefore = skinnedVertexBufferState_;
-    barrier.Transition.StateAfter = stateAfter;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    commandList->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList, skinnedVertexBuffer_.Get(), skinnedVertexBufferState_, stateAfter);
 
     skinnedVertexBufferState_ = stateAfter;
 }

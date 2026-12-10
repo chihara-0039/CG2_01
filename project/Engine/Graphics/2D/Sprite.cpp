@@ -166,3 +166,10 @@ void Sprite::UpdateVertexData() {
 
     // 保存ページは寿命中マップしたまま使用する。
 }
+
+// 共通の初期化手順で生成し、呼出側へ所有権を渡す。
+std::unique_ptr<Sprite> Sprite::Create(SpriteCommon *common, uint32_t textureHandle) {
+    auto object = std::make_unique<Sprite>();
+    object->Initialize(common, textureHandle);
+    return object;
+}

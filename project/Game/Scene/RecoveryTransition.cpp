@@ -4,8 +4,7 @@
 // シーン切り替えの幕を準備し、初期値と必要なリソースを設定する。
 void RecoveryTransition::Initialize(SpriteCommon *common) {
     const auto make = [common]() {
-        auto sprite = std::make_unique<Sprite>();
-        sprite->Initialize(common, 0); // TextureManagerの標準白テクスチャ
+        auto sprite = Sprite::Create(common, 0); // TextureManagerの標準白テクスチャ
         sprite->SetAnchorPoint({0.5f, 0.5f});
         sprite->SetPosition({640.0f, 360.0f});
         return sprite;

@@ -562,4 +562,9 @@
     <ClInclude Include="Game\Stage\IslandTurnTuning.h" />
     <None Include="Resources\Settings\gameplay_tuning.json" />
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Engine\Graphics\GraphicsHelpers.h" />
+    <ClInclude Include="Engine\Graphics\GraphicsLayouts.h" />
+    <ClInclude Include="Game\Collision\StageCellBounds.h" />
+  </ItemGroup>
 </Project>

@@ -34,6 +34,16 @@ struct Quaternion {
 // 数学関数群
 //=======================
 namespace Math {
+// 線形補間。範囲の制限は演出側が決め、補間式だけを共有する。
+inline float Lerp(float from, float to, float rate) {
+    return from + (to - from) * rate;
+}
+inline Vector3 Lerp(const Vector3 &from, const Vector3 &to, float rate) {
+    return {Lerp(from.x, to.x, rate), Lerp(from.y, to.y, rate), Lerp(from.z, to.z, rate)};
+}
+inline Vector4 Lerp(const Vector4 &from, const Vector4 &to, float rate) {
+    return {Lerp(from.x, to.x, rate), Lerp(from.y, to.y, rate), Lerp(from.z, to.z, rate), Lerp(from.w, to.w, rate)};
+}
 
 Matrix4x4 MakeIdentity4x4();
 

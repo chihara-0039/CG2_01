@@ -133,6 +133,8 @@ class GameplayCameraController {
 
   private:
     void ApplyCamera(Camera *camera);
+    Vector2 ZoomRange() const;
+    void AddZoom(Camera *camera, float delta);
 
   private:
     CameraControlTuning controls_;

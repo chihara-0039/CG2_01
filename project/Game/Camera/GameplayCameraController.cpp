@@ -56,38 +56,17 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
     }
 
     if (!isGuiCaptured && mouse.wheel != 0) {
-        float minFov = minFov_;
-        float maxFov = maxFov_;
-
-        if (currentStageIndex_ == 3) {
-            minFov = 0.25f;
-            maxFov = 0.80f;
-        }
+        const auto [minFov, maxFov] = ZoomRange();
 
         const float zoomStep = (maxFov - minFov) / 5.0f;
-        if (mouse.wheel > 0) {
-            cameraFov_ -= zoomStep;
-        } else if (mouse.wheel < 0) {
-            cameraFov_ += zoomStep;
-        }
-
-        cameraFov_ = std::clamp(cameraFov_, minFov, maxFov);
-        camera->SetFov(cameraFov_);
+        AddZoom(camera, mouse.wheel > 0 ? -zoomStep : zoomStep);
         hasCameraParameterChanged = true;
     }
 
     // マウスを使わない操作向けに、Q/Eでも段階的にズームできるようにする。
     if (!placementMode && (input->PushKey(DIK_Q) || input->PushKey(DIK_E))) {
-        float minFov = minFov_;
-        float maxFov = maxFov_;
-        if (currentStageIndex_ == 3) {
-            minFov = 0.25f;
-            maxFov = 0.80f;
-        }
         const float keyboardZoomSpeed = controls_.keyboardZoom;
-        cameraFov_ += input->PushKey(DIK_Q) ? keyboardZoomSpeed : -keyboardZoomSpeed;
-        cameraFov_ = std::clamp(cameraFov_, minFov, maxFov);
-        camera->SetFov(cameraFov_);
+        AddZoom(camera, input->PushKey(DIK_Q) ? keyboardZoomSpeed : -keyboardZoomSpeed);
         hasCameraParameterChanged = true;
     }
 
@@ -223,16 +202,7 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
         // 右トリガーでズームイン、左トリガーでズームアウトする。
         const float triggerZoom = gamePad.rightTrigger - gamePad.leftTrigger;
         if (std::abs(triggerZoom) > 0.02f) {
-            float minFov = minFov_;
-            float maxFov = maxFov_;
-            if (currentStageIndex_ == 3) {
-                minFov = 0.25f;
-                maxFov = 0.80f;
-            }
-
-            cameraFov_ -= triggerZoom * controls_.triggerZoom;
-            cameraFov_ = std::clamp(cameraFov_, minFov, maxFov);
-            camera->SetFov(cameraFov_);
+            AddZoom(camera, -triggerZoom * controls_.triggerZoom);
             hasCameraParameterChanged = true;
         }
     }
@@ -319,4 +289,15 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
     camera->Update();
 
     cameraDirty_ = false;
+}
+
+// 高低差の大きいステージの制限も、すべてのズーム入力へ適用する。
+Vector2 GameplayCameraController::ZoomRange() const {
+    return currentStageIndex_ == 3 ? Vector2{.25f, .80f} : Vector2{minFov_, maxFov_};
+}
+// 画角の範囲制限とCameraへの反映を一度に行う。
+void GameplayCameraController::AddZoom(Camera *camera, float delta) {
+    const auto [minimum, maximum] = ZoomRange();
+    cameraFov_ = std::clamp(cameraFov_ + delta, minimum, maximum);
+    camera->SetFov(cameraFov_);
 }

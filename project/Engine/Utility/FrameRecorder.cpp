@@ -1,4 +1,5 @@
 #include "FrameRecorder.h"
+#include "GraphicsHelpers.h"
 #include <Windows.h>
 #include <algorithm>
 #include <cstring>
@@ -184,13 +185,7 @@ void FrameRecorder::Prepare(ID3D12Device *device, ID3D12GraphicsCommandList *lis
             return;
         }
     }
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = target;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
-    list->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(list, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE);
     D3D12_TEXTURE_COPY_LOCATION source{}, destination{};
     source.pResource = target;
     source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
@@ -198,8 +193,7 @@ void FrameRecorder::Prepare(ID3D12Device *device, ID3D12GraphicsCommandList *lis
     destination.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
     destination.PlacedFootprint = footprint_;
     list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
-    std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
-    list->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(list, target, D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
     pendingTick_ = tick;
     prepared_ = true;
 }

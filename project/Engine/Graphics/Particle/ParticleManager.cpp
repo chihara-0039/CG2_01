@@ -1,4 +1,6 @@
 ﻿#include "ParticleManager.h"
+#include <cstring>
+#include "GraphicsHelpers.h"
 #include <array>
 #include <functional>
 #include "IParticleCollisionWorld.h"
@@ -28,64 +30,11 @@ void ParticleManager::Initialize(DirectXCommon *dxCommon, TextureManager *textur
     CreateRingMesh();
     CreateCylinderMesh();
 
-    // 4. インスタンシング用バッファ生成
-    {
-        auto device = dxCommon_->GetDevice();
-        UINT size = sizeof(InstanceData) * kMaxParticles;
-
-        D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                           D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-        D3D12_RESOURCE_DESC resDesc = {};
-        resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-        resDesc.Width = size;
-        resDesc.Height = 1;
-        resDesc.DepthOrArraySize = 1;
-        resDesc.MipLevels = 1;
-        resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-        resDesc.SampleDesc.Count = 1;
-
-        HRESULT hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                                     D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                     IID_PPV_ARGS(&instancingBuffer_));
-        assert(SUCCEEDED(hr));
-
-        instancingBuffer_->Map(0, nullptr, (void **)&instancingDataMapped_);
-
-        instancingBufferView_.BufferLocation = instancingBuffer_->GetGPUVirtualAddress();
-        instancingBufferView_.SizeInBytes = size;
-        instancingBufferView_.StrideInBytes = sizeof(InstanceData);
-
-        hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                             D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                             IID_PPV_ARGS(&cloudInstancingBuffer_));
-        assert(SUCCEEDED(hr));
-        cloudInstancingBuffer_->Map(0, nullptr, (void **)&cloudInstancingDataMapped_);
-        cloudInstancingBufferView_.BufferLocation = cloudInstancingBuffer_->GetGPUVirtualAddress();
-        cloudInstancingBufferView_.SizeInBytes = size;
-        cloudInstancingBufferView_.StrideInBytes = sizeof(InstanceData);
-
-        hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                             D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                             IID_PPV_ARGS(&ringInstancingBuffer_));
-        assert(SUCCEEDED(hr));
-
-        ringInstancingBuffer_->Map(0, nullptr, (void **)&ringInstancingDataMapped_);
-
-        ringInstancingBufferView_.BufferLocation = ringInstancingBuffer_->GetGPUVirtualAddress();
-        ringInstancingBufferView_.SizeInBytes = size;
-        ringInstancingBufferView_.StrideInBytes = sizeof(InstanceData);
-
-        hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                             D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                             IID_PPV_ARGS(&cylinderInstancingBuffer_));
-        assert(SUCCEEDED(hr));
-
-        cylinderInstancingBuffer_->Map(0, nullptr, (void **)&cylinderInstancingDataMapped_);
-
-        cylinderInstancingBufferView_.BufferLocation = cylinderInstancingBuffer_->GetGPUVirtualAddress();
-        cylinderInstancingBufferView_.SizeInBytes = size;
-        cylinderInstancingBufferView_.StrideInBytes = sizeof(InstanceData);
-    }
+    // 粒の形状ごとに、同じ規則でインスタンス転送先を用意する。
+    CreateInstanceBuffer(instancingBuffer_, instancingDataMapped_, instancingBufferView_);
+    CreateInstanceBuffer(cloudInstancingBuffer_, cloudInstancingDataMapped_, cloudInstancingBufferView_);
+    CreateInstanceBuffer(ringInstancingBuffer_, ringInstancingDataMapped_, ringInstancingBufferView_);
+    CreateInstanceBuffer(cylinderInstancingBuffer_, cylinderInstancingDataMapped_, cylinderInstancingBufferView_);
 
     CreateGPUParticleResources();
     CreateGPUParticlePipeline();
@@ -185,8 +134,8 @@ void ParticleManager::UpdateCpuParticles(float deltaTime, const IParticleCollisi
                     splashPos.y = *impactHeight;
                     // 接触時に呼ぶエミッターは登録表で選び、更新ループを分岐させない。
                     using Impact = decltype(&ParticleManager::EmitStormRainSplash);
-                    static constexpr std::array<Impact, 3> impacts{{nullptr,
-                        &ParticleManager::EmitStormRainSplash, &ParticleManager::EmitSnowImpact}};
+                    static constexpr std::array<Impact, 3> impacts{
+                        {nullptr, &ParticleManager::EmitStormRainSplash, &ParticleManager::EmitSnowImpact}};
                     const auto impact = static_cast<size_t>(weatherEmitter_.impactEffect);
                     if (impact < impacts.size() && impacts[impact]) {
                         std::invoke(impacts[impact], *this, splashPos, it->color);
@@ -321,4 +270,32 @@ std::list<Particle> &ParticleManager::Particles() {
 
 const std::list<Particle> &ParticleManager::Particles() const {
     return GetDefaultParticleGroup().particles;
+}
+
+// 粒子用のCPU書込バッファを生成する。サイズ以外の生成条件を共有する。
+void ParticleManager::CreateUploadBuffer(UINT bytes, Microsoft::WRL::ComPtr<ID3D12Resource> &buffer) {
+    auto heap = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto description = GraphicsHelpers::BufferDescription(bytes);
+    const HRESULT result = dxCommon_->GetDevice()->CreateCommittedResource(
+        &heap, D3D12_HEAP_FLAG_NONE, &description, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&buffer));
+    assert(SUCCEEDED(result));
+}
+// 継続的に書き込むインスタンスバッファはMapしたまま保持する。
+void ParticleManager::CreateInstanceBuffer(Microsoft::WRL::ComPtr<ID3D12Resource> &buffer, InstanceData *&mapped,
+                                           D3D12_VERTEX_BUFFER_VIEW &view) {
+    const UINT size = sizeof(InstanceData) * kMaxParticles;
+    CreateUploadBuffer(size, buffer);
+    buffer->Map(0, nullptr, reinterpret_cast<void **>(&mapped));
+    view = {buffer->GetGPUVirtualAddress(), size, sizeof(InstanceData)};
+}
+// 固定の形状頂点は初期化時だけ転送し、転送後はUnmapする。
+void ParticleManager::CreateMeshBuffer(std::span<const VertexData> vertices,
+                                       Microsoft::WRL::ComPtr<ID3D12Resource> &buffer, D3D12_VERTEX_BUFFER_VIEW &view) {
+    const auto size = static_cast<UINT>(vertices.size_bytes());
+    CreateUploadBuffer(size, buffer);
+    VertexData *mapped = nullptr;
+    buffer->Map(0, nullptr, reinterpret_cast<void **>(&mapped));
+    std::memcpy(mapped, vertices.data(), size);
+    buffer->Unmap(0, nullptr);
+    view = {buffer->GetGPUVirtualAddress(), size, sizeof(VertexData)};
 }

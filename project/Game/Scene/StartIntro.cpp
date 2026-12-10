@@ -7,25 +7,20 @@
 void StartIntro::Initialize(SpriteCommon *common, uint32_t cloudTexture, uint32_t starTexture,
                             Object3dCommon *objectCommon) {
     for (auto &bar : bars_) {
-        bar = std::make_unique<Sprite>();
-        bar->Initialize(common, 0);
+        bar = Sprite::Create(common, 0);
     }
     for (auto &cloud : clouds_) {
-        cloud = std::make_unique<Sprite>();
-        cloud->Initialize(common, cloudTexture);
+        cloud = Sprite::Create(common, cloudTexture);
         cloud->SetAnchorPoint({.5f, .5f});
     }
     for (auto &star : trailStars_) {
-        star = std::make_unique<Sprite>();
-        star->Initialize(common, starTexture);
+        star = Sprite::Create(common, starTexture);
         star->SetAnchorPoint({.5f, .5f});
     }
     launchCloudModel_ = Model::CreateFromOBJ(objectCommon->GetDxCommon(), "Resources/Models/Diorama", "cloud.obj",
                                              objectCommon->GetTextureManager());
     for (auto &cloud : launchCloudObjects_) {
-        cloud = std::make_unique<Object3d>();
-        cloud->Initialize(objectCommon);
-        cloud->SetModel(launchCloudModel_.get());
+        cloud = Object3d::Create(objectCommon, launchCloudModel_.get());
         cloud->SetColor({1, 1, 1, 1});
         cloud->SetShininess(.04f);
         cloud->SetMetallic(0);

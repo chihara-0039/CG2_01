@@ -8,8 +8,7 @@
 // 失敗と再挑戦の演出を準備し、初期値と必要なリソースを設定する。
 void GameOver::Initialize(SpriteCommon *common, const std::array<uint32_t, 9> &textures) {
     const auto make = [common](uint32_t texture) {
-        auto sprite = std::make_unique<Sprite>();
-        sprite->Initialize(common, texture);
+        auto sprite = Sprite::Create(common, texture);
         return sprite;
     };
     for (auto &strip : iris_) {

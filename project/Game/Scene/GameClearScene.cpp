@@ -49,9 +49,7 @@ void GameClearScene::Initialize(GameRuntime &game) {
     for (int i = 0; i < Count; ++i) {
         models_[i] = Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/Journal", names[i] + ".obj",
                                           common->GetTextureManager());
-        objects_[i] = std::make_unique<Object3d>();
-        objects_[i]->Initialize(common);
-        objects_[i]->SetModel(models_[i].get());
+        objects_[i] = Object3d::Create(common, models_[i].get());
         objects_[i]->SetEnableLighting(false);
     }
     camera_.SetPosition({0, 1.8f, -18});

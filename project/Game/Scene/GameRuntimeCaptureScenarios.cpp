@@ -23,8 +23,7 @@ void GameRuntime::ConfigureExpeditionCapture(bool expeditionReview, bool placeme
     playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
     stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
     blockInventory_.Initialize(0);
-    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    InitializeBlockControllers();
     stageSelect_->Initialize(object3dCommon.get(), input.get(), 3);
     gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 7);
     RefreshGoalGuideTarget();
