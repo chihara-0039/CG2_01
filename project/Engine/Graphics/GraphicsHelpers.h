@@ -62,7 +62,7 @@ inline void BindTrianglePipeline(ID3D12GraphicsCommandList *commands, ID3D12Root
 }
 // シェーダーと頂点形式の接続だけを設定し、透過や深度の違いを混ぜない。
 inline void SetMeshShaders(D3D12_GRAPHICS_PIPELINE_STATE_DESC &pipeline, ID3D12RootSignature *signature,
-                           D3D12_INPUT_LAYOUT_DESC layout, IDxcBlob *vertex, IDxcBlob *pixel) {
+                           const D3D12_INPUT_LAYOUT_DESC &layout, IDxcBlob *vertex, IDxcBlob *pixel) {
     pipeline.pRootSignature = signature;
     pipeline.InputLayout = layout;
     pipeline.VS = {vertex->GetBufferPointer(), vertex->GetBufferSize()};

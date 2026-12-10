@@ -52,7 +52,7 @@ bool FinishHarborRoute(StageMap &map, Player &p, Input &in, Tick &tick, Move &mo
 template<class Trial, class Tick, class Move>
 // 補助経路とアクション経路の両方を、完成コースの衝突判定で試す。
 void VerifyHarborActions(Trial &trial, Tick &tick, Move &move) {
-    const auto setup = [&](StageMap &map, Player &p, Input &in, Vector3 start) {
+    const auto setup = [&](StageMap &map, Player &p, Input &in, const Vector3 &start) {
         if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
             return false;
         }

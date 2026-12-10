@@ -34,7 +34,7 @@ inline constexpr std::array<Definition, 8> Catalog{{
 }};
 
 // 起動引数はファイル・手帳・操作UIを含む同じコース定義へ解決する。
-constexpr const Definition &Get(std::string_view key) {
+constexpr const Definition &Get(const std::string_view &key) {
     for (const auto &definition : Catalog) {
         if (definition.key == key) {
             return definition;

@@ -41,7 +41,7 @@ inline constexpr std::array<Course, 16> Courses{{
 }};
 
 // 並び替えられたステージも、番号ではなくファイル名から意図した画角を選ぶ。
-constexpr int ForCourse(std::string_view file, int fallback) {
+constexpr int ForCourse(const std::string_view &file, int fallback) {
     for (const auto &course : Courses) {
         if (course.file == file) {
             return course.preset;

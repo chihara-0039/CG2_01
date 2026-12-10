@@ -18,7 +18,7 @@ static_assert(GltfScalars::Catalog[1].component == TINYGLTF_COMPONENT_TYPE_UNSIG
 static_assert(GltfScalars::Catalog[2].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT);
 
 // スキンモデルと通常ノードのアニメーションに、同じ項目定義と左手系変換を適用する。
-void ApplyAnimationProperty(JointKeyframe &keyframe, std::string_view path, const float *values,
+void ApplyAnimationProperty(JointKeyframe &keyframe, const std::string_view &path, const float *values,
                             size_t valueCount, size_t sample) {
     struct Property {
         std::string_view path;

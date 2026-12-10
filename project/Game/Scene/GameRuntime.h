@@ -126,7 +126,7 @@ class GameRuntime {
     bool showAdjustmentEditor_ = false;
     void InitializeWorldState();
     void InitializeBlockControllers();
-    bool StartComparisonRecording(FrameRecorder::Options options);
+    bool StartComparisonRecording(const FrameRecorder::Options &options);
     void InitializeWorldGraphics();
     void InitializeInterface();
 
@@ -504,5 +504,5 @@ class GameRuntime {
     bool LoadStormPreset(const std::string &name);
     bool IsCurrentEffectStorm() const;
 
-    Object3d *CreateObject(Model *model, Vector3 initialPosition);
+    Object3d *CreateObject(Model *model, const Vector3 &initialPosition);
 };

@@ -22,13 +22,14 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
     report << "{\"tests\":[";
     bool all = true;
     bool first = true;
-    auto tick = [](StageMap &map, Player &player, Input &input, float x, float z, std::initializer_list<BYTE> keys) {
+    auto tick = [](StageMap &map, Player &player, Input &input, float x, float z,
+                   const std::initializer_list<BYTE> &keys) {
         InputTestPlayback::Advance(input, x, z, keys);
         map.Update(1.0f / 60.0f, player.GetPosition());
         player.Update(&input, map, 0, Math::MakeIdentity4x4(), nullptr, true);
         return !player.ConsumeFailure() && player.GetPosition().y > -2.0f;
     };
-    auto move = [&](StageMap &map, Player &player, Input &input, Vector3 goal, bool jump) {
+    auto move = [&](StageMap &map, Player &player, Input &input, const Vector3 &goal, bool jump) {
         for (int frame = 0; frame < 150; ++frame) {
             const auto p = player.GetPosition();
             const float dx = goal.x - p.x, dz = goal.z - p.z;

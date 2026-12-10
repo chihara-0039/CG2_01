@@ -5,7 +5,7 @@
 // 導入コースでは、現在地に合うアクションだけを既存の操作帯へ表示する。
 namespace HarborActionGuide {
 // 読み込んだコース名と足元の位置から、案内する区間を選ぶ。
-inline int At(std::string_view course, const Vector3 &position) {
+inline int At(const std::string_view &course, const Vector3 &position) {
     if (course != "rotationHarbor.txt") {
         return -1;
     }

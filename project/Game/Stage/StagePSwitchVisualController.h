@@ -15,7 +15,7 @@ struct StagePSwitchVisualObject {
 // Pスイッチの有効/無効状態に応じた表示スケールを一括適用する。
 class StagePSwitchVisualController {
   public:
-    static bool ShouldHide(const StageMap &map, Int3 index) {
+    static bool ShouldHide(const StageMap &map, const Int3 &index) {
         const auto *cell = map.GetCell(index);
         return !cell || cell->isHidden;
     }

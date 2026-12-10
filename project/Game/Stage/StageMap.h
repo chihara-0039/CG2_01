@@ -154,7 +154,7 @@ class StageMap {
     // 完成したセル値を検証して反映する。内部セルへの書き込み可能な参照は公開しない。
     bool SetCell(const Int3 &index, const MapCell &cell);
     // コピーを編集し、検証に成功した場合だけ反映する。失敗時は元のセルを保つ。
-    template <class Edit> bool EditCell(const Int3 &index, Edit edit) {
+    template <class Edit> bool EditCell(const Int3 &index, const Edit &edit) {
         const auto *current = GetCell(index);
         if (!current) {
             return false;

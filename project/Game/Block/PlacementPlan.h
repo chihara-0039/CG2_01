@@ -26,7 +26,7 @@ struct Plan {
     bool Ready() const { return reason == Reason::Ready; }
 };
 // パーツを回転して配置セルへ展開し、範囲・既存地形・プレイヤーとの重なりを調べる。
-inline Plan Make(const StageMap &map, Int3 origin, BlockType type, int customId, float rotationY,
+inline Plan Make(const StageMap &map, const Int3 &origin, BlockType type, int customId, float rotationY,
                  const Vector3 *player = nullptr) {
     Plan plan;
     if (type == BlockType::None) {

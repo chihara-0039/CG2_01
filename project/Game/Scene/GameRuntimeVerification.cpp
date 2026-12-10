@@ -31,7 +31,7 @@ void GameRuntime::VerifyPlayerMotions() {
         player_->Respawn();
         auto *skin = player_->GetSkinnedObject();
         auto *model = skin->GetModel();
-        const auto step = [&](int frames, std::initializer_list<BYTE> keys) {
+        const auto step = [&](int frames, const std::initializer_list<BYTE> &keys) {
             for (int frame = 0; frame < frames; ++frame) {
                 InputTestPlayback::Advance(script, 0, 0, keys);
                 player_->Update(&script, fixture, 0, Math::MakeIdentity4x4(), nullptr, true, true);
@@ -136,7 +136,7 @@ void GameRuntime::VerifyPlacementKeys() {
         blockInventoryUI_->SetSelectedBlockType(BlockType::Wall);
         blockInventoryUI_->SetSelectedCustomId(0);
         blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-        const auto place = [&](const Int3 &cursor, std::initializer_list<BYTE> keys) {
+        const auto place = [&](const Int3 &cursor, const std::initializer_list<BYTE> &keys) {
             mapCursor_->SetIndex(cursor, stageMap_);
             InputTestPlayback::Advance(*input, 0, 0, keys);
             UpdateGamePlayBlockPlace();
@@ -223,7 +223,7 @@ void GameRuntime::VerifyEditorKeys() {
         StageEditorController editor;
         editor.Initialize();
         editor.SetSelectedBlockType(BlockType::Wall);
-        const auto update = [&](std::initializer_list<BYTE> keys) {
+        const auto update = [&](const std::initializer_list<BYTE> &keys) {
             InputTestPlayback::Advance(*input, 0, 0, keys);
             editor.Update(input.get(), stageMap_, stageRenderer_.get(), mapCursor_.get(), lightCamera_.get(),
                           player_.get(), camera.get());
