@@ -121,6 +121,7 @@ class Object3d {
     Matrix4x4 viewMatrix_{};
     Matrix4x4 projectionMatrix_{};
 
+    // ComPtrがGPU資源を所有し、毎フレーム更新するMap先は資源の寿命内だけ借用する。
     Microsoft::WRL::ComPtr<ID3D12Resource> transformationResource_;
     TransformationMatrix *transformationData_ = nullptr;
     TransformationMatrix instanceTransform_{};

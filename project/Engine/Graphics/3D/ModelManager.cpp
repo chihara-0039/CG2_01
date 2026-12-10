@@ -15,12 +15,6 @@ void ModelManager::Initialize(Object3dCommon *common) {
     internalObject_->Initialize(common_);
 }
 
-//void ModelManager::Finalize() {
-//    for (auto& pair : models_) { delete pair.second; }
-//    models_.clear();
-//    delete internalObject_;
-//}
-
 void ModelManager::SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection) {
     viewMatrix_ = view;
     projectionMatrix_ = projection;
@@ -50,9 +44,8 @@ void ModelManager::Draw(const std::string &modelName, const Vector3 &pos, const 
 
 // モデルの共有管理が保持するオブジェクトとリソースを解放する。
 void ModelManager::Finalize() {
-    // マップ内のモデルを削除
-    models_.clear();
-
-    // 使い回し用オブジェクトも忘れずに削除
+    // モデルを借用する描画オブジェクトを先に破棄し、その後に所有モデルを解放する。
     internalObject_.reset();
+    models_.clear();
+    common_ = nullptr;
 }
