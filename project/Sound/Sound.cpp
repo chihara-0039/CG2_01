@@ -63,7 +63,7 @@ void Sound::Initialize() {
     }
 
     // XAudio2エンジンのインスタンスを生成
-    result = XAudio2Create(&xAudio2, 0, XAUDIO2_DEFAULT_PROCESSOR);
+    result = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("XAudio2Create failed.", result);
@@ -71,11 +71,11 @@ void Sound::Initialize() {
     }
 
     // マスターボイスを生成
-    result = xAudio2->CreateMasteringVoice(&masterVoice);
+    result = xAudio2_->CreateMasteringVoice(&masterVoice_);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("CreateMasteringVoice failed.", result);
-        xAudio2.Reset();
+        xAudio2_.Reset();
     }
 }
 
@@ -89,19 +89,19 @@ void Sound::Finalize() {
     StopAllSoundEffects();
 
     // MasterVoiceを破棄
-    if (masterVoice) {
-        masterVoice->DestroyVoice();
-        masterVoice = nullptr;
+    if (masterVoice_) {
+        masterVoice_->DestroyVoice();
+        masterVoice_ = nullptr;
     }
 
     // XAudio2を解放
-    xAudio2.Reset();
+    xAudio2_.Reset();
 
     // 音声データ解放
-    for (SoundData &soundData : soundDatas) {
+    for (SoundData &soundData : soundDatas_) {
         SoundUnload(&soundData);
     }
-    soundDatas.clear();
+    soundDatas_.clear();
 
     HRESULT result = MFShutdown();
     assert(SUCCEEDED(result));
@@ -258,7 +258,7 @@ Sound::SoundData Sound::SoundLoadFile(const std::string &filename) {
     }
 
     // 読み込んだ音声データを保持
-    soundDatas.push_back(soundData);
+    soundDatas_.push_back(soundData);
 
     return soundData;
 }
@@ -278,7 +278,7 @@ void Sound::SoundPlay(const SoundData &soundData, float volume) {
 
     CleanupFinishedSoundEffects();
 
-    if (!xAudio2 || !soundData.IsValid()) {
+    if (!xAudio2_ || !soundData.IsValid()) {
         LogSoundError("SoundPlay skipped because sound data or XAudio2 is invalid.");
         return;
     }
@@ -287,7 +287,7 @@ void Sound::SoundPlay(const SoundData &soundData, float volume) {
 
     // 波形フォーマットを元にSourceVoiceの生成
     IXAudio2SourceVoice *pSourceVoice = nullptr;
-    result = xAudio2->CreateSourceVoice(&pSourceVoice, &soundData.wfex);
+    result = xAudio2_->CreateSourceVoice(&pSourceVoice, &soundData.wfex);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("CreateSourceVoice failed for sound effect.", result);
@@ -327,7 +327,7 @@ void Sound::SoundPlay(const SoundData &soundData, float volume) {
     }
 
     // ★終了時に破棄できるように保持
-    sourceVoices.push_back(pSourceVoice);
+    sourceVoices_.push_back(pSourceVoice);
 }
 
 // BGM用の音声を設定し、指定されたループと音量で再生する。
@@ -338,22 +338,22 @@ void Sound::BGMPlay(const SoundData &soundData, float volume) {
     // すでに鳴っているBGMを止める
     BGMStop();
 
-    if (!xAudio2 || !soundData.IsValid()) {
+    if (!xAudio2_ || !soundData.IsValid()) {
         LogSoundError("BGMPlay skipped because sound data or XAudio2 is invalid.");
         return;
     }
     volume = ClampVolume(volume);
     bgmVolume_ = volume;
 
-    result = xAudio2->CreateSourceVoice(&bgmSourceVoice, &soundData.wfex);
+    result = xAudio2_->CreateSourceVoice(&bgmSourceVoice_, &soundData.wfex);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("CreateSourceVoice failed for BGM.", result);
-        bgmSourceVoice = nullptr;
+        bgmSourceVoice_ = nullptr;
         return;
     }
 
-    result = bgmSourceVoice->SetVolume(volume);
+    result = bgmSourceVoice_->SetVolume(volume);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("SetVolume failed for BGM.", result);
@@ -369,7 +369,7 @@ void Sound::BGMPlay(const SoundData &soundData, float volume) {
     // 無限ループ
     buf.LoopCount = XAUDIO2_LOOP_INFINITE;
 
-    result = bgmSourceVoice->SubmitSourceBuffer(&buf);
+    result = bgmSourceVoice_->SubmitSourceBuffer(&buf);
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("SubmitSourceBuffer failed for BGM.", result);
@@ -377,7 +377,7 @@ void Sound::BGMPlay(const SoundData &soundData, float volume) {
         return;
     }
 
-    result = bgmSourceVoice->Start();
+    result = bgmSourceVoice_->Start();
     assert(SUCCEEDED(result));
     if (FAILED(result)) {
         LogSoundError("Start failed for BGM.", result);
@@ -388,18 +388,18 @@ void Sound::BGMPlay(const SoundData &soundData, float volume) {
 
 // 再生中のBGMを停止し、ボイスのキューを空にする。
 void Sound::BGMStop() {
-    if (bgmSourceVoice) {
-        bgmSourceVoice->Stop();
-        bgmSourceVoice->FlushSourceBuffers();
-        bgmSourceVoice->DestroyVoice();
-        bgmSourceVoice = nullptr;
+    if (bgmSourceVoice_) {
+        bgmSourceVoice_->Stop();
+        bgmSourceVoice_->FlushSourceBuffers();
+        bgmSourceVoice_->DestroyVoice();
+        bgmSourceVoice_ = nullptr;
     }
 }
 
 // 再生位置を保ったまま、BGMを一時停止する。
 void Sound::BGMPause() {
-    if (bgmSourceVoice) {
-        HRESULT result = bgmSourceVoice->Stop();
+    if (bgmSourceVoice_) {
+        HRESULT result = bgmSourceVoice_->Stop();
         assert(SUCCEEDED(result));
         if (FAILED(result)) {
             LogSoundError("BGMPause failed.", result);
@@ -409,8 +409,8 @@ void Sound::BGMPause() {
 
 // 一時停止しているBGMの再生を再開する。
 void Sound::BGMResume() {
-    if (bgmSourceVoice) {
-        HRESULT result = bgmSourceVoice->Start();
+    if (bgmSourceVoice_) {
+        HRESULT result = bgmSourceVoice_->Start();
         assert(SUCCEEDED(result));
         if (FAILED(result)) {
             LogSoundError("BGMResume failed.", result);
@@ -421,8 +421,8 @@ void Sound::BGMResume() {
 // BGMボイスへ指定音量を反映する。
 void Sound::SetBGMVolume(float volume) {
     bgmVolume_ = ClampVolume(volume);
-    if (bgmSourceVoice) {
-        HRESULT result = bgmSourceVoice->SetVolume(bgmVolume_);
+    if (bgmSourceVoice_) {
+        HRESULT result = bgmSourceVoice_->SetVolume(bgmVolume_);
         assert(SUCCEEDED(result));
         if (FAILED(result)) {
             LogSoundError("SetBGMVolume failed.", result);
@@ -432,22 +432,22 @@ void Sound::SetBGMVolume(float volume) {
 
 // 再生中の全効果音を停止し、所有する再生ボイスを解放する。
 void Sound::StopAllSoundEffects() {
-    for (IXAudio2SourceVoice *sourceVoice : sourceVoices) {
+    for (IXAudio2SourceVoice *sourceVoice : sourceVoices_) {
         if (sourceVoice) {
             sourceVoice->Stop();
             sourceVoice->FlushSourceBuffers();
             sourceVoice->DestroyVoice();
         }
     }
-    sourceVoices.clear();
+    sourceVoices_.clear();
 }
 
 // 再生が終了した効果音のボイスを回収する。
 void Sound::CleanupFinishedSoundEffects() {
-    for (auto it = sourceVoices.begin(); it != sourceVoices.end();) {
+    for (auto it = sourceVoices_.begin(); it != sourceVoices_.end();) {
         IXAudio2SourceVoice *sourceVoice = *it;
         if (!sourceVoice) {
-            it = sourceVoices.erase(it);
+            it = sourceVoices_.erase(it);
             continue;
         }
 
@@ -455,7 +455,7 @@ void Sound::CleanupFinishedSoundEffects() {
         sourceVoice->GetState(&state);
         if (state.BuffersQueued == 0) {
             sourceVoice->DestroyVoice();
-            it = sourceVoices.erase(it);
+            it = sourceVoices_.erase(it);
             continue;
         }
 

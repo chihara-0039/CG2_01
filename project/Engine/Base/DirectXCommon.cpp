@@ -639,27 +639,27 @@ void DirectXCommon::PreDraw(bool clearDepth) {
 #else
     // Unity風ワークスペース:
     // 上Toolbar、左Hierarchy、中央Scene、右Inspector、下Console。
-    constexpr float hierarchyWidth = static_cast<float>(WinApp::kWindowWidth) * 0.15f;
-    constexpr float inspectorWidth = static_cast<float>(WinApp::kWindowWidth) * 0.20f;
-    constexpr float toolbarHeight = 38.0f;
-    constexpr float consoleHeight = static_cast<float>(WinApp::kWindowHeight) * 0.32f;
-    constexpr float editorViewportWidth = static_cast<float>(WinApp::kWindowWidth) - hierarchyWidth - inspectorWidth;
-    constexpr float editorViewportHeight = static_cast<float>(WinApp::kWindowHeight) - toolbarHeight - consoleHeight;
+    constexpr float kHierarchyWidth = static_cast<float>(WinApp::kWindowWidth) * 0.15f;
+    constexpr float kInspectorWidth = static_cast<float>(WinApp::kWindowWidth) * 0.20f;
+    constexpr float kToolbarHeight = 38.0f;
+    constexpr float kConsoleHeight = static_cast<float>(WinApp::kWindowHeight) * 0.32f;
+    constexpr float kEditorViewportWidth = static_cast<float>(WinApp::kWindowWidth) - kHierarchyWidth - kInspectorWidth;
+    constexpr float kEditorViewportHeight = static_cast<float>(WinApp::kWindowHeight) - kToolbarHeight - kConsoleHeight;
 
     D3D12_VIEWPORT viewport{};
-    viewport.Width = editorViewportWidth;
-    viewport.Height = editorViewportHeight;
-    viewport.TopLeftX = hierarchyWidth;
-    viewport.TopLeftY = toolbarHeight;
+    viewport.Width = kEditorViewportWidth;
+    viewport.Height = kEditorViewportHeight;
+    viewport.TopLeftX = kHierarchyWidth;
+    viewport.TopLeftY = kToolbarHeight;
     viewport.MinDepth = 0.0f;
     viewport.MaxDepth = 1.0f;
     commandList_->RSSetViewports(1, &viewport);
 
     D3D12_RECT scissorRect{};
-    scissorRect.left = static_cast<LONG>(hierarchyWidth);
-    scissorRect.top = static_cast<LONG>(toolbarHeight);
-    scissorRect.right = static_cast<LONG>(hierarchyWidth + editorViewportWidth);
-    scissorRect.bottom = static_cast<LONG>(toolbarHeight + editorViewportHeight);
+    scissorRect.left = static_cast<LONG>(kHierarchyWidth);
+    scissorRect.top = static_cast<LONG>(kToolbarHeight);
+    scissorRect.right = static_cast<LONG>(kHierarchyWidth + kEditorViewportWidth);
+    scissorRect.bottom = static_cast<LONG>(kToolbarHeight + kEditorViewportHeight);
     commandList_->RSSetScissorRects(1, &scissorRect);
 #endif
 }
@@ -884,8 +884,8 @@ void DirectXCommon::EndImGui() {
     // Releaseではエディタ用ImGuiの描画コマンドを一切GPUへ送らない。
     return;
 #endif
-    ImDrawData *draw_data = ImGui::GetDrawData();
-    if (draw_data == nullptr) {
+    ImDrawData *drawData = ImGui::GetDrawData();
+    if (drawData == nullptr) {
         return;
     }
 
@@ -910,7 +910,7 @@ void DirectXCommon::EndImGui() {
     ID3D12DescriptorHeap *heaps[] = {imguiSrvManager_.GetDescriptorHeap()};
     commandList_->SetDescriptorHeaps(1, heaps);
 
-    ImGui_ImplDX12_RenderDrawData(draw_data, commandList_.Get());
+    ImGui_ImplDX12_RenderDrawData(drawData, commandList_.Get());
 #endif
 }
 

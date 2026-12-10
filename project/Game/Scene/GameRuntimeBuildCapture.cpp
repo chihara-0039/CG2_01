@@ -67,12 +67,12 @@ void GameRuntime::BeginBuildTrial() {
     gameplayCameraController_.SetPitch(.60f);
     blockInventoryUI_->SetSelectedBlockType(BlockType::Wall);
     blockInventoryUI_->SetSelectedCustomId(1);
-    object3dCommon->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
+    object3dCommon_->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
 }
 
 // 足場づくりの案内・検証操作・撮影時間を更新する。
 void GameRuntime::UpdateBuildTrial() {
-    object3dCommon->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
+    object3dCommon_->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
     if (CaptureEnvironment("CG2_BUILD_VERIFY") == "1") {
         VerifyBuilding();
         return;
@@ -84,12 +84,12 @@ void GameRuntime::UpdateBuildTrial() {
     const float duration = shot == "route" ? 15.0f : 10.0f;
     const float elapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
     const float t = (std::max)(0.0f, elapsed - 1.5f);
-    const bool playing = currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace;
+    const bool playing = currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace;
     if (playing) {
-        camera->SetPosition({17, 12, -5});
-        camera->SetRotation({.60f, -.64f, 0});
-        camera->SetFov(.8f);
-        camera->Update();
+        camera_->SetPosition({17, 12, -5});
+        camera_->SetRotation({.60f, -.64f, 0});
+        camera_->SetFov(.8f);
+        camera_->Update();
         Engine::Vector3 p{7, .5f, 4};
         if (shot == "route") {
             p.z = t < 1 ? 3 + t : t < 6 ? 4 : 5 + std::clamp((t - 6) / 3.5f, 0.0f, 1.0f) * 7;
@@ -158,7 +158,7 @@ void GameRuntime::UpdateBuildTrial() {
             blockInventoryUI_->ConfirmSelection();
             buildStep_ = 2;
         }
-        if (t >= 3 && t < 5 && currentMode_ == AppMode::GamePlay_BlockPlace) {
+        if (t >= 3 && t < 5 && currentMode_ == AppMode::GamePlayBlockPlace) {
             const Int3 cursor = t < 4 ? Int3{4, 0, 6} : Int3{6, 0, 6};
             mapCursor_->SetIndex(cursor, stageMap_);
             const auto plan = blockPlacementController_.Evaluate(cursor);
@@ -176,10 +176,10 @@ void GameRuntime::UpdateBuildTrial() {
     }
     if (t >= duration && comparisonRecordingStarted_) {
         stageRenderer_->ClearPlacementPreview();
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             std::filesystem::create_directories("../generated/PR1_01/build");
             int cells = 0;
             for (int z = 6; z <= 8; ++z) {
@@ -290,14 +290,14 @@ void GameRuntime::VerifyBuilding() {
 
 // 現在の配置可否を、表示用の状態番号へ変換する。
 int GameRuntime::PlacementStatus(Placement::Reason reason) const {
-    static constexpr std::array<std::pair<Placement::Reason, int>, 5> statuses{{
+    static constexpr std::array<std::pair<Placement::Reason, int>, 5> kStatuses{{
         {Placement::Reason::Ready, 6},
         {Placement::Reason::Occupied, 2},
         {Placement::Reason::Outside, 8},
         {Placement::Reason::PlayerOverlap, 9},
         {Placement::Reason::NoInventory, 10},
     }};
-    for (const auto &[key, status] : statuses) {
+    for (const auto &[key, status] : kStatuses) {
         if (key == reason) {
             return status;
         }

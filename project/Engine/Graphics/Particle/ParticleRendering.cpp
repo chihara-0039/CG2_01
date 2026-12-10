@@ -124,7 +124,7 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
                                                               particle.transform.translate);
             Matrix4x4 wvp = Math::Multiply(worldMat, viewProjection);
 
-            instancingData[index].WVP = wvp;
+            instancingData[index].wvp = wvp;
             instancingData[index].color = particle.color;
             if (particle.ambientCloud) {
                 // 発生済みの雲も現在時刻の空色・光源に追従させる。

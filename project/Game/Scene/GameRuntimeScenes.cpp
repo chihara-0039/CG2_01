@@ -10,12 +10,12 @@
 
 // タイトル専用の雲の表示を切り替える。
 void GameRuntime::SetTitleCloudsEnabled(bool enabled) {
-    if (!particleManager) {
+    if (!particleManager_) {
         return;
     }
 
     // タイトルの昼夜サイクルが有効な場合、雲の色はそちらに任せる。
-    auto clouds = particleManager->GetAmbientCloudEmitter();
+    auto clouds = particleManager_->GetAmbientCloudEmitter();
     clouds.active = enabled;
     if (enabled) {
         // タイトル文字と操作表示より下へ、奥行きのある雲海の層を作る。
@@ -43,9 +43,9 @@ void GameRuntime::SetTitleCloudsEnabled(bool enabled) {
         clouds.depthParallax = false;
         clouds.wispsPerEmission = 3;
         clouds.verticalScale = 1.0f;
-        particleManager->ClearParticles();
+        particleManager_->ClearParticles();
     }
-    particleManager->SetAmbientCloudEmitter(clouds);
+    particleManager_->SetAmbientCloudEmitter(clouds);
 }
 
 // タイトルの昼夜サイクルを、雲の色や光源の方向・色・強さを変化させることで表現する。
@@ -121,24 +121,24 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     gameplaySkyTint_ = Engine::Math::Lerp(from.sky, to.sky, blend);
 
     // 雲の色は、タイトルの昼夜サイクルが有効な場合のみ反映する。シーン遷移時に
-    if (particleManager) {
+    if (particleManager_) {
         Engine::Vector4 cloudColor = Engine::Math::Lerp(from.cloud, to.cloud, blend);
         cloudColor.w = (std::min)(cloudColor.w * 1.65f, 0.80f);
-        particleManager->SetAmbientCloudColor(cloudColor);
-        particleManager->SetAmbientCloudLighting(celestialDirection, celestialColor, celestialIntensity,
-                                                 0.28f + sunWeight * 0.14f);
+        particleManager_->SetAmbientCloudColor(cloudColor);
+        particleManager_->SetAmbientCloudLighting(celestialDirection, celestialColor, celestialIntensity,
+                                                  0.28f + sunWeight * 0.14f);
     }
     titleDayNightActive_ = true;
 }
 
 // タイトルのカメラ位置と回転を、ランタイム側でも保持する。これにより、タイトルの
 void GameRuntime::SyncTitleCamera(const Engine::Vector3 &position, const Engine::Vector3 &rotation) {
-    if (!camera) {
+    if (!camera_) {
         return;
     }
-    camera->SetPosition(position);
-    camera->SetRotation(rotation);
-    camera->Update();
+    camera_->SetPosition(position);
+    camera_->SetRotation(rotation);
+    camera_->Update();
 }
 
 // 入場先のモードへ切り替え、シーン固有の演出・カメラを準備する。
@@ -147,7 +147,7 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
         (stageSelect_ && stageSelect_->GetStageCount() > 0 ? stageSelect_->GetSelectedFileName() : "none");
     Engine::RuntimeDiagnostics::Write("Scene entered", entry.c_str());
     const auto listName = L"Main graphics: scene " + std::to_wstring(static_cast<int>(sceneType));
-    dxCommon->GetCommandList()->SetName(listName.c_str());
+    dxCommon_->GetCommandList()->SetName(listName.c_str());
     const auto &definition = SceneEntries::Get(sceneType);
     if (definition.resetFootsteps) {
         footstepEmitter_.Reset();
@@ -180,14 +180,14 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
     if (definition.clearColor) {
         stageMap_.SetClearColor(*definition.clearColor);
     }
-    if (camera && definition.camera) {
+    if (camera_ && definition.camera) {
         const auto &pose = *definition.camera;
-        camera->SetPosition(pose.position);
-        camera->SetRotation(pose.rotation);
+        camera_->SetPosition(pose.position);
+        camera_->SetRotation(pose.rotation);
         if (pose.fov) {
-            camera->SetFov(*pose.fov);
+            camera_->SetFov(*pose.fov);
         }
-        camera->Update();
+        camera_->Update();
     }
 
     HandleModeChange();
@@ -196,12 +196,12 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
         // StageSelect can change the camera while its outgoing wipe is running.
         // Rebuild the real gameplay destination only after that scene has exited.
         playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
-        gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
+        gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_,
                                               stageSelect_ ? stageSelect_->GetSelectedCameraPresetIndex() : 0);
         if (stageSelect_ && stageSelect_->GetSelectedFileName() == "dioramaRuins.txt") {
             gameplayCameraController_.ConfigureDiorama();
-            gameplayCameraController_.Update(input.get(), camera.get(), winApp.get(), player_.get());
-            camera->Update();
+            gameplayCameraController_.Update(input_.get(), camera_.get(), winApp_.get(), player_.get());
+            camera_->Update();
         }
 
         // 空の余白を含むグリッドではなく、実際の配置範囲から到着演出の舞台中心を求める。
@@ -233,12 +233,12 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
                       : Engine::Vector3{};
         const float dx = maximum.x - minimum.x, dy = maximum.y - minimum.y, dz = maximum.z - minimum.z;
         const float radius = found ? .5f * std::sqrt(dx * dx + dy * dy + dz * dz) : 3.0f;
-        startIntro_->Begin(camera.get(), center, radius, player_ ? player_->GetPosition() : center,
+        startIntro_->Begin(camera_.get(), center, radius, player_ ? player_->GetPosition() : center,
                            player_ ? player_->GetRotation() : Engine::Vector3{});
         if (player_) {
             player_->SetPosition(startIntro_->GetPlayerPosition());
             player_->SetRotation(startIntro_->GetPlayerRotation());
-            player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+            player_->SetCamera(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
             // 最終カメラ確定後のUpdatePlayerCameraAndTransformで、一度だけGPUへ反映する。
         }
         startIntroPending_ = false;
@@ -249,11 +249,11 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
     const bool usesStageWeather = sceneType == SceneType::StageEditor || sceneType == SceneType::GamePlay ||
                                   sceneType == SceneType::GamePlayBlockPlace;
     const bool ownsEffectParticles = sceneType == SceneType::EffectPreview || sceneType == SceneType::EffectShowcase;
-    if (!usesStageWeather && !ownsEffectParticles && particleManager) {
-        weatherRuntimeController_.StopStorm(*particleManager);
-        particleManager->SetWeatherEmitterActive(false);
-        particleManager->SetAmbientCloudEmitterActive(false);
-        particleManager->ClearParticles();
+    if (!usesStageWeather && !ownsEffectParticles && particleManager_) {
+        weatherRuntimeController_.StopStorm(*particleManager_);
+        particleManager_->SetWeatherEmitterActive(false);
+        particleManager_->SetAmbientCloudEmitterActive(false);
+        particleManager_->ClearParticles();
     }
 }
 
@@ -264,7 +264,7 @@ void GameRuntime::OnSceneExited(SceneType sceneType) {
         islandTurnCamera_.Reset();
     }
     if (sceneType == SceneType::GamePlay && gameOver_) {
-        gameOver_->Cancel(camera.get());
+        gameOver_->Cancel(camera_.get());
         if (player_) {
             player_->SetPresentationScale(1);
         }
@@ -274,7 +274,7 @@ void GameRuntime::OnSceneExited(SceneType sceneType) {
             player_->SetPosition(startIntro_->GetSpawnPosition());
             player_->SetRotation(startIntro_->GetSpawnRotation());
         }
-        startIntro_->Cancel(camera.get());
+        startIntro_->Cancel(camera_.get());
     }
     if (sceneType != SceneType::StageSelect) {
         startIntroPending_ = false;
@@ -282,8 +282,8 @@ void GameRuntime::OnSceneExited(SceneType sceneType) {
     if (sceneType == SceneType::Title) {
         titleDayNightActive_ = false;
     }
-    if ((sceneType == SceneType::EffectPreview || sceneType == SceneType::EffectShowcase) && particleManager) {
-        particleManager->SetStormActive(false);
+    if ((sceneType == SceneType::EffectPreview || sceneType == SceneType::EffectShowcase) && particleManager_) {
+        particleManager_->SetStormActive(false);
     }
 }
 
@@ -312,7 +312,7 @@ void GameRuntime::RequestSceneChange(SceneType sceneType) {
 
 // シーンの種類を、従来の実行モードへ対応付ける。
 void GameRuntime::ApplySceneTypeToMode(SceneType sceneType) {
-    for (const auto &binding : modeBindings_) {
+    for (const auto &binding : kModeBindings) {
         if (binding.scene == sceneType) {
             currentMode_ = binding.mode;
             return;
@@ -352,7 +352,7 @@ void GameRuntime::UpdateSceneFade() {
 
 // 現在のAppModeをSceneTypeに変換して返す。SceneManagerが使われていない場合に
 SceneType GameRuntime::GetCurrentSceneType() const {
-    for (const auto &binding : modeBindings_) {
+    for (const auto &binding : kModeBindings) {
         if (binding.mode == currentMode_) {
             return binding.scene;
         }
@@ -378,32 +378,32 @@ void GameRuntime::RunDebugViewScene() {
 }
 
 void GameRuntime::RunStageEditorScene() {
-    stageEditorController_.Update(input.get(), stageMap_, stageRenderer_.get(), mapCursor_.get(), lightCamera_.get(),
-                                  player_.get(), camera.get());
+    stageEditorController_.Update(input_.get(), stageMap_, stageRenderer_.get(), mapCursor_.get(), lightCamera_.get(),
+                                  player_.get(), camera_.get());
 }
 
 // 到着・失敗などの演出を優先し、通常プレイの更新を振り分ける。
 bool GameRuntime::RunGamePlayScene() {
     if (gameOver_ && gameOver_->IsActive()) {
-        const auto action = gameOver_->Update(camera.get(), *input,
+        const auto action = gameOver_->Update(camera_.get(), *input_,
                                               sceneFade_.CurrentPhase() == SceneFadePhase::None && !IsWindowInactive(),
-                                              particleManager.get());
+                                              particleManager_.get());
         if (gameOver_->IsShowingFailure() && player_) {
             player_->SetPosition(gameOver_->GetPosition());
             player_->SetRotation(gameOver_->GetRotation());
             player_->SetPresentationScale(gameOver_->GetPlayerScale());
-            player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+            player_->SetCamera(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
         }
         if (action == GameOver::Action::Retry && player_) {
             player_->Respawn(true);
-            if (particleManager) {
-                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Retry, player_->GetPosition());
+            if (particleManager_) {
+                particleManager_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Retry, player_->GetPosition());
             }
             useFirstPersonCamera_ = false;
             bgmController_.Update(true);
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_,
                                                   stageSelect_ ? stageSelect_->GetSelectedCameraPresetIndex() : 0);
-            player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+            player_->SetCamera(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
         } else if (action == GameOver::Action::StageSelect) {
             return true;
@@ -421,25 +421,25 @@ bool GameRuntime::RunGamePlayScene() {
     }
     if (startIntro_ && startIntro_->IsActive()) {
         const bool wasFlying = startIntro_->BlocksInput();
-        startIntro_->Update(camera.get(), sceneFade_.CurrentPhase() == SceneFadePhase::None && !IsWindowInactive());
+        startIntro_->Update(camera_.get(), sceneFade_.CurrentPhase() == SceneFadePhase::None && !IsWindowInactive());
         // 見せるための降下経路。物理更新は着地まで止め、最後に正確なスポーンへ戻す。
         if (wasFlying && player_) {
             player_->SetPosition(startIntro_->GetPlayerPosition());
             player_->SetRotation(startIntro_->GetPlayerRotation());
-            player_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+            player_->SetCamera(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
         }
         const int cloudKind = startIntro_->ConsumeFlightCloud();
-        if (cloudKind && particleManager && player_) {
-            particleManager->EmitArrivalCloud(player_->GetPosition(), cloudKind == 2);
+        if (cloudKind && particleManager_ && player_) {
+            particleManager_->EmitArrivalCloud(player_->GetPosition(), cloudKind == 2);
         }
         if (startIntro_->ConsumeGo()) {
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
-            if (particleManager && player_) {
+            if (particleManager_ && player_) {
                 Engine::Vector3 feet = player_->GetPosition();
                 const auto *weather = WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
                 const auto surface = StageFootSurface::Resolve(stageMap_, feet, weather && weather->impactEffect == "Snow",
                                                                weather && weather->impactEffect == "Rain");
-                particleManager->EmitSurfaceContact(feet, {}, 2.f, surface);
+                particleManager_->EmitSurfaceContact(feet, {}, 2.f, surface);
             }
         }
         if (startIntro_->BlocksInput()) {
@@ -457,8 +457,8 @@ bool GameRuntime::RunGamePlayBlockPlaceScene() {
 // スキニングエディタを更新し、プレビューと再生要求を反映する。
 void GameRuntime::RunSkinningEditorScene(const SceneUpdateContext &context) {
     EnsureSkinningEditorInitialized();
-    skinningEditor_.Update(dxCommon.get(), input.get(), camera.get(), context.lightViewProjection,
-                           context.isGuiCaptured, particleManager.get());
+    skinningEditor_.Update(dxCommon_.get(), input_.get(), camera_.get(), context.lightViewProjection,
+                           context.isGuiCaptured, particleManager_.get());
 
     if (skinningEditor_.ConsumePlayRequest()) {
         strncpy_s(blenderLevelPath_.data(), blenderLevelPath_.size(), skinningEditor_.GetSceneFilePath(), _TRUNCATE);

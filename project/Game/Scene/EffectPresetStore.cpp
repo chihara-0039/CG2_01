@@ -4,11 +4,11 @@
 #include <fstream>
 #include "json.hpp"
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 namespace {
 // ヒットと嵐に共通の雷外観を読み、欠けた項目は各設定の初期値を保つ。
-template <class Settings> void ReadLightningAppearance(const json &item, Settings &s) {
+template <class Settings> void ReadLightningAppearance(const Json &item, Settings &s) {
     s.lightningPower = item.value("lightningPower", s.lightningPower);
     s.lightningWidth = item.value("lightningWidth", s.lightningWidth);
     s.lightningGlowWidth = item.value("lightningGlowWidth", s.lightningGlowWidth);
@@ -20,7 +20,7 @@ template <class Settings> void ReadLightningAppearance(const json &item, Setting
 }
 
 // 色の各成分をJSONへ書き出す。
-void WriteColor(json &item, const char *key, const Engine::Vector4 &color) {
+void WriteColor(Json &item, const char *key, const Engine::Vector4 &color) {
     const std::string prefix = key;
     item[prefix + "_r"] = color.x;
     item[prefix + "_g"] = color.y;
@@ -29,7 +29,7 @@ void WriteColor(json &item, const char *key, const Engine::Vector4 &color) {
 }
 
 // JSONの色成分を読み、欠けた項目は既定値で補う。
-void ReadColor(const json &item, const char *key, Engine::Vector4 &color, const Engine::Vector4 &fallback) {
+void ReadColor(const Json &item, const char *key, Engine::Vector4 &color, const Engine::Vector4 &fallback) {
     const std::string prefix = key;
     color.x = item.value(prefix + "_r", fallback.x);
     color.y = item.value(prefix + "_g", fallback.y);
@@ -38,8 +38,8 @@ void ReadColor(const json &item, const char *key, Engine::Vector4 &color, const 
 }
 
 // プリセットファイルを読み、配列として扱えるデータを取り出す。
-json LoadPresetArray(const std::string &path) {
-    json presets = json::array();
+Json LoadPresetArray(const std::string &path) {
+    Json presets = Json::array();
     if (!std::filesystem::exists(path)) {
         return presets;
     }
@@ -52,16 +52,16 @@ json LoadPresetArray(const std::string &path) {
     try {
         input >> presets;
         if (!presets.is_array()) {
-            presets = json::array();
+            presets = Json::array();
         }
     } catch (const std::exception &) {
-        presets = json::array();
+        presets = Json::array();
     }
     return presets;
 }
 
 // プリセット配列をファイルへ保存し、書き込み結果を返す。
-bool SavePresetArray(const std::string &path, const json &presets) {
+bool SavePresetArray(const std::string &path, const Json &presets) {
     std::filesystem::create_directories(std::filesystem::path(path).parent_path());
     std::ofstream output(path);
     if (!output.is_open()) {
@@ -72,7 +72,7 @@ bool SavePresetArray(const std::string &path, const json &presets) {
 }
 
 // 同名設定があれば更新し、なければ新しいプリセットとして追加する。
-void UpsertPreset(json &presets, const std::string &name, const json &saved) {
+void UpsertPreset(Json &presets, const std::string &name, const Json &saved) {
     for (auto &item : presets) {
         if (item.value("name", "") == name) {
             item = saved;
@@ -83,9 +83,9 @@ void UpsertPreset(json &presets, const std::string &name, const json &saved) {
 }
 
 // エフェクト設定の各値を、保存用のJSONへ変換する。
-json ToJson(const EffectPresetStore::HitPreset &preset, const std::string &name) {
+Json ToJson(const EffectPresetStore::HitPreset &preset, const std::string &name) {
     const auto &settings = preset.settings;
-    json item;
+    Json item;
     item["name"] = name;
     item["showGpuSphere"] = preset.showGpuSphere;
     item["mirrorSlash"] = preset.mirrorSlash;
@@ -159,7 +159,7 @@ EffectPresetStore::PresetNames EffectPresetStore::LoadHitPresetNames(const std::
     }
 
     try {
-        json presets;
+        Json presets;
         file >> presets;
         if (!presets.is_array()) {
             result.status = "Preset: invalid json";
@@ -189,7 +189,7 @@ EffectPresetStore::PresetNames EffectPresetStore::LoadStormPresetNames(const std
     if (std::filesystem::exists(path)) {
         std::ifstream file(path);
         try {
-            json presets;
+            Json presets;
             file >> presets;
             if (presets.is_array()) {
                 for (const auto &item : presets) {
@@ -222,7 +222,7 @@ bool EffectPresetStore::SaveHitPreset(const std::string &path, const std::string
         return false;
     }
 
-    json presets = LoadPresetArray(path);
+    Json presets = LoadPresetArray(path);
     UpsertPreset(presets, name, ToJson(preset, name));
     if (!SavePresetArray(path, presets)) {
         status = "Preset: save failed";
@@ -248,7 +248,7 @@ bool EffectPresetStore::LoadHitPreset(const std::string &path, const std::string
     }
 
     try {
-        json presets;
+        Json presets;
         file >> presets;
         if (!presets.is_array()) {
             status = "Preset: invalid json";
@@ -330,7 +330,7 @@ bool EffectPresetStore::SaveStormPreset(const std::string &path, const std::stri
     }
 
     const auto &s = preset.settings;
-    json item;
+    Json item;
     item["name"] = name;
     item["showcase"] = preset.includeInShowcase;
     item["cloudAreaX"] = s.cloudAreaX;
@@ -394,7 +394,7 @@ bool EffectPresetStore::SaveStormPreset(const std::string &path, const std::stri
     WriteColor(item, "lightningColor", s.lightningColor);
     WriteColor(item, "lightningGlowColor", s.lightningGlowColor);
 
-    json presets = LoadPresetArray(path);
+    Json presets = LoadPresetArray(path);
     UpsertPreset(presets, name, item);
     if (!SavePresetArray(path, presets)) {
         status = "Storm preset: save failed";
@@ -418,7 +418,7 @@ bool EffectPresetStore::LoadStormPreset(const std::string &path, const std::stri
 
     std::ifstream file(path);
     try {
-        json presets;
+        Json presets;
         file >> presets;
         for (const auto &item : presets) {
             if (item.value("name", "") != name) {

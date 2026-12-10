@@ -25,7 +25,7 @@ class Sprite {
 
     // 2D描画用のワールド・ビュー・プロジェクション合成行列。
     struct TransformationMatrix {
-        Matrix4x4 WVP;
+        Matrix4x4 wvp;
     };
 
   public:

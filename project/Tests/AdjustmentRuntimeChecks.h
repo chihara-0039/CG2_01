@@ -12,7 +12,7 @@ inline bool VerifyAdjustmentRuntime(GameAdjustments &settings, Player &player, G
     using Json = nlohmann::json;
     const std::filesystem::path folder = "../generated/external-adjustments-20261210";
     std::filesystem::create_directories(folder);
-    std::ifstream original(GameAdjustments::File);
+    std::ifstream original(GameAdjustments::kFile);
     const auto source = Json::parse(original);
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto file = folder / ("runtime-fixture-" + std::to_string(stamp) + ".json");

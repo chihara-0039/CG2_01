@@ -4,8 +4,8 @@
 
 // カスタムIDを優先し、それ以外は通常パーツの登録表から在庫の位置を引く。
 int BlockInventory::Slot(BlockType type, int customId) {
-    if (customId >= 1 && customId <= InventoryBlocks::CustomSlots) {
-        return static_cast<int>(InventoryBlocks::Catalog.size()) + customId - 1;
+    if (customId >= 1 && customId <= InventoryBlocks::kCustomSlots) {
+        return static_cast<int>(InventoryBlocks::kCatalog.size()) + customId - 1;
     }
     return InventoryBlocks::Index(type);
 }

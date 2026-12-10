@@ -38,9 +38,9 @@ void GameRuntime::InitializeCaptureTools() {
 
     const char *captions[] = {"baseline", "bubble", "scan", "trial_hint", "recording"};
     for (int i = 0; i < 5; ++i) {
-        fogLabels_[i] =
-            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture(std::string("Resources/UI/PR1_01/") +
-                                                                                   captions[i] + ".png"));
+        fogLabels_[i] = Engine::Sprite::Create(
+            spriteCommon_.get(),
+            textureManager_->LoadTexture(std::string("Resources/UI/PR1_01/") + captions[i] + ".png"));
         fogLabels_[i]->SetPosition({36, 28});
         fogLabels_[i]->SetSize({1200, 130});
         fogLabels_[i]->Update();
@@ -48,21 +48,22 @@ void GameRuntime::InitializeCaptureTools() {
     fogLabels_[4]->SetPosition({1550, 30});
     fogLabels_[4]->SetSize({320, 65});
     fogLabels_[4]->Update();
-    scanMeter_ = Engine::Sprite::Create(spriteCommon.get(), 0);
+    scanMeter_ = Engine::Sprite::Create(spriteCommon_.get(), 0);
     scanMeter_->SetPosition({38, 164});
     scanMeter_->SetColor({.12f, .85f, 1, 1});
     const auto comparison = CaptureEnvironment("CG2_COMPARE");
     for (int i = 0; i < 12; ++i) {
-        buildLabels_[i] = Engine::Sprite::Create(
-            spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-" + std::to_string(i) + ".png"));
+        buildLabels_[i] =
+            Engine::Sprite::Create(spriteCommon_.get(), textureManager_->LoadTexture("Resources/UI/PR1_01/build-" +
+                                                                                     std::to_string(i) + ".png"));
         buildLabels_[i]->SetPosition({20, 20});
         buildLabels_[i]->SetSize({950, 110});
         buildLabels_[i]->Update();
     }
     for (int i = 0; i < 2; ++i) {
-        buildCounts_[i] =
-            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-count-" +
-                                                                                   std::to_string(i) + ".png"));
+        buildCounts_[i] = Engine::Sprite::Create(
+            spriteCommon_.get(),
+            textureManager_->LoadTexture("Resources/UI/PR1_01/build-count-" + std::to_string(i) + ".png"));
         buildCounts_[i]->SetPosition({990, 25});
         buildCounts_[i]->SetSize({270, 65});
         buildCounts_[i]->Update();
@@ -101,15 +102,15 @@ void GameRuntime::InitializeCaptureTools() {
             stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
             playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
             InitializeBlockControllers();
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
             if (CaptureEnvironment("CG2_CINEMATIC_SHOT") == "arrival_transition") {
                 sceneManager_->ChangeScene(SceneType::StageSelect, *this);
                 // Regression fixture: the outgoing selection camera must never
                 // become the arrival's gameplay destination.
-                camera->SetPosition({70, 45, -65});
-                camera->SetRotation({.2f, 1.4f, 0});
-                camera->SetFov(.45f);
-                camera->Update();
+                camera_->SetPosition({70, 45, -65});
+                camera_->SetRotation({.2f, 1.4f, 0});
+                camera_->SetFov(.45f);
+                camera_->Update();
                 startIntroPending_ = true;
                 RequestSceneChange(SceneType::GamePlay);
             } else {
@@ -121,13 +122,13 @@ void GameRuntime::InitializeCaptureTools() {
             player_->SetPosition({3.0f, 0.5f, 1.0f});
             player_->SetRotation({0, Engine::Math::kPi, 0});
             stageMap_.SetLightIntensity(0.12f);
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
         }
         if (CaptureEnvironment("CG2_CINEMATIC_SHOT") == "occlusion") {
             stageMap_.SetBlock(5, 0, 5, BlockType::Ground);
             stageRenderer_->BuildFromStageMap(stageMap_);
             player_->SetPosition({5.0f, 0.5f, 5.0f});
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
         }
         comparisonStarted_ = std::chrono::steady_clock::now();
     }
@@ -141,11 +142,11 @@ void GameRuntime::InitializeCaptureTools() {
     VerifyKingdomRotation();
     ConfigureRotationCapture();
     ConfigureCampaignCapture();
-    if ((dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_PLACEMENT") == "1") ||
+    if ((dxCommon_->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_PLACEMENT") == "1") ||
         placementReview) {
         if (placementReview) {
             player_->SetPosition({15, 1.5f, 9});
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 7);
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 7);
         }
         blockInventory_.AddBlock(BlockType::Wall, 1, 3);
         blockInventoryUI_->SelectShortcut(3);
@@ -156,7 +157,7 @@ void GameRuntime::InitializeCaptureTools() {
         RequestSceneChange(SceneType::GamePlayBlockPlace);
     }
     // FPS計測では録画・位置スクリプトを使わず、通常のチュートリアルを起動する。
-    if (dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_SCENE") == "tutorial") {
+    if (dxCommon_->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_SCENE") == "tutorial") {
         blenderStageActive_ = false;
         player_->SetExternalCollisionBoxes(nullptr);
         fogTrial_ = false;
@@ -166,7 +167,7 @@ void GameRuntime::InitializeCaptureTools() {
         stageRenderer_->BuildFromStageMap(stageMap_);
         playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
         stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
-        gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+        gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
         blockInventory_.Initialize(0);
         InitializeBlockControllers();
         RefreshGoalGuideTarget();
@@ -195,16 +196,16 @@ void GameRuntime::UpdateCaptureTools() {
                 stageMap_.SetBlock(indexFor(type), static_cast<BlockType>(type));
             }
             startIntroPending_ = false;
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             sceneManager_->ChangeScene(SceneType::GamePlay, *this);
             player_->SetRespawnPosition({3,.5f,15});
             player_->Respawn();
             isGamePaused_ = true;
             stageRenderer_->SetIsEditorMode(false);
-            camera->SetPosition({16,24,-22});
-            camera->SetRotation({.5f,0,0});
-            camera->SetFov(.8f);
-            camera->Update();
+            camera_->SetPosition({16, 24, -22});
+            camera_->SetRotation({.5f, 0, 0});
+            camera_->SetFov(.8f);
+            camera_->Update();
         }
         struct Fixture { int wall, ladder, bubble, key; bool on; };
         const std::array<Fixture, 4> fixtures{{
@@ -227,16 +228,17 @@ void GameRuntime::UpdateCaptureTools() {
             stageMap_.ClearRebuildFlag();
             success = success && stageRenderer_->GetActiveInstanceCount() == 601;
         }
-        static constexpr std::array<BlockType, 8> previews{{BlockType::Wall, BlockType::Ladder, BlockType::Ground,
-            BlockType::IceBlock, BlockType::MovingFloor, BlockType::CrumblingFloor, BlockType::TransparentBlock, BlockType::None}};
-        stageRenderer_->SetPlacementPreview(stageMap_, {15,1,14}, previews[(frame / 12) % previews.size()], 0, 0);
-        if (particleManager && frame % 12 == 0) {
+        static constexpr std::array<BlockType, 8> kPreviews{
+            {BlockType::Wall, BlockType::Ladder, BlockType::Ground, BlockType::IceBlock, BlockType::MovingFloor,
+             BlockType::CrumblingFloor, BlockType::TransparentBlock, BlockType::None}};
+        stageRenderer_->SetPlacementPreview(stageMap_, {15, 1, 14}, kPreviews[(frame / 12) % kPreviews.size()], 0, 0);
+        if (particleManager_ && frame % 12 == 0) {
             for (int surface = 0; surface < 5; ++surface) {
-                particleManager->EmitSurfaceContact({10.f + surface * 2.f, 1.5f, 12.f}, {.08f, 0, 0}, .8f,
-                                                    static_cast<Engine::ContactSurface>(surface));
+                particleManager_->EmitSurfaceContact({10.f + surface * 2.f, 1.5f, 12.f}, {.08f, 0, 0}, .8f,
+                                                     static_cast<Engine::ContactSurface>(surface));
             }
         }
-        InputTestPlayback::Advance(*input, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
         if (phase >= static_cast<int>(fixtures.size())) {
             const auto report = CaptureEnvironment("CG2_CELL_VISUAL_REPORT");
             std::ofstream(report.empty() ? "../generated/data-driven-full-review-20261210/cells.json" : report)
@@ -248,17 +250,17 @@ void GameRuntime::UpdateCaptureTools() {
     }
     if (CaptureEnvironment("CG2_POST_EFFECT_VERIFY") == "1") {
         // 13種類と範囲外IDの全画面描画を実行し、定数・深度・SRVの結び付けを検証する。
-        static constexpr std::array<int, 15> modes{{-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 100}};
+        static constexpr std::array<int, 15> kModes{{-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 100}};
         static int frame = 0;
-        constexpr int framesPerMode = 12;
+        constexpr int kFramesPerMode = 12;
         if (frame == 0) {
             comparisonActive_ = true;
             sceneManager_->ChangeScene(SceneType::PostEffectShowcase, *this);
         }
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        const int index = frame / framesPerMode;
-        if (index < static_cast<int>(modes.size())) {
-            postProcess_.SetPostEffectMode(modes[index]);
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        const int index = frame / kFramesPerMode;
+        if (index < static_cast<int>(kModes.size())) {
+            postProcess_.SetPostEffectMode(kModes[index]);
         } else {
             const auto report = CaptureEnvironment("CG2_POST_EFFECT_REPORT");
             std::ofstream(report.empty() ? "../generated/data-driven-review-20261210/post-effects.json" : report)
@@ -287,7 +289,7 @@ void GameRuntime::UpdateCaptureTools() {
         }
         ++frame;
         ++phaseFrames;
-        InputTestPlayback::Advance(*input, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
         const bool uncovered = sceneFade_.CurrentPhase() == SceneFadePhase::None;
         auto next = [&](int value, const char *description) {
             phase = value;
@@ -300,10 +302,10 @@ void GameRuntime::UpdateCaptureTools() {
         } else if (phase == 1 && currentMode_ == AppMode::StageSelect && uncovered) {
             if (stageSelect_->GetSelectedIndex() != course % stageSelect_->GetStageCount()) {
                 if (phaseFrames % 2 == 0) {
-                    InputTestPlayback::Advance(*input, 0, 0, {DIK_RIGHT});
+                    InputTestPlayback::Advance(*input_, 0, 0, {DIK_RIGHT});
                 }
             } else {
-                InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+                InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
                 next(2, stageSelect_->GetSelectedFileName().c_str());
             }
         } else if (phase == 2 && currentMode_ == AppMode::GamePlay) {
@@ -313,12 +315,12 @@ void GameRuntime::UpdateCaptureTools() {
                 next(3, "arrival finished; normal gameplay");
             }
         } else if (phase == 3 && phaseFrames >= 120) {
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_ESCAPE});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_ESCAPE});
             next(4, "open pause menu");
         } else if (phase == 4 && phaseFrames == 2) {
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_DOWN});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_DOWN});
         } else if (phase == 4 && phaseFrames == 4) {
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
             next(5, "pause -> stage selection");
         } else if (phase == 5 && currentMode_ == AppMode::StageSelect && uncovered) {
             ++completed;
@@ -346,13 +348,13 @@ void GameRuntime::UpdateCaptureTools() {
         ++frame;
         isGamePaused_ = true;
         pauseMenuSelection_ = (frame / 2) % static_cast<int>(PauseMenuAction::Count);
-        InputTestPlayback::Advance(*input, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
         if (frame == 10) {
-            textureCount = textureManager->GetTextureCount();
+            textureCount = textureManager_->GetTextureCount();
         }
         if (frame == targetFrames) {
-            const bool stable = textureCount == textureManager->GetTextureCount();
-            const bool retired = dxCommon->GetPendingFrameResourceCount() == 0;
+            const bool stable = textureCount == textureManager_->GetTextureCount();
+            const bool retired = dxCommon_->GetPendingFrameResourceCount() == 0;
             std::ofstream("../generated/texture-fix-review/menu-cycle.json")
                 << "{\"success\":" << (stable && retired) << ",\"stableTextureCount\":" << stable
                 << ",\"uploadResourcesRetired\":" << retired << ",\"textures\":" << textureCount
@@ -360,7 +362,7 @@ void GameRuntime::UpdateCaptureTools() {
             PostQuitMessage(stable && retired ? 0 : 3);
         }
     }
-    if (dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_KINGDOM_BENCHMARK") == "1") {
+    if (dxCommon_->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_KINGDOM_BENCHMARK") == "1") {
         // 録画の読み戻しを含めず、通常描画と5回の正逆回転を600フレーム計測する。
         static int frame = 0;
         ++frame;
@@ -370,7 +372,7 @@ void GameRuntime::UpdateCaptureTools() {
         }
         const bool turn = frame <= 600 && frame % 120 == 0;
         const bool reverse = turn && (frame / 120) % 2 == 0;
-        InputTestPlayback::Advance(*input, 0, 0,
+        InputTestPlayback::Advance(*input_, 0, 0,
                                    reverse ? std::initializer_list<BYTE>{DIK_LSHIFT, DIK_F}
                                    : turn  ? std::initializer_list<BYTE>{DIK_F}
                                            : std::initializer_list<BYTE>{});
@@ -405,48 +407,50 @@ void GameRuntime::UpdateCaptureTools() {
             const auto p = player_->GetPosition();
             const float angle = Engine::Math::kPi + elapsed * .6f;
             const float height = 4 + 2 * std::sin(elapsed * .7f);
-            camera->SetPosition({p.x + std::sin(angle) * 8, p.y + height, p.z + std::cos(angle) * 8});
-            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + Engine::Math::kPi, 0});
-            camera->SetFov(.85f);
-            camera->Update();
+            camera_->SetPosition({p.x + std::sin(angle) * 8, p.y + height, p.z + std::cos(angle) * 8});
+            camera_->SetRotation({std::atan2(height - .7f, 8.f), angle + Engine::Math::kPi, 0});
+            camera_->SetFov(.85f);
+            camera_->Update();
         }
         if (campaignShot == "snow-steps") {
             // 雪山の実際の床を歩き、通常ジャンプから急降下して足元の効果を記録する。
             static bool jumped = false, pounded = false;
             const bool jump = !jumped && elapsed >= 2;
             const bool pound = !pounded && elapsed >= 2.2f;
-            const float yaw = camera->GetRotation().y;
+            const float yaw = camera_->GetRotation().y;
             const float speed = elapsed < 5 ? .65f : 0.f;
-            InputTestPlayback::Advance(*input, std::sin(yaw) * speed, -std::cos(yaw) * speed,
-                jump ? std::initializer_list<BYTE>{DIK_SPACE}
-                : pound ? std::initializer_list<BYTE>{DIK_LCONTROL} : std::initializer_list<BYTE>{});
+            InputTestPlayback::Advance(*input_, std::sin(yaw) * speed, -std::cos(yaw) * speed,
+                                       jump    ? std::initializer_list<BYTE>{DIK_SPACE}
+                                       : pound ? std::initializer_list<BYTE>{DIK_LCONTROL}
+                                               : std::initializer_list<BYTE>{});
             jumped = jumped || jump;
             pounded = pounded || pound;
             UpdateGamePlay();
             const auto p = player_->GetPosition();
-            camera->SetPosition({p.x + 2.8f, p.y + 1.8f, p.z - 3.6f});
-            camera->SetRotation({.24f, -.661f, 0});
-            camera->SetFov(.65f);
-            camera->Update();
+            camera_->SetPosition({p.x + 2.8f, p.y + 1.8f, p.z - 3.6f});
+            camera_->SetRotation({.24f, -.661f, 0});
+            camera_->SetFov(.65f);
+            camera_->Update();
         }
         if (campaignShot == "kingdom-play") {
             // 実際のF入力で大回転とカメラ復帰を撮影する。通常プレイには介入しない。
             static bool operated = false;
             const bool trigger = !operated && elapsed >= 2;
-            InputTestPlayback::Advance(*input, 0, 0,
+            InputTestPlayback::Advance(*input_, 0, 0,
                                        trigger ? std::initializer_list<BYTE>{DIK_F} : std::initializer_list<BYTE>{});
             operated = operated || trigger;
             UpdateGamePlay();
         }
         // 同じ照明と画角で9クリップを比較する。確認用の再生は物理入力と分ける。
         if (campaignShot == "motions" && player_ && player_->GetSkinnedObject()) {
-            constexpr const char *names[]{"Idle", "Walk", "Run", "Jump", "Fall", "Ladder", "StarGet", "LongJump", "AirDash"};
+            constexpr const char *kNames[]{"Idle",   "Walk",    "Run",      "Jump",   "Fall",
+                                           "Ladder", "StarGet", "LongJump", "AirDash"};
             const int phase = (std::min)(8, static_cast<int>(elapsed / 2.5f));
             auto *skin = player_->GetSkinnedObject();
             auto *model = skin->GetModel();
             const auto &motions = model->GetMotions();
             for (int index = 0; index < static_cast<int>(motions.size()); ++index) {
-                if (motions[index].name == names[phase]) {
+                if (motions[index].name == kNames[phase]) {
                     model->SetActiveMotionIndex(index);
                     const float local = elapsed - phase * 2.5f;
                     const bool once = phase == 3 || phase >= 6;
@@ -476,15 +480,15 @@ void GameRuntime::UpdateCaptureTools() {
             }
         }
         // 同じ画角で8種類を順に再生し、形と軌跡を比較するための確認用撮影。
-        if (campaignShot == "particles" && particleManager && player_) {
+        if (campaignShot == "particles" && particleManager_ && player_) {
             static int previous = -1;
             const int phase = static_cast<int>(elapsed / 1.3f);
             if (phase != previous && phase < 8) {
                 const auto p = player_->GetPosition();
                 const Engine::Vector3 source{p.x + (phase >= 3 && phase <= 5 ? 1.3f : 0),
                                              p.y + (phase >= 6 ? 1.3f : .03f), p.z};
-                particleManager->EmitAdventureEffect(static_cast<Engine::ParticleManager::AdventureEffect>(phase + 1),
-                                                     source, {p.x, p.y + .8f, p.z});
+                particleManager_->EmitAdventureEffect(static_cast<Engine::ParticleManager::AdventureEffect>(phase + 1),
+                                                      source, {p.x, p.y + .8f, p.z});
                 previous = phase;
             }
         }
@@ -492,7 +496,7 @@ void GameRuntime::UpdateCaptureTools() {
         if (campaignShot == "clear" && CaptureEnvironment("CG2_JOURNAL_INSPECT") == "1") {
             static int lastPhase = 0;
             const int phase = elapsed < 4 ? 0 : elapsed < 6 ? 1 : 2;
-            InputTestPlayback::Advance(*input, 0, 0,
+            InputTestPlayback::Advance(*input_, 0, 0,
                                        phase != lastPhase ? std::initializer_list<BYTE>{DIK_TAB}
                                                           : std::initializer_list<BYTE>{});
             lastPhase = phase;
@@ -517,19 +521,19 @@ void GameRuntime::UpdateCaptureTools() {
         if (elapsed > (campaignShot == "motions"                                 ? 22.5f
                        : (campaignShot == "star" || campaignShot == "particles") ? 12.0f
                                                                                  : 8.0f)) {
-            if (dxCommon->Recorder().IsRecording()) {
-                dxCommon->Recorder().Stop();
+            if (dxCommon_->Recorder().IsRecording()) {
+                dxCommon_->Recorder().Stop();
             }
-            if (!dxCommon->Recorder().IsBusy()) {
+            if (!dxCommon_->Recorder().IsBusy()) {
                 PostQuitMessage(0);
             }
         }
         return;
     }
 
-    if (dxCommon->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_PLACEMENT") == "1") {
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Mouse(*input, 0, 0);
+    if (dxCommon_->IsPerformanceCaptureActive() && CaptureEnvironment("CG2_PERF_PLACEMENT") == "1") {
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Mouse(*input_, 0, 0);
         if (CaptureEnvironment("CG2_PERF_PLACEMENT_MOVE") == "1") {
             static int frame = 0;
             mapCursor_->SetIndex({17 + (frame++ / 5) % 3, 1, 9}, stageMap_);
@@ -543,25 +547,25 @@ void GameRuntime::UpdateCaptureTools() {
         static float maxNdcX = 0, maxNdcY = 0;
         if (cinematic == "arrival_transition" && startIntro_ && startIntro_->BlocksInput() &&
             startIntro_->IsPlayerVisible()) {
-            const auto p = player_->GetPosition(), c = camera->GetPosition(), r = camera->GetRotation();
+            const auto p = player_->GetPosition(), c = camera_->GetPosition(), r = camera_->GetRotation();
             const float x = p.x - c.x, y = p.y + .8f - c.y, z = p.z - c.z;
             const float depth =
                 x * std::sin(r.y) * std::cos(r.x) - y * std::sin(r.x) + z * std::cos(r.y) * std::cos(r.x);
             const float nx =
-                (x * std::cos(r.y) - z * std::sin(r.y)) / (depth * std::tan(camera->GetFov() / 2) * (1280.0f / 720));
+                (x * std::cos(r.y) - z * std::sin(r.y)) / (depth * std::tan(camera_->GetFov() / 2) * (1280.0f / 720));
             const float ny =
                 (x * std::sin(r.y) * std::sin(r.x) + y * std::cos(r.x) + z * std::cos(r.y) * std::sin(r.x)) /
-                (depth * std::tan(camera->GetFov() / 2));
+                (depth * std::tan(camera_->GetFov() / 2));
             maxNdcX = (std::max)(maxNdcX, std::abs(nx));
             maxNdcY = (std::max)(maxNdcY, std::abs(ny));
             framingOk = framingOk && depth > 0 && std::abs(nx) < .56f && std::abs(ny) < .56f;
             ++trackedFrames;
         }
         static std::ofstream trace("../generated/cinematic-review/trace-" + cinematic + ".csv");
-        const auto cp = camera->GetPosition(), pp = player_->GetPosition();
-        const auto cr = camera->GetRotation();
+        const auto cp = camera_->GetPosition(), pp = player_->GetPosition();
+        const auto cr = camera_->GetRotation();
         trace << pp.x << "," << pp.y << "," << pp.z << "," << cp.x << "," << cp.y << "," << cp.z << "," << cr.x << ","
-              << cr.y << "," << camera->GetFov() << "\n";
+              << cr.y << "," << camera_->GetFov() << "\n";
         const float elapsed =
             std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
         if (cinematic == "headlamp") {
@@ -571,13 +575,13 @@ void GameRuntime::UpdateCaptureTools() {
             static bool movedToClear = false;
             if (!movedToClear) {
                 player_->SetPosition({1.0f, 0.5f, 1.0f});
-                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+                gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
                 movedToClear = true;
             }
         }
         if (cinematic == "placement") {
-            InputTestPlayback::Advance(*input, 0, 0, {});
-            InputTestPlayback::Mouse(*input, 0, 0);
+            InputTestPlayback::Advance(*input_, 0, 0, {});
+            InputTestPlayback::Mouse(*input_, 0, 0);
             mapCursor_->SetIndex({elapsed < 4.0f ? 17 : 15, 1, 9}, stageMap_);
             gameplayCameraController_.SetAngle(5.55f + std::sin(elapsed * .7f) * .25f);
         }
@@ -597,14 +601,15 @@ void GameRuntime::UpdateCaptureTools() {
         }
         // 再挑戦撮影は通常の決定入力を送り、暗転・リスポーン・開幕までを通す。
         if (cinematic == "retry") {
-            InputTestPlayback::Advance(
-                *input, 0, 0, elapsed > 5.0f ? std::initializer_list<BYTE>{DIK_RETURN} : std::initializer_list<BYTE>{});
+            InputTestPlayback::Advance(*input_, 0, 0,
+                                       elapsed > 5.0f ? std::initializer_list<BYTE>{DIK_RETURN}
+                                                      : std::initializer_list<BYTE>{});
         }
         if (elapsed >= (cinematic == "arrival_transition" ? 10.0f : 8.0f)) {
-            if (dxCommon->Recorder().IsRecording()) {
-                dxCommon->Recorder().Stop();
+            if (dxCommon_->Recorder().IsRecording()) {
+                dxCommon_->Recorder().Stop();
             }
-            if (!dxCommon->Recorder().IsBusy()) {
+            if (!dxCommon_->Recorder().IsBusy()) {
                 bool ok = true;
                 if (cinematic == "retry") {
                     ok = gameOver_ && !gameOver_->IsActive() && player_ && player_->IsGrounded();
@@ -628,37 +633,37 @@ void GameRuntime::UpdateCaptureTools() {
         return;
     }
     UpdateDioramaCapture();
-    auto &recorder = dxCommon->Recorder();
-    const bool canUndo = (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace) &&
+    auto &recorder = dxCommon_->Recorder();
+    const bool canUndo = (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace) &&
                          !(gameOver_ && gameOver_->IsActive()) && !(startIntro_ && startIntro_->BlocksInput()) &&
                          !isGamePaused_ && !isGoalReached_ && (!blockInventoryUI_ || !blockInventoryUI_->IsActive()) &&
                          !comparisonActive_ && (!stageRenderer_ || !stageRenderer_->IsTurning());
     if (canUndo && player_) {
         blockPlacementController_.SetPlayerPosition(player_->GetPosition());
-        if (input->TriggerKey(DIK_Z) || input->TriggerControllerButton(XINPUT_GAMEPAD_BACK)) {
+        if (input_->TriggerKey(DIK_Z) || input_->TriggerControllerButton(XINPUT_GAMEPAD_BACK)) {
             const bool restored = blockPlacementController_.TryUndo();
             buildStatus_ = restored ? 4 : PlacementStatus(blockPlacementController_.LastReason());
             placementFeedbackUntil_ = std::chrono::steady_clock::now() + std::chrono::seconds(2);
         }
     }
-    if (input->TriggerKey(DIK_F8)) {
+    if (input_->TriggerKey(DIK_F8)) {
         if (recorder.IsRecording()) {
             recorder.Stop();
         } else if (!recorder.IsBusy()) {
             recorder.Start(Engine::FrameRecorder::Options{});
         }
     }
-    if (input->TriggerKey(DIK_F9)) {
+    if (input_->TriggerKey(DIK_F9)) {
         showRecorder_ = !showRecorder_;
     }
-    if (input->TriggerKey(DIK_F7) && !comparisonActive_) {
+    if (input_->TriggerKey(DIK_F7) && !comparisonActive_) {
         BeginBuildTrial();
     }
-    if (input->TriggerKey(DIK_F6) && !comparisonActive_) {
+    if (input_->TriggerKey(DIK_F6) && !comparisonActive_) {
         buildTrial_ = false;
         BeginFogTrial();
     }
-    if (fogTrial_ && !comparisonActive_ && input->TriggerKey(DIK_F4)) {
+    if (fogTrial_ && !comparisonActive_ && input_->TriggerKey(DIK_F4)) {
         fogExplorer_.SetMode((fogExplorer_.Mode() + 1) % 3);
     }
     if (showRecorder_) {
@@ -725,7 +730,7 @@ bool GameRuntime::StartComparisonRecording(const Engine::FrameRecorder::Options 
     if (!directory.empty()) {
         options.directory = directory;
     }
-    if (!dxCommon->Recorder().Start(options)) {
+    if (!dxCommon_->Recorder().Start(options)) {
         PostQuitMessage(2);
         return false;
     }

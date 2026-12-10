@@ -136,11 +136,11 @@ void ParticleManager::UpdateCpuParticles(float deltaTime, const IParticleCollisi
                     splashPos.y = *impactHeight;
                     // 接触時に呼ぶエミッターは登録表で選び、更新ループを分岐させない。
                     using Impact = decltype(&ParticleManager::EmitStormRainSplash);
-                    static constexpr std::array<Impact, 3> impacts{
+                    static constexpr std::array<Impact, 3> kImpacts{
                         {nullptr, &ParticleManager::EmitStormRainSplash, &ParticleManager::EmitSnowImpact}};
                     const auto impact = static_cast<size_t>(weatherEmitter_.impactEffect);
-                    if (impact < impacts.size() && impacts[impact]) {
-                        std::invoke(impacts[impact], *this, splashPos, it->color);
+                    if (impact < kImpacts.size() && kImpacts[impact]) {
+                        std::invoke(kImpacts[impact], *this, splashPos, it->color);
                     }
                     it = group.particles.erase(it);
                     continue;

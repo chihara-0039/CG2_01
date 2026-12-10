@@ -78,7 +78,7 @@ class GameRuntime {
     void Draw();
     void Finalize();
 
-    bool IsRunning() { return !winApp->ProcessMessage(); }
+    bool IsRunning() { return !winApp_->ProcessMessage(); }
 
     void OnSceneEntered(SceneType sceneType);
     void OnSceneExited(SceneType sceneType);
@@ -89,8 +89,8 @@ class GameRuntime {
     void SyncTitleCamera(const Engine::Vector3 &position, const Engine::Vector3 &rotation);
     SceneType GetCurrentSceneType() const;
 
-    Engine::Object3dCommon *GetObject3dCommon() const { return object3dCommon.get(); }
-    Engine::Input *GetInput() const { return input.get(); }
+    Engine::Object3dCommon *GetObject3dCommon() const { return object3dCommon_.get(); }
+    Engine::Input *GetInput() const { return input_.get(); }
     float GetEnvironmentTimeScale() const { return environmentTimeScale_; }
 
     void RunTitleScene();
@@ -140,7 +140,7 @@ class GameRuntime {
         DebugView,
         StageEditor,
         GamePlay,
-        GamePlay_BlockPlace,
+        GamePlayBlockPlace,
         SkinningEditor,
         EffectPreview,
         EffectShowcase,
@@ -154,14 +154,14 @@ class GameRuntime {
         AppMode mode;
     };
     // 通常遷移・配置モードの即時切替・逆変換で、対応関係を重複させない。
-    inline static constexpr std::array<ModeBinding, 11> modeBindings_{{
+    inline static constexpr std::array<ModeBinding, 11> kModeBindings{{
         {SceneType::Title, AppMode::Title},
         {SceneType::StageSelect, AppMode::StageSelect},
         {SceneType::GameClear, AppMode::GameClear},
         {SceneType::DebugView, AppMode::DebugView},
         {SceneType::StageEditor, AppMode::StageEditor},
         {SceneType::GamePlay, AppMode::GamePlay},
-        {SceneType::GamePlayBlockPlace, AppMode::GamePlay_BlockPlace},
+        {SceneType::GamePlayBlockPlace, AppMode::GamePlayBlockPlace},
         {SceneType::SkinningEditor, AppMode::SkinningEditor},
         {SceneType::EffectPreview, AppMode::EffectPreview},
         {SceneType::EffectShowcase, AppMode::EffectShowcase},
@@ -179,17 +179,17 @@ class GameRuntime {
     };
 
     // エンジン基盤。生成と破棄はGameRuntimeLifecycle.cppへ集約している。
-    std::unique_ptr<Engine::WinApp> winApp;
-    std::unique_ptr<Engine::DirectXCommon> dxCommon;
-    std::unique_ptr<Engine::Input> input;
-    std::unique_ptr<Engine::SrvManager> srvManager;
-    std::unique_ptr<Engine::TextureManager> textureManager;
-    std::unique_ptr<Engine::SpriteCommon> spriteCommon;
-    std::unique_ptr<Engine::Object3dCommon> object3dCommon;
-    std::unique_ptr<Engine::ParticleManager> particleManager;
+    std::unique_ptr<Engine::WinApp> winApp_;
+    std::unique_ptr<Engine::DirectXCommon> dxCommon_;
+    std::unique_ptr<Engine::Input> input_;
+    std::unique_ptr<Engine::SrvManager> srvManager_;
+    std::unique_ptr<Engine::TextureManager> textureManager_;
+    std::unique_ptr<Engine::SpriteCommon> spriteCommon_;
+    std::unique_ptr<Engine::Object3dCommon> object3dCommon_;
+    std::unique_ptr<Engine::ParticleManager> particleManager_;
 
-    std::vector<std::unique_ptr<Engine::Object3d>> objectList;
-    std::vector<std::unique_ptr<Engine::Model>> models;
+    std::vector<std::unique_ptr<Engine::Object3d>> objectList_;
+    std::vector<std::unique_ptr<Engine::Model>> models_;
 
     // Blenderから読み込んだ通常ゲーム用レベルと、その有効状態。
     BlenderRuntimeLevel blenderRuntimeLevel_;
@@ -202,8 +202,8 @@ class GameRuntime {
     bool blenderReloadDialogOpen_ = false;
     float blenderLevelChangeStableTime_ = 0.0f;
 
-    std::unique_ptr<Engine::Sprite> sprite;
-    std::unique_ptr<Engine::Camera> camera;
+    std::unique_ptr<Engine::Sprite> sprite_;
+    std::unique_ptr<Engine::Camera> camera_;
     std::unique_ptr<StageRenderer> stageRenderer_;
     std::unique_ptr<MapCursor> mapCursor_;
     std::unique_ptr<Player> player_;

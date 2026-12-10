@@ -40,7 +40,7 @@ struct Definition {
     std::optional<OrbitPose> orbit;
     std::optional<TerrainPose> terrain;
 };
-inline constexpr std::array<Definition, 10> Catalog{{
+inline constexpr std::array<Definition, 10> kCatalog{{
     {.type = SceneType::Title,
      .resetTitle = true,
      .resetGoal = true,
@@ -70,15 +70,15 @@ inline constexpr std::array<Definition, 10> Catalog{{
      .orbit = OrbitPose{{0, 1, 0}, 3.5f, {.1f, 0, 0}},
      .terrain = TerrainPose{{0, -.45f, 0}, {.22f, .22f, .22f}}},
 }};
-inline constexpr Definition Default{.type = SceneType::DebugView};
+inline constexpr Definition kDefault{.type = SceneType::DebugView};
 
 // 設定のないシーンは共通設定だけで開始する。
 constexpr const Definition &Get(SceneType type) {
-    for (const auto &definition : Catalog) {
+    for (const auto &definition : kCatalog) {
         if (definition.type == type) {
             return definition;
         }
     }
-    return Default;
+    return kDefault;
 }
 } // namespace SceneEntries

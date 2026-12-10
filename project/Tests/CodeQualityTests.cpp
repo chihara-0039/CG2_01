@@ -171,20 +171,20 @@ std::pair<double, double> MeasureDrawOrder() {
     const Engine::Matrix4x4 view = Engine::Math::MakeRotateYMatrix(0.7f);
     Engine::ParticleDrawOrder order;
     order.Build(particles, view);
-    constexpr int iterations = 300;
+    constexpr int kIterations = 300;
     volatile size_t count = 0;
     const auto before = std::chrono::steady_clock::now();
-    for (int frame = 0; frame < iterations; ++frame) {
+    for (int frame = 0; frame < kIterations; ++frame) {
         count = ReferenceOrder(particles, view).size();
     }
     const auto middle = std::chrono::steady_clock::now();
-    for (int frame = 0; frame < iterations; ++frame) {
+    for (int frame = 0; frame < kIterations; ++frame) {
         order.Build(particles, view);
         count = order.Entries().size();
     }
     const auto after = std::chrono::steady_clock::now();
-    const double oldUs = std::chrono::duration<double, std::micro>(middle - before).count() / iterations;
-    const double newUs = std::chrono::duration<double, std::micro>(after - middle).count() / iterations;
+    const double oldUs = std::chrono::duration<double, std::micro>(middle - before).count() / kIterations;
+    const double newUs = std::chrono::duration<double, std::micro>(after - middle).count() / kIterations;
     std::cout << "MEASURE: particle sorting " << oldUs << " us -> " << newUs << " us (" << oldUs / newUs << "x)\n";
     (void)count;
     return {oldUs, newUs};
@@ -198,15 +198,15 @@ std::pair<double, double> MeasureTransforms() {
     }
     const Engine::Matrix4x4 view = Engine::Math::MakeRotateYMatrix(0.7f);
     const Engine::Matrix4x4 projection = Engine::Math::MakePerspectiveFovMatrix(0.65f, 1.7f, 0.1f, 1000.0f);
-    constexpr int iterations = 300;
+    constexpr int kIterations = 300;
     const auto before = std::chrono::steady_clock::now();
-    for (int frame = 0; frame < iterations; ++frame) {
+    for (int frame = 0; frame < kIterations; ++frame) {
         for (size_t i = 0; i < worlds.size(); ++i) {
             oldOutput[i] = Engine::Math::Multiply(worlds[i], Engine::Math::Multiply(view, projection));
         }
     }
     const auto middle = std::chrono::steady_clock::now();
-    for (int frame = 0; frame < iterations; ++frame) {
+    for (int frame = 0; frame < kIterations; ++frame) {
         const Engine::Matrix4x4 viewProjection = Engine::Math::Multiply(view, projection);
         for (size_t i = 0; i < worlds.size(); ++i) {
             newOutput[i] = Engine::Math::Multiply(worlds[i], viewProjection);
@@ -220,8 +220,8 @@ std::pair<double, double> MeasureTransforms() {
             }
         }
     }
-    const double oldUs = std::chrono::duration<double, std::micro>(middle - before).count() / iterations;
-    const double newUs = std::chrono::duration<double, std::micro>(after - middle).count() / iterations;
+    const double oldUs = std::chrono::duration<double, std::micro>(middle - before).count() / kIterations;
+    const double newUs = std::chrono::duration<double, std::micro>(after - middle).count() / kIterations;
     std::cout << "MEASURE: particle transforms " << oldUs << " us -> " << newUs << " us (" << oldUs / newUs << "x)\n";
     return {oldUs, newUs};
 }

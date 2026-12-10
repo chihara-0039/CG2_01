@@ -39,7 +39,7 @@ void GameRuntime::BeginDiorama() {
     blockInventoryUI_->SetSelectedCustomId(1);
     gameplayCameraController_.ConfigureDiorama();
     RefreshGoalGuideTarget();
-    object3dCommon->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
+    object3dCommon_->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
     if (CaptureEnvironment("CG2_DIORAMA_SHOT") == "complex" && dioramaCapture_) {
         complexChecksPassed_ = VerifyComplexParts();
     }
@@ -78,7 +78,7 @@ void GameRuntime::UpdateDioramaCapture() {
         }
         lock = !bubblePickupController_.AreAllPickupsCollected();
     }
-    if (!isGoalReached_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
+    if (!isGoalReached_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace)) {
         Engine::Vector3 p{4, 2.5f, 3};
         if (t >= 1 && t < 2) {
             p.z = 3 + (t - 1) * 2;
@@ -138,10 +138,10 @@ void GameRuntime::UpdateDioramaCapture() {
         earlyClear = true;
     }
     if (t >= 15 && comparisonRecordingStarted_) {
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             std::filesystem::create_directories("../generated/PR1_01/diorama");
             std::ofstream("../generated/PR1_01/diorama/verification.json")
                 << "{\"goalInitiallyLocked\":" << (lock ? "true" : "false")
@@ -235,10 +235,10 @@ void GameRuntime::UpdateDioramaDetail(const std::string &shot) {
         }
     }
     if (t >= 10 && comparisonRecordingStarted_) {
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             std::filesystem::create_directories("../generated/PR1_01/diorama");
             const bool ok = placed && (rotation || (overview ? replaced : undone && replaced));
             std::ofstream("../generated/PR1_01/diorama/" + shot + ".json")
@@ -403,10 +403,10 @@ void GameRuntime::UpdateComplexCapture() {
         }
     }
     if (t >= 15 && comparisonRecordingStarted_) {
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             int cells = 0;
             for (int y = 3; y < 6; ++y) {
                 for (int z = 6; z < 9; ++z) {
@@ -515,10 +515,10 @@ void GameRuntime::UpdateComplexRouteCapture() {
         early = true;
     }
     if (t >= 15 && comparisonRecordingStarted_) {
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             int l = 0, stairs = 0, ladders = 0;
             for (int y = 0; y < stageMap_.GetHeight(); ++y) {
                 for (int z = 0; z < stageMap_.GetDepth(); ++z) {

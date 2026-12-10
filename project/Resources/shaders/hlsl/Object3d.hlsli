@@ -15,8 +15,8 @@ struct Material {
 };
 //05_03
 struct TransformationMatrix {
-    float32_t4x4 WVP;
-    float32_t4x4 World;
+    float32_t4x4 wvp;
+    float32_t4x4 world;
     float32_t4x4 lightViewProjection;
 };
 struct DirectionalLight {

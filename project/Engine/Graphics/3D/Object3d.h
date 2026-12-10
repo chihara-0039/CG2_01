@@ -7,10 +7,10 @@
 namespace Engine {
 // Constant buffer data bound to Object3d.VS.hlsl b0.
 struct TransformationMatrix {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
+    Matrix4x4 wvp;
+    Matrix4x4 world;
     Matrix4x4 lightViewProjection;
-    Matrix4x4 WorldInverseTranspose;
+    Matrix4x4 worldInverseTranspose;
 };
 
 // Material constants bound to Object3d.PS.hlsl.

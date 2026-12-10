@@ -33,14 +33,14 @@ VertexShaderOutput main(VertexShaderInput input) {
     VertexShaderOutput output;
 
     // 4つのベクトルを1つの行列に復元する
-    float4x4 WVP;
-    WVP[0] = input.wvpRow0;
-    WVP[1] = input.wvpRow1;
-    WVP[2] = input.wvpRow2;
-    WVP[3] = input.wvpRow3;
+    float4x4 wvp;
+    wvp[0] = input.wvpRow0;
+    wvp[1] = input.wvpRow1;
+    wvp[2] = input.wvpRow2;
+    wvp[3] = input.wvpRow3;
 
     // 座標変換
-    output.position = mul(input.position, WVP);
+    output.position = mul(input.position, wvp);
     output.texcoord = input.texcoord;
     output.color = input.color;
     output.lightColor = input.lightColor;

@@ -26,15 +26,15 @@ EditorLayout MakeEditorLayout(const ImVec2 &displaySize, bool stageEditor) {
 #ifndef NDEBUG
 // 嵐の発生・雨・雷などを調整するGUIを表示する。
 void GameRuntime::DrawStormEffectEditorImGui() {
-    if (particleManager) {
-        stormEffectEditor_.Draw(*particleManager, effectPreviewPosition_);
+    if (particleManager_) {
+        stormEffectEditor_.Draw(*particleManager_, effectPreviewPosition_);
     }
 }
 
 // エフェクト確認に必要な設定と保存操作をGUIへまとめる。
 void GameRuntime::DrawEffectPreviewEditorImGui() {
-    HitEffectEditorView::Context context{particleManager.get(),
-                                         camera.get(),
+    HitEffectEditorView::Context context{particleManager_.get(),
+                                         camera_.get(),
                                          effectPreviewPosition_,
                                          effectPreviewAutoPlay_,
                                          effectPreviewInterval_,
@@ -61,9 +61,9 @@ void GameRuntime::DrawEffectPreviewEditorImGui() {
 void GameRuntime::UpdateImGui() {
     ImGuiIO &io = ImGui::GetIO();
     const EditorLayout layout = MakeEditorLayout(io.DisplaySize, currentMode_ == AppMode::StageEditor);
-    camera->SetAspectRatio(layout.viewportWidth / layout.viewportHeight);
+    camera_->SetAspectRatio(layout.viewportWidth / layout.viewportHeight);
 
-    const bool isStageToolMode = (currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlay_BlockPlace);
+    const bool isStageToolMode = (currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlayBlockPlace);
     const bool stageWorkspace = currentMode_ == AppMode::StageEditor;
     if (stageWorkspace) {
         ImGui::PushStyleColor(ImGuiCol_WindowBg, {.055f, .080f, .105f, 1});
@@ -104,7 +104,7 @@ void GameRuntime::UpdateImGui() {
         ImGui::SetNextWindowSize(ImVec2(layout.rightPanelWidth, layout.sidePanelHeight), ImGuiCond_Always);
         ImGui::SetNextWindowBgAlpha(1.0f);
         ImGui::Begin("Skinning Editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
-        skinningEditor_.DrawImGuiSidePanel(camera.get(), player_.get(), models[2].get());
+        skinningEditor_.DrawImGuiSidePanel(camera_.get(), player_.get(), models_[2].get());
         ImGui::End();
     }
 

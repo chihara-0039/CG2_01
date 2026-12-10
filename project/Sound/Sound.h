@@ -87,17 +87,17 @@ class Sound {
     std::wstring ConvertString(const std::string &str);
 
   private:
-    Microsoft::WRL::ComPtr<IXAudio2> xAudio2;
-    IXAudio2MasteringVoice *masterVoice = nullptr;
+    Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
+    IXAudio2MasteringVoice *masterVoice_ = nullptr;
 
     // 読み込んだ音声データを保持しておく
-    std::vector<SoundData> soundDatas;
+    std::vector<SoundData> soundDatas_;
 
     // 再生中のSourceVoiceを保持
-    std::vector<IXAudio2SourceVoice *> sourceVoices;
+    std::vector<IXAudio2SourceVoice *> sourceVoices_;
 
     //現在再生中のBGM
-    IXAudio2SourceVoice *bgmSourceVoice = nullptr;
+    IXAudio2SourceVoice *bgmSourceVoice_ = nullptr;
     float bgmVolume_ = 0.5f;
 };
 

@@ -5,9 +5,9 @@
 StartIntroTimeline::Frame StartIntroTimeline::Evaluate(float seconds) {
     seconds = (std::max)(seconds, 0.0f);
     // 表示・効果音・操作解禁が、すべて同じ1秒の拍を参照する。
-    constexpr float starts[] = {0, kCountInterval, 2 * kCountInterval, kGoTime};
-    const int cue = seconds < starts[1] ? 0 : seconds < starts[2] ? 1 : seconds < starts[3] ? 2 : 3;
-    const float local = seconds - starts[cue];
+    constexpr float kStarts[] = {0, kCountInterval, 2 * kCountInterval, kGoTime};
+    const int cue = seconds < kStarts[1] ? 0 : seconds < kStarts[2] ? 1 : seconds < kStarts[3] ? 2 : 3;
+    const float local = seconds - kStarts[cue];
     constexpr float kPopSettleSeconds = .22f;
     constexpr float kPopScale = .32f;
     constexpr float kGoExitScale = .18f;

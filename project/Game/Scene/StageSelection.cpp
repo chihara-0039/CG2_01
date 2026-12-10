@@ -12,9 +12,9 @@ int StageSelection::Move(int current, Direction direction, int stageCount) {
         return current;
     }
     // 元の六面の回転操作を維持する。欠けた面への移動は現在位置に留める。
-    constexpr int table[6][4] = {{4, 5, 3, 1}, {4, 5, 0, 2}, {4, 5, 1, 3}, {4, 5, 2, 0}, {2, 0, 3, 1}, {0, 2, 3, 1}};
+    constexpr int kTable[6][4] = {{4, 5, 3, 1}, {4, 5, 0, 2}, {4, 5, 1, 3}, {4, 5, 2, 0}, {2, 0, 3, 1}, {0, 2, 3, 1}};
     if (stageCount <= 6) {
-        const int next = table[current][column];
+        const int next = kTable[current][column];
         return next < stageCount ? next : current;
     }
     // 一覧が六面を超えた場合もすべての項目を選択できる。

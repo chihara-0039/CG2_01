@@ -29,7 +29,7 @@ struct Registration {
     SceneType type;
     std::unique_ptr<BaseScene> (*create)();
 };
-constexpr std::array<Registration, 11> scenes{{
+constexpr std::array<Registration, 11> kScenes{{
     {SceneType::Title, &Create<TitleScene>},
     {SceneType::StageSelect, &Create<StageSelectScene>},
     {SceneType::GameClear, &Create<GameClearScene>},
@@ -46,7 +46,7 @@ constexpr std::array<Registration, 11> scenes{{
 
 // 種類に対応する生成関数を登録表から探す。不正な種類の扱いは従来どおり。
 std::unique_ptr<BaseScene> SceneFactory::CreateScene(SceneType type) const {
-    for (const auto &scene : scenes) {
+    for (const auto &scene : kScenes) {
         if (scene.type == type) {
             return scene.create();
         }

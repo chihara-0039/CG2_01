@@ -12,8 +12,8 @@ struct Preset {
     float wallAlpha;
     DistanceUnit unit = DistanceUnit::StageSize;
 };
-inline constexpr Preset Default{-1, .785f, .60f, 2.f, 1.20f, .50f, .35f, false, 0};
-inline constexpr std::array<Preset, 6> Catalog{{
+inline constexpr Preset kDefault{-1, .785f, .60f, 2.f, 1.20f, .50f, .35f, false, 0};
+inline constexpr std::array<Preset, 6> kCatalog{{
     {0, 5.55f, .78f, 1.55f, .90f, .55f, .45f, false, 1},
     {1, .78f, .72f, 1.85f, 1.10f, 1.f, .38f, true, .50f},
     {2, .785f, .68f, 2.25f, 1.35f, .55f, .40f, false, 0},
@@ -27,10 +27,16 @@ struct Course {
     std::string_view file;
     int preset;
 };
-inline constexpr std::array<Course, 16> Courses{{
-    {"rotationCitadel.txt", 8}, {"rotationKingdom.txt", 8}, {"rainwaterSanctuary.txt", 8},
-    {"snowlightSummit.txt", 8}, {"rotationHarbor.txt", 7}, {"expeditionGrandTour.txt", 7},
-    {"beginnerTrail.txt", 7}, {"mechanismGardens.txt", 7}, {"skylineRelay.txt", 7},
+inline constexpr std::array<Course, 16> kCourses{{
+    {"rotationCitadel.txt", 8},
+    {"rotationKingdom.txt", 8},
+    {"rainwaterSanctuary.txt", 8},
+    {"snowlightSummit.txt", 8},
+    {"rotationHarbor.txt", 7},
+    {"expeditionGrandTour.txt", 7},
+    {"beginnerTrail.txt", 7},
+    {"mechanismGardens.txt", 7},
+    {"skylineRelay.txt", 7},
     {"tutorial.txt", 0},
     {"gameStage01.txt", 1},
     {"gameStage02.txt", 2},
@@ -42,7 +48,7 @@ inline constexpr std::array<Course, 16> Courses{{
 
 // 並び替えられたステージも、番号ではなくファイル名から意図した画角を選ぶ。
 constexpr int ForCourse(const std::string_view &file, int fallback) {
-    for (const auto &course : Courses) {
+    for (const auto &course : kCourses) {
         if (course.file == file) {
             return course.preset;
         }
@@ -52,11 +58,11 @@ constexpr int ForCourse(const std::string_view &file, int fallback) {
 
 // 未登録ステージも、同じ標準設定で安全に開始する。
 constexpr const Preset &Get(int stage) {
-    for (const auto &preset : Catalog) {
+    for (const auto &preset : kCatalog) {
         if (preset.stage == stage) {
             return preset;
         }
     }
-    return Default;
+    return kDefault;
 }
 } // namespace GameplayCameraPresets

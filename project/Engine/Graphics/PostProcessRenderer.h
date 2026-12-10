@@ -178,7 +178,7 @@ class PostProcessRenderer {
     ID3D12Resource *depthStencilResource_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12RootSignature>
         copyRootSignature_; ///< コピー/エフェクト用 RootSignature (SRV t0, CBV b0)
-    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, PostEffects::Catalog.size()> pipelineStates_;
+    std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, PostEffects::kCatalog.size()> pipelineStates_;
     Microsoft::WRL::ComPtr<ID3D12Resource> vignetteConstantBuffer_;   ///< ヴィネット用定数バッファ (Upload ヒープ)
     Microsoft::WRL::ComPtr<ID3D12Resource> outlineConstantBuffer_;    ///< Outline用定数バッファ (Upload ヒープ)
     Microsoft::WRL::ComPtr<ID3D12Resource> radialBlurConstantBuffer_; ///< RadialBlur用定数バッファ

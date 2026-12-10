@@ -139,7 +139,7 @@ void GameRuntime::VerifyPlacementKeys() {
         blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
         const auto place = [&](const Int3 &cursor, const std::initializer_list<BYTE> &keys) {
             mapCursor_->SetIndex(cursor, stageMap_);
-            InputTestPlayback::Advance(*input, 0, 0, keys);
+            InputTestPlayback::Advance(*input_, 0, 0, keys);
             UpdateGamePlayBlockPlace();
         };
         place({4, 1, 5}, {});
@@ -190,13 +190,13 @@ void GameRuntime::VerifyImGuiInput() {
         }
         bool coordinates = true;
         RECT client{};
-        GetClientRect(winApp->GetHwnd(), &client);
+        GetClientRect(winApp_->GetHwnd(), &client);
         for (const ImVec2 logical : {ImVec2(1280, 720), ImVec2(1920, 1080), ImVec2(2560, 1440)}) {
             ImGui_ImplWin32_SetLogicalDisplaySize(logical);
             for (int point = 1; point <= 3; ++point) {
                 const int x = client.right * point / 4;
                 const int y = client.bottom * point / 4;
-                ImGui_ImplWin32_WndProcHandler(winApp->GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
+                ImGui_ImplWin32_WndProcHandler(winApp_->GetHwnd(), WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
                 ImGui_ImplWin32_NewFrame();
                 ImGui::NewFrame();
                 coordinates = coordinates && std::abs(io.MousePos.x - x * logical.x / client.right) < 1.0f &&
@@ -225,9 +225,9 @@ void GameRuntime::VerifyEditorKeys() {
         editor.Initialize();
         editor.SetSelectedBlockType(BlockType::Wall);
         const auto update = [&](const std::initializer_list<BYTE> &keys) {
-            InputTestPlayback::Advance(*input, 0, 0, keys);
-            editor.Update(input.get(), stageMap_, stageRenderer_.get(), mapCursor_.get(), lightCamera_.get(),
-                          player_.get(), camera.get());
+            InputTestPlayback::Advance(*input_, 0, 0, keys);
+            editor.Update(input_.get(), stageMap_, stageRenderer_.get(), mapCursor_.get(), lightCamera_.get(),
+                          player_.get(), camera_.get());
         };
         update({DIK_SPACE});
         const bool space = stageMap_.GetCell(4, 1, 4)->type == BlockType::Wall;
@@ -278,7 +278,7 @@ void GameRuntime::VerifyBubblePickups() {
 // ステージ再開時に入力と配置状態が持ち越されないことを確認する。
 void GameRuntime::VerifyStageSession() {
     if (CaptureEnvironment("CG2_SESSION_VERIFY") == "1") {
-        stageSelect_->Initialize(object3dCommon.get(), input.get(), 3);
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get(), 3);
         blockInventory_.AddBlock(BlockType::Wall, 1, 1);
         blockPlacementController_.SetPlaceBlockType(BlockType::Wall);
         blockPlacementController_.SetPlaceCustomId(1);
@@ -298,7 +298,7 @@ void GameRuntime::VerifyStageSession() {
         const bool modesReset = placeRotationY_ == 0 && !useFirstPersonCamera_ && !isGamePaused_;
         const bool mapRestored = stageMap_.GetCell(37, 0, 5)->type == BlockType::None;
         const bool selectionKept = stageSelect_->GetSelectedIndex() == 3;
-        InputTestPlayback::Advance(*input, 0, 0, {DIK_SPACE});
+        InputTestPlayback::Advance(*input_, 0, 0, {DIK_SPACE});
         stageSelect_->Update();
         const bool confirmed = stageSelect_->IsFnished();
         stageSelect_->ReportLoadFailure();
@@ -323,12 +323,12 @@ void GameRuntime::VerifyPlacementCamera() {
     if (CaptureEnvironment("CG2_PLACEMENT_VERIFY") == "1") {
         POINT savedCursor{};
         GetCursorPos(&savedCursor);
-        SetForegroundWindow(winApp->GetHwnd());
+        SetForegroundWindow(winApp_->GetHwnd());
         Engine::Input script;
-        script.Initialize(winApp.get());
+        script.Initialize(winApp_.get());
         const auto region = script.CameraMouseRegion();
         POINT center{(region.left + region.right) / 2, (region.top + region.bottom) / 2};
-        ClientToScreen(winApp->GetHwnd(), &center);
+        ClientToScreen(winApp_->GetHwnd(), &center);
         SetCursorPos(center.x, center.y);
         Engine::Camera testCamera;
         GameplayCameraController controller;
@@ -336,7 +336,7 @@ void GameRuntime::VerifyPlacementCamera() {
         controller.ResetCamera(&testCamera, player_.get(), stageMap_, 7);
         // 視点操作へ入った最初の差分は破棄されるため、ゼロ入力で開始を済ませる。
         InputTestPlayback::Advance(script, 0, 0);
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), true);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), true);
         const float fov = controller.GetFov();
         const auto initial = testCamera.GetPosition();
         StageEditorController editor;
@@ -344,26 +344,26 @@ void GameRuntime::VerifyPlacementCamera() {
         mapCursor_->SetIndex({17, 1, 9}, stageMap_);
         InputTestPlayback::Advance(script, 0, 0, {DIK_Q});
         editor.HandleCursorInput(&script, stageMap_, mapCursor_.get(), lightCamera_.get(), &testCamera);
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), true);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), true);
         const auto afterQ = testCamera.GetPosition();
         const bool qOnlyCursor = mapCursor_->GetIndex().y == 2 && controller.GetFov() == fov && initial.x == afterQ.x &&
                                  initial.y == afterQ.y && initial.z == afterQ.z;
         InputTestPlayback::Advance(script, 0, 0, {DIK_E});
         editor.HandleCursorInput(&script, stageMap_, mapCursor_.get(), lightCamera_.get(), &testCamera);
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), true);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), true);
         const bool eOnlyCursor = mapCursor_->GetIndex().y == 1 && controller.GetFov() == fov;
         InputTestPlayback::Advance(script, 0, 0, {});
         InputTestPlayback::Mouse(script, 30, -20);
         const float angle = controller.GetAngle();
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), true);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), true);
         const bool mouseOrbit = controller.GetAngle() != angle && controller.GetFov() == fov;
         InputTestPlayback::Mouse(script, 0, 0, 0);
         const float afterOrbit = controller.GetAngle();
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), true);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), true);
         const bool leftNoOrbit = controller.GetAngle() == afterOrbit;
         InputTestPlayback::Mouse(script, 0, 0);
         InputTestPlayback::Advance(script, 0, 0, {DIK_Q});
-        controller.Update(&script, &testCamera, winApp.get(), player_.get(), false);
+        controller.Update(&script, &testCamera, winApp_.get(), player_.get(), false);
         const bool playZoom = controller.GetFov() > fov;
         controller.TogglePlayerFollow(player_.get());
         const bool followDisabled = !controller.IsFollowPlayerMode();
@@ -479,14 +479,14 @@ void GameRuntime::VerifyMenuNavigation() {
         const auto resetPlay = [&]() {
             sceneFade_.Reset();
             sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             isGamePaused_ = false;
             blockInventoryUI_->ResetForStage();
         };
         const auto key = [&](BYTE code) {
-            InputTestPlayback::Advance(*input, 0, 0, {});
-            InputTestPlayback::Advance(*input, 0, 0, {code});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {code});
             UpdateSceneTransition();
         };
         resetPlay();
@@ -512,20 +512,20 @@ void GameRuntime::VerifyMenuNavigation() {
         ok = ok && !isGamePaused_;
         sceneFade_.Reset();
         sceneManager_->ChangeScene(SceneType::GameClear, *this);
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
         GameClearScene::HandleNavigation(*this, false);
         const bool blocked = sceneFade_.CurrentPhase() == SceneFadePhase::None;
         GameClearScene::HandleNavigation(*this, true);
         const bool resultSelect = pendingSceneType_ == SceneType::StageSelect;
         sceneFade_.Reset();
         sceneManager_->ChangeScene(SceneType::GameClear, *this);
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Advance(*input, 0, 0, {DIK_D});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {DIK_D});
         GameClearScene::HandleNavigation(*this, true);
         const bool resultMoved = GetResultMenuSelection() == 1;
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Advance(*input, 0, 0, {DIK_SPACE});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {DIK_SPACE});
         GameClearScene::HandleNavigation(*this, true);
         const bool resultTitle = pendingSceneType_ == SceneType::Title;
         ok = ok && stageSelect && title && blocked && resultSelect && resultMoved && resultTitle;
@@ -546,43 +546,43 @@ void GameRuntime::VerifyCampaignFlow() {
         bool all = true;
         std::ofstream report("../generated/campaign-review/verification.json");
         report << "{\"courses\":[";
-        stageSelect_->Initialize(object3dCommon.get(), input.get(), 0);
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get(), 0);
         bool navigation = stageSelect_->GetStageCount() == 4;
         const float initialAngle = stageSelect_->GetPreviewAngle();
         for (int index = 1; index <= 4; ++index) {
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             stageSelect_->Update();
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_DOWN});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_DOWN});
             stageSelect_->Update();
             navigation = navigation && stageSelect_->GetSelectedIndex() == index % 4;
         }
         const bool rotating = stageSelect_->GetPreviewAngle() != initialAngle;
         navigation = navigation && rotating;
         const float beforeDrag = stageSelect_->GetPreviewAngle();
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Mouse(*input, 24, 8, 1);
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Mouse(*input_, 24, 8, 1);
         stageSelect_->Update();
         const bool manualOrbit = stageSelect_->GetPreviewAngle() - beforeDrag > .1f;
-        InputTestPlayback::Mouse(*input, 0, 0);
+        InputTestPlayback::Mouse(*input_, 0, 0);
         navigation = navigation && manualOrbit;
         for (int index = 0; index < 4; ++index) {
             sceneFade_.Reset();
             sceneManager_->ChangeScene(SceneType::StageSelect, *this);
-            stageSelect_->Initialize(object3dCommon.get(), input.get(), index);
-            InputTestPlayback::Advance(*input, 0, 0, {});
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+            stageSelect_->Initialize(object3dCommon_.get(), input_.get(), index);
+            InputTestPlayback::Advance(*input_, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
             sceneManager_->Update(*this, SceneUpdateContext{lightCamera_->GetViewProjectionMatrix(), false});
             const bool selected =
                 pendingSceneType_ == SceneType::GamePlay && sceneFade_.CurrentPhase() == SceneFadePhase::FadingOut;
             sceneFade_.Reset();
             sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             player_->Respawn();
             isGamePaused_ = false;
             dioramaCapture_ = false;
             comparisonActive_ = false;
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             Engine::Vector3 goal{};
             std::vector<Engine::Vector3> bubbles, keys;
             for (int y = 0; y < stageMap_.GetHeight(); ++y) {
@@ -605,14 +605,14 @@ void GameRuntime::VerifyCampaignFlow() {
             UpdateGamePlay();
             const bool locked = isGoalBlocked_ && !isGoalReached_;
             const bool normalOcclusion = ShouldShowPlayerOcclusion();
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_F1});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_F1});
             UpdateGameplayUserInterface();
             const bool helpOpened = showControlHelp_;
-            InputTestPlayback::Advance(*input, 0, 0, {});
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_F1});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_F1});
             UpdateGameplayUserInterface();
             const bool helpToggled = helpOpened && !showControlHelp_;
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             for (const auto &position : bubbles) {
                 bubblePickupController_.Update(position);
             }
@@ -621,11 +621,11 @@ void GameRuntime::VerifyCampaignFlow() {
             const bool bubblesDoNotUnlock = !isGoalReached_ && isGoalBlocked_;
             for (const auto &p : keys) {
                 player_->SetPosition(p);
-                InputTestPlayback::Advance(*input, 0, 0, {});
-                InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+                InputTestPlayback::Advance(*input_, 0, 0, {});
+                InputTestPlayback::Advance(*input_, 0, 0, {DIK_F});
                 player_->KeyUpdate(stageMap_);
             }
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             const bool collected = player_->GetCollectedLevelKeys() == objectiveKeyTotal_ &&
                                    objectiveKeyTotal_ == static_cast<int>(keys.size());
             player_->SetPosition(goal);
@@ -640,26 +640,26 @@ void GameRuntime::VerifyCampaignFlow() {
             isGoalReached_ = false;
             for (const auto &p : keys) {
                 player_->SetPosition(p);
-                InputTestPlayback::Advance(*input, 0, 0, {});
-                InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+                InputTestPlayback::Advance(*input_, 0, 0, {});
+                InputTestPlayback::Advance(*input_, 0, 0, {DIK_F});
                 player_->KeyUpdate(stageMap_);
             }
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             player_->SetPosition(goal);
             UpdateGamePlay();
             const bool keysAloneUnlock = isGoalReached_ && bubblePickupController_.GetCollectedCount() == 0;
             const bool goalHighlightSuppressed = !ShouldShowPlayerOcclusion();
-            UpdatePlayerCameraAndTransform(camera->GetViewMatrix(), camera->GetProjectionMatrix(),
+            UpdatePlayerCameraAndTransform(camera_->GetViewMatrix(), camera_->GetProjectionMatrix(),
                                            lightCamera_->GetViewProjectionMatrix());
             bool finalCameraMatches = true;
             if (player_->GetSkinnedObject() && player_->GetSkinnedObject()->GetObject3d()) {
                 const auto &uploaded = player_->GetSkinnedObject()->GetObject3d()->GetUploadedTransform();
                 const auto expected = Engine::Math::Multiply(
-                    uploaded.World, Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix()));
+                    uploaded.world, Engine::Math::Multiply(camera_->GetViewMatrix(), camera_->GetProjectionMatrix()));
                 for (int row = 0; row < 4; ++row) {
                     for (int col = 0; col < 4; ++col) {
                         finalCameraMatches =
-                            finalCameraMatches && std::abs(uploaded.WVP.m[row][col] - expected.m[row][col]) < .0001f;
+                            finalCameraMatches && std::abs(uploaded.wvp.m[row][col] - expected.m[row][col]) < .0001f;
                     }
                 }
             }
@@ -670,7 +670,7 @@ void GameRuntime::VerifyCampaignFlow() {
                 sceneFade_.CurrentPhase() == SceneFadePhase::FadingOut && pendingSceneType_ == SceneType::GameClear;
             sceneFade_.Reset();
             sceneManager_->ChangeScene(SceneType::GameClear, *this);
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
             GameClearScene::HandleNavigation(*this, true);
             const bool returned = sceneFade_.CurrentPhase() == SceneFadePhase::FadingOut &&
                                   pendingSceneType_ == SceneType::StageSelect &&
@@ -697,8 +697,8 @@ void GameRuntime::VerifyCampaignFlow() {
         }
         sceneFade_.Reset();
         sceneManager_->ChangeScene(SceneType::GameClear, *this);
-        InputTestPlayback::Advance(*input, 0, 0, {});
-        InputTestPlayback::Advance(*input, 0, 0, {DIK_ESCAPE});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {DIK_ESCAPE});
         GameClearScene::HandleNavigation(*this, true);
         const bool titleReturn =
             pendingSceneType_ == SceneType::Title && sceneFade_.CurrentPhase() == SceneFadePhase::FadingOut;
@@ -718,13 +718,13 @@ void GameRuntime::VerifyKingdomRotation() {
     std::filesystem::create_directories("../generated/kingdom-review");
     sceneFade_.Reset();
     sceneManager_->ChangeScene(SceneType::StageSelect, *this);
-    stageSelect_->Initialize(object3dCommon.get(), input.get(), 1);
-    InputTestPlayback::Advance(*input, 0, 0, {});
-    InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+    stageSelect_->Initialize(object3dCommon_.get(), input_.get(), 1);
+    InputTestPlayback::Advance(*input_, 0, 0, {});
+    InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
     sceneManager_->Update(*this, SceneUpdateContext{lightCamera_->GetViewProjectionMatrix(), false});
     sceneFade_.Reset();
     sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-    startIntro_->Cancel(camera.get());
+    startIntro_->Cancel(camera_.get());
     startIntroPending_ = false;
     isGamePaused_ = false;
     bool selected = stageSelect_->GetSelectedFileName() == "rotationKingdom.txt" &&
@@ -738,13 +738,13 @@ void GameRuntime::VerifyKingdomRotation() {
     player_->SetRespawnPosition({21, 4.5f, 88});
     player_->Respawn();
     for (int frame = 0; frame < 6; ++frame) {
-        InputTestPlayback::Advance(*input, 0, 0, {});
+        InputTestPlayback::Advance(*input_, 0, 0, {});
         UpdateGamePlay();
     }
     const auto beforePlayer = player_->GetPosition();
-    const auto beforeCamera = camera->GetPosition();
-    const float beforeFov = camera->GetFov();
-    InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+    const auto beforeCamera = camera_->GetPosition();
+    const float beforeFov = camera_->GetFov();
+    InputTestPlayback::Advance(*input_, 0, 0, {DIK_F});
     const auto started = std::chrono::steady_clock::now();
     UpdateGamePlay();
     const double dispatchMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
@@ -753,24 +753,25 @@ void GameRuntime::VerifyKingdomRotation() {
     const auto &lightVP = lightCamera_->GetViewProjectionMatrix();
     const float duration = IslandTurnMotion::DurationForSize(region.size);
     stageRenderer_->AdvanceRegionTurn(duration * .5f, lightVP);
-    InputTestPlayback::Advance(*input, 0, 0, {});
+    InputTestPlayback::Advance(*input_, 0, 0, {});
     UpdateGamePlay();
-    const auto middle = camera->GetPosition(), heldPlayer = player_->GetPosition();
-    const bool overview = middle.y > beforeCamera.y + 10 && camera->GetFov() > beforeFov;
+    const auto middle = camera_->GetPosition(), heldPlayer = player_->GetPosition();
+    const bool overview = middle.y > beforeCamera.y + 10 && camera_->GetFov() > beforeFov;
     const bool physicsHeld = heldPlayer.x == beforePlayer.x && heldPlayer.y == beforePlayer.y && heldPlayer.z == beforePlayer.z;
     stageRenderer_->AdvanceRegionTurn(duration, lightVP);
     UpdateGamePlay();
-    const auto restored = camera->GetPosition();
+    const auto restored = camera_->GetPosition();
     const bool cameraRestored = !islandTurnCamera_.Active() && std::abs(restored.x - beforeCamera.x) < .01f &&
                                 std::abs(restored.y - beforeCamera.y) < .01f &&
-                                std::abs(restored.z - beforeCamera.z) < .01f && std::abs(camera->GetFov() - beforeFov) < .001f;
-    InputTestPlayback::Advance(*input, 0, 0, {});
-    InputTestPlayback::Advance(*input, 0, 0, {DIK_LSHIFT, DIK_F});
+                                std::abs(restored.z - beforeCamera.z) < .01f &&
+                                std::abs(camera_->GetFov() - beforeFov) < .001f;
+    InputTestPlayback::Advance(*input_, 0, 0, {});
+    InputTestPlayback::Advance(*input_, 0, 0, {DIK_LSHIFT, DIK_F});
     UpdateGamePlay();
     const bool reverse = stageRenderer_->IsTurning() && stageMap_.GetCell(40, 4, 70)->isSolid &&
                          !stageMap_.GetCell(56, 4, 86)->isSolid;
     stageRenderer_->AdvanceRegionTurn(duration, lightVP);
-    InputTestPlayback::Advance(*input, 0, 0, {});
+    InputTestPlayback::Advance(*input_, 0, 0, {});
     UpdateGamePlay();
     const bool sharedBuffers = stageRenderer_->GetActiveInstanceCount() > 1000 &&
                                stageRenderer_->GetIndividualInstanceBufferCount() == 0;
@@ -799,17 +800,17 @@ void GameRuntime::VerifyExpeditionPhysics() {
 void GameRuntime::VerifyMouseInput() {
     std::filesystem::create_directories("../generated/mouse-look-review");
     const auto name = CaptureEnvironment("CG2_MOUSE_VERIFY_NAME");
-    const bool ok = VerifyMouseLook(*winApp, *player_,
+    const bool ok = VerifyMouseLook(*winApp_, *player_,
                                     "../generated/mouse-look-review/" + (name.empty() ? "native" : name) + ".json");
     PostQuitMessage(ok ? 0 : 3);
 }
 
 // 旧128枚の上限を越えても登録でき、実容量到達時は既存画像とGPU状態を保つことを確認する。
 void GameRuntime::VerifyTextureCapacity() {
-    const uint32_t white = textureManager->LoadTexture("Resources/UI/inventory/white.png");
-    const size_t beforeAlias = textureManager->GetTextureCount();
-    const uint32_t alias = textureManager->LoadTexture("Resources\\UI\\inventory\\.\\white.png");
-    const bool aliases = white != 0 && alias == white && textureManager->GetTextureCount() == beforeAlias;
+    const uint32_t white = textureManager_->LoadTexture("Resources/UI/inventory/white.png");
+    const size_t beforeAlias = textureManager_->GetTextureCount();
+    const uint32_t alias = textureManager_->LoadTexture("Resources\\UI\\inventory\\.\\white.png");
+    const bool aliases = white != 0 && alias == white && textureManager_->GetTextureCount() == beforeAlias;
     D3D12_HEAP_PROPERTIES heap{};
     heap.Type = D3D12_HEAP_TYPE_DEFAULT;
     heap.CreationNodeMask = heap.VisibleNodeMask = 1;
@@ -820,18 +821,18 @@ void GameRuntime::VerifyTextureCapacity() {
     description.Format = DXGI_FORMAT_R32_TYPELESS;
     description.SampleDesc.Count = 1;
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-    const HRESULT created = dxCommon->GetDevice()->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description,
-                                                                           D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-                                                                           nullptr, IID_PPV_ARGS(&resource));
-    const size_t capacity = textureManager->GetTextureCapacity();
+    const HRESULT created = dxCommon_->GetDevice()->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description,
+                                                                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                                                                            nullptr, IID_PPV_ARGS(&resource));
+    const size_t capacity = textureManager_->GetTextureCapacity();
     bool filled = SUCCEEDED(created) && capacity > 128;
-    while (filled && textureManager->GetTextureCount() < capacity) {
-        filled = textureManager->RegisterExternalTexture(resource.Get()) != 0;
+    while (filled && textureManager_->GetTextureCount() < capacity) {
+        filled = textureManager_->RegisterExternalTexture(resource.Get()) != 0;
     }
-    const size_t count = textureManager->GetTextureCount();
-    const bool fallback = resource && textureManager->RegisterExternalTexture(resource.Get()) == 0 &&
-                          textureManager->GetTextureCount() == count;
-    const bool cachedAtCapacity = textureManager->LoadTexture("Resources/UI/inventory/white.png") == white;
+    const size_t count = textureManager_->GetTextureCount();
+    const bool fallback = resource && textureManager_->RegisterExternalTexture(resource.Get()) == 0 &&
+                          textureManager_->GetTextureCount() == count;
+    const bool cachedAtCapacity = textureManager_->LoadTexture("Resources/UI/inventory/white.png") == white;
     const bool ok = aliases && filled && count == capacity && fallback && cachedAtCapacity;
     std::filesystem::create_directories("../generated/code-review");
     std::ofstream("../generated/code-review/texture-capacity.json")

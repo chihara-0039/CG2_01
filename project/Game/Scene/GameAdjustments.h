@@ -14,12 +14,12 @@
 // 設定値を型付きスナップショットへ変換し、実行中の各機能へ渡す。
 class GameAdjustments {
   public:
-    static constexpr const char *File = "Resources/Settings/gameplay_tuning.json";
+    static constexpr const char *kFile = "Resources/Settings/gameplay_tuning.json";
     GameAdjustments();
     GameAdjustments(const GameAdjustments &) = delete;
     GameAdjustments &operator=(const GameAdjustments &) = delete;
-    bool Load(const std::filesystem::path &path = File);
-    bool Save(const std::filesystem::path &path = File);
+    bool Load(const std::filesystem::path &path = kFile);
+    bool Save(const std::filesystem::path &path = kFile);
     bool ReloadIfChanged();
     bool Set(size_t index, double value);
     void Reset();
@@ -52,8 +52,9 @@ class GameAdjustments {
     Engine::EditorCameraTuning editorCamera_;
     IslandTurnTuning rotation_;
     StageCellTuning stageCells_;
-    std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> cameraPresets_ = GameplayCameraPresets::Catalog;
-    GameplayCameraPresets::Preset defaultCamera_ = GameplayCameraPresets::Default;
+    std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::kCatalog.size()> cameraPresets_ =
+        GameplayCameraPresets::kCatalog;
+    GameplayCameraPresets::Preset defaultCamera_ = GameplayCameraPresets::kDefault;
     Engine::ParticleAppearance::Settings particles_;
     std::vector<float *> targets_;
 };

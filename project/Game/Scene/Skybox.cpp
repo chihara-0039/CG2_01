@@ -24,8 +24,8 @@ void Skybox::Initialize(Engine::Object3dCommon *object3dCommon, uint32_t texture
                                         nullptr, IID_PPV_ARGS(&transformationResource_));
     assert(SUCCEEDED(hr));
     transformationResource_->Map(0, nullptr, (void **)&transformationData_);
-    transformationData_->WVP = Engine::Math::MakeIdentity4x4();
-    transformationData_->World = Engine::Math::MakeIdentity4x4();
+    transformationData_->wvp = Engine::Math::MakeIdentity4x4();
+    transformationData_->world = Engine::Math::MakeIdentity4x4();
 
     // 3. 定数バッファ作成 (Material)
     resDesc.Width = (sizeof(Engine::Material) + 0xff) & ~0xff;
@@ -181,8 +181,8 @@ void Skybox::Update() {
     Engine::Matrix4x4 wvpMatrix =
         Engine::Math::Multiply(worldMatrix, Engine::Math::Multiply(viewMatrix_, projectionMatrix_));
 
-    transformationData_->WVP = wvpMatrix;
-    transformationData_->World = worldMatrix;
+    transformationData_->wvp = wvpMatrix;
+    transformationData_->world = worldMatrix;
 }
 
 void Skybox::Update(const Engine::Vector3 &cameraPosition) {

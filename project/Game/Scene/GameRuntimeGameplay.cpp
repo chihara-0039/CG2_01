@@ -23,7 +23,7 @@ void GameRuntime::UpdateTitle() {
         menuExitXboxSprite_->Update();
     }
 
-    if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+    if (input_->TriggerKey(DIK_ESCAPE) || input_->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
         PostQuitMessage(0);
         return;
     }
@@ -32,7 +32,7 @@ void GameRuntime::UpdateTitle() {
 // 選択状態を準備し、タイトルからステージ選択への遷移を要求する。
 void GameRuntime::EnterStageSelectFromTitle() {
     if (stageSelect_) {
-        stageSelect_->Initialize(object3dCommon.get(), input.get());
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get());
     }
     RequestSceneChange(SceneType::StageSelect);
 }
@@ -42,10 +42,10 @@ void GameRuntime::UpdateGamePlay() {
     if (islandTurnCamera_.Active()) {
         const bool turning = stageRenderer_ && stageRenderer_->IsTurning();
         const auto pose = islandTurnCamera_.Sample(turning ? stageRenderer_->GetTurnProgress() : 1.f);
-        camera->SetPosition(pose.position);
-        camera->SetRotation(pose.rotation);
-        camera->SetFov(pose.fov);
-        camera->Update();
+        camera_->SetPosition(pose.position);
+        camera_->SetRotation(pose.rotation);
+        camera_->SetFov(pose.fov);
+        camera_->Update();
         if (!turning) {
             islandTurnCamera_.Reset();
         }
@@ -58,7 +58,7 @@ void GameRuntime::UpdateGamePlay() {
     const int selectedRotation = player_ ? RotationIsland::NearestControl(stageMap_, player_->GetPosition()) : -1;
     const bool rotationControlInReach = selectedRotation >= 0;
     EnsurePostProcessInitialized();
-    postEffectShowcaseController_.UpdateGameplay(*input, postProcess_);
+    postEffectShowcaseController_.UpdateGameplay(*input_, postProcess_);
 
     if (isGoalReached_) {
         UpdateGoalCelebration();
@@ -70,7 +70,7 @@ void GameRuntime::UpdateGamePlay() {
         return;
     }
 
-    if (input->TriggerKey(DIK_C) || input->TriggerControllerButton(XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
+    if (input_->TriggerKey(DIK_C) || input_->TriggerControllerButton(XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
         useFirstPersonCamera_ = !useFirstPersonCamera_;
         if (useFirstPersonCamera_ && player_) {
             fpsCameraYaw_ = player_->GetFacingYaw();
@@ -79,22 +79,23 @@ void GameRuntime::UpdateGamePlay() {
     }
 
     if (!useFirstPersonCamera_) {
-        if (input->TriggerKey(DIK_V) || (input->TriggerControllerButton(XINPUT_GAMEPAD_Y) && !rotationControlInReach)) {
+        if (input_->TriggerKey(DIK_V) ||
+            (input_->TriggerControllerButton(XINPUT_GAMEPAD_Y) && !rotationControlInReach)) {
             gameplayCameraController_.TogglePlayerFollow(player_.get());
         }
-        camera->SetFov(gameplayCameraController_.GetFov());
-        gameplayCameraController_.Update(input.get(), camera.get(), winApp.get(), player_.get());
-        camera->Update();
+        camera_->SetFov(gameplayCameraController_.GetFov());
+        gameplayCameraController_.Update(input_.get(), camera_.get(), winApp_.get(), player_.get());
+        camera_->Update();
     } else {
-        camera->SetFov(0.9f);
+        camera_->SetFov(0.9f);
 
-        bool isGuiCaptured = input->PushKey(DIK_LMENU) || input->PushKey(DIK_RMENU);
+        bool isGuiCaptured = input_->PushKey(DIK_LMENU) || input_->PushKey(DIK_RMENU);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
 
         isGuiCaptured = isGuiCaptured || ImGui::GetIO().WantCaptureMouse;
 #endif
-        isGuiCaptured = !input->PrepareCameraMouseLook(isGuiCaptured);
-        const auto &mouse = input->GetMouseState();
+        isGuiCaptured = !input_->PrepareCameraMouseLook(isGuiCaptured);
+        const auto &mouse = input_->GetMouseState();
         if (!isGuiCaptured) {
             fpsCameraYaw_ += mouse.x * .004f;
             fpsCameraPitch_ += mouse.y * .004f;
@@ -102,7 +103,7 @@ void GameRuntime::UpdateGamePlay() {
 
         if (mouse.buttons[0] && !isGuiCaptured) {
             RECT rect;
-            GetClientRect(winApp->GetHwnd(), &rect);
+            GetClientRect(winApp_->GetHwnd(), &rect);
             float clientWidth = static_cast<float>(rect.right - rect.left);
             float clientHeight = static_cast<float>(rect.bottom - rect.top);
             if (clientWidth > 0.0f && clientHeight > 0.0f) {
@@ -133,19 +134,19 @@ void GameRuntime::UpdateGamePlay() {
         }
 
         const float keyRotateSpeed = 0.03f;
-        if (input->PushKey(DIK_LEFT)) {
+        if (input_->PushKey(DIK_LEFT)) {
             fpsCameraYaw_ -= keyRotateSpeed;
         }
-        if (input->PushKey(DIK_RIGHT)) {
+        if (input_->PushKey(DIK_RIGHT)) {
             fpsCameraYaw_ += keyRotateSpeed;
         }
-        if (input->PushKey(DIK_UP)) {
+        if (input_->PushKey(DIK_UP)) {
             fpsCameraPitch_ -= keyRotateSpeed;
         }
-        if (input->PushKey(DIK_DOWN)) {
+        if (input_->PushKey(DIK_DOWN)) {
             fpsCameraPitch_ += keyRotateSpeed;
         }
-        const Engine::GamePadState &gamePad = input->GetGamePadState();
+        const Engine::GamePadState &gamePad = input_->GetGamePadState();
         if (gamePad.connected) {
             fpsCameraYaw_ += gamePad.rightStickX * keyRotateSpeed * 1.5f;
             fpsCameraPitch_ -= gamePad.rightStickY * keyRotateSpeed * 1.5f;
@@ -154,22 +155,22 @@ void GameRuntime::UpdateGamePlay() {
 
         if (player_) {
             Engine::Vector3 playerPosition = player_->GetPosition();
-            camera->SetPosition({playerPosition.x, playerPosition.y + 1.2f, playerPosition.z});
-            camera->SetRotation({fpsCameraPitch_, fpsCameraYaw_, 0.0f});
+            camera_->SetPosition({playerPosition.x, playerPosition.y + 1.2f, playerPosition.z});
+            camera_->SetRotation({fpsCameraPitch_, fpsCameraYaw_, 0.0f});
         }
-        camera->Update();
+        camera_->Update();
     }
 
     if (gameplayUIManager_) {
-        gameplayUIManager_->UpdateCameraGuide(currentMode_ == AppMode::GamePlay, input.get(), winApp.get());
+        gameplayUIManager_->UpdateCameraGuide(currentMode_ == AppMode::GamePlay, input_.get(), winApp_.get());
     }
 
     if (selectedRotation >= 0 && (!blockInventoryUI_ || !blockInventoryUI_->IsActive()) && player_ &&
-        player_->IsGrounded() && (input->TriggerKey(DIK_F) || input->TriggerControllerButton(XINPUT_GAMEPAD_Y))) {
+        player_->IsGrounded() && (input_->TriggerKey(DIK_F) || input_->TriggerControllerButton(XINPUT_GAMEPAD_Y))) {
         const auto &region = stageMap_.GetRotationRegions()[selectedRotation];
         const auto position = player_->GetPosition();
         const bool reverse =
-            input->PushKey(DIK_LSHIFT) || (input->GetGamePadState().buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
+            input_->PushKey(DIK_LSHIFT) || (input_->GetGamePadState().buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
         if (RotationIsland::Apply(stageMap_, position, reverse, region)) {
             blockPlacementController_.RotateUndo(reverse, region);
             stageRenderer_->BuildFromStageMap(stageMap_);
@@ -177,9 +178,10 @@ void GameRuntime::UpdateGamePlay() {
             stageRenderer_->BeginRegionTurn(stageMap_, region, reverse);
             const Engine::Vector3 focus{region.x + (region.size - 1) * .5f, position.y + 6,
                                         region.z + (region.size - 1) * .5f};
-            islandTurnCamera_.Begin({camera->GetPosition(), camera->GetRotation(), camera->GetFov()}, focus, region.size);
-            if (particleManager) {
-                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, position);
+            islandTurnCamera_.Begin({camera_->GetPosition(), camera_->GetRotation(), camera_->GetFov()}, focus,
+                                    region.size);
+            if (particleManager_) {
+                particleManager_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, position);
             }
             return;
         }
@@ -201,15 +203,15 @@ void GameRuntime::UpdateGamePlay() {
         const std::string_view beforeAction = player_->GetActionName();
         const bool switchWasActive = stageMap_.IsPSwitchActive();
         const int beforeKeys = player_->GetCollectedLevelKeys();
-        player_->Update(input.get(), stageMap_, cameraYawForMovement, lightVP, dxCommon.get(), deferFailure, true);
+        player_->Update(input_.get(), stageMap_, cameraYawForMovement, lightVP, dxCommon_.get(), deferFailure, true);
         // 梯子への乗り降りとスイッチの切替は、状態が変わった瞬間だけ光を出す。
-        if (particleManager) {
+        if (particleManager_) {
             const auto p = player_->GetPosition();
             if (wasOnLadder != player_->IsOnLadder()) {
-                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Ladder, p);
+                particleManager_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Ladder, p);
             }
             if (switchWasActive != stageMap_.IsPSwitchActive()) {
-                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, p);
+                particleManager_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, p);
             }
             // 近くの目標だけを低頻度で調べ、常時エフェクトの数と探索範囲を制限する。
             if (std::floor(totalTime_ * 3) != std::floor((totalTime_ - fixedDeltaTime) * 3)) {
@@ -228,7 +230,7 @@ void GameRuntime::UpdateGamePlay() {
                             const bool goal = cell->type == BlockType::Goal && !isGoalReached_ &&
                                               player_->GetCollectedLevelKeys() >= objectiveKeyTotal_;
                             if (key || goal || cell->type == BlockType::BubblePickup) {
-                                particleManager->EmitSceneEffect(
+                                particleManager_->EmitSceneEffect(
                                     Engine::ParticleManager::SceneEffect::Glow,
                                     {static_cast<float>(x), y + .3f, static_cast<float>(z)}, key || goal);
                                 ++emitted;
@@ -242,7 +244,7 @@ void GameRuntime::UpdateGamePlay() {
         const auto step = footstepEmitter_.Update(beforePosition, player_->GetPosition(),
                                                   wasGrounded && player_->IsGrounded() && !player_->IsOnLadder());
         // 地上の歩幅と接地状態の変化から、一操作につき一度だけ効果を発生させる。
-        if (particleManager && !player_->IsOnLadder()) {
+        if (particleManager_ && !player_->IsOnLadder()) {
             const auto position = player_->GetPosition();
             const bool grounded = player_->IsGrounded();
             const auto *weather = WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
@@ -252,31 +254,32 @@ void GameRuntime::UpdateGamePlay() {
             const auto surface = StageFootSurface::Resolve(stageMap_, position, snow, rain);
             const bool poundLanding = player_->ConsumePoundLanding();
             if (wasGrounded && !grounded && position.y > beforePosition.y + .01f) {
-                particleManager->EmitSurfaceContact(beforePosition, {}, .85f, beforeSurface);
+                particleManager_->EmitSurfaceContact(beforePosition, {}, .85f, beforeSurface);
             } else if (!wasGrounded && grounded) {
-                particleManager->EmitSurfaceContact(position, {}, poundLanding ? 2.f : 1.5f, surface);
+                particleManager_->EmitSurfaceContact(position, {}, poundLanding ? 2.f : 1.5f, surface);
             }
             // ダッシュ開始時だけ風の輪を出し、大跳びの踏み切りには強めの砂埃を足す。
             const std::string_view action = player_->GetActionName();
             if (action == "AirDash" && beforeAction != action) {
-                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Dash,
-                                                 {position.x, position.y + .5f, position.z});
+                particleManager_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Dash,
+                                                  {position.x, position.y + .5f, position.z});
             }
             if (action == "WallJump" && beforeAction != action) {
-                particleManager->EmitSurfaceContact({position.x, position.y + .6f, position.z}, {}, .65f,
-                                                    Engine::ContactSurface::Stone);
+                particleManager_->EmitSurfaceContact({position.x, position.y + .6f, position.z}, {}, .65f,
+                                                     Engine::ContactSurface::Stone);
             }
             if (action == "LongJump" && wasGrounded && !grounded) {
-                particleManager->EmitSurfaceContact(beforePosition,
-                                          {position.x - beforePosition.x, position.y - beforePosition.y,
-                                           position.z - beforePosition.z}, 1.4f, beforeSurface);
+                particleManager_->EmitSurfaceContact(
+                    beforePosition,
+                    {position.x - beforePosition.x, position.y - beforePosition.y, position.z - beforePosition.z}, 1.4f,
+                    beforeSurface);
             }
             if (step) {
-                particleManager->EmitSurfaceContact(position, step->motion, step->strength, surface);
+                particleManager_->EmitSurfaceContact(position, step->motion, step->strength, surface);
             }
             if (player_->GetCollectedLevelKeys() > beforeKeys) {
-                particleManager->EmitAdventureEffect(Engine::ParticleManager::AdventureEffect::Key,
-                                                     {position.x, position.y + .7f, position.z});
+                particleManager_->EmitAdventureEffect(Engine::ParticleManager::AdventureEffect::Key,
+                                                      {position.x, position.y + .7f, position.z});
             }
         }
         const bool contactFailure = player_->ConsumeFailure();
@@ -315,7 +318,7 @@ void GameRuntime::UpdateGamePlay() {
         goalCelebrationTimer_ = 0.0f;
     }
 
-    if ((input->TriggerKey(DIK_B) || input->TriggerControllerButton(XINPUT_GAMEPAD_LEFT_SHOULDER)) && player_ &&
+    if ((input_->TriggerKey(DIK_B) || input_->TriggerControllerButton(XINPUT_GAMEPAD_LEFT_SHOULDER)) && player_ &&
         player_->IsGrounded()) {
         if (blockInventoryUI_) {
             blockInventoryUI_->ToggleOpen();
@@ -329,18 +332,18 @@ void GameRuntime::UpdateGamePlay() {
 
 // スター取得後のプレイヤー演出とカメラを進め、完了後にリザルトへ移る。
 void GameRuntime::UpdateGoalCelebration() {
-    if (!player_ || !camera) {
+    if (!player_ || !camera_) {
         return;
     }
     if (!starGetPresentation_.Active()) {
-        starGetPresentation_.Begin(object3dCommon.get(), *player_, *camera, stageMap_,
+        starGetPresentation_.Begin(object3dCommon_.get(), *player_, *camera_, stageMap_,
                                    hasGoalGuideTarget_ ? goalGuideTarget_ : player_->GetPosition());
     }
     const float dt = starGetPresentation_.DeltaTime();
     if (!IsWindowInactive()) {
         goalCelebrationTimer_ += dt;
     }
-    starGetPresentation_.Update(goalCelebrationTimer_, *player_, *camera, stageMap_, particleManager.get(),
+    starGetPresentation_.Update(goalCelebrationTimer_, *player_, *camera_, stageMap_, particleManager_.get(),
                                 lightCamera_->GetViewProjectionMatrix(), !dioramaCapture_);
 
     if (starGetSprite_) {
@@ -381,7 +384,7 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
 
     // 次の打ち上げまでの待ち時間を使い、決まった拍子や左右対称の繰り返しを避ける。
     gameClearFireworkTimer_ -= Engine::SimulationTime::kFixedDeltaSeconds;
-    if (particleManager && (!gameClearCelebrationStarted_ || gameClearFireworkTimer_ <= 0)) {
+    if (particleManager_ && (!gameClearCelebrationStarted_ || gameClearFireworkTimer_ <= 0)) {
         static std::mt19937 random(std::random_device{}());
         std::uniform_real_distribution<float> unit(0.0f, 1.0f);
         const float group = unit(random);
@@ -392,7 +395,7 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
             const float x = side * (6.8f + unit(random) * 3.0f);
             const float y = -5.3f + unit(random) * 6.1f;
             const float z = 2.8f + unit(random) * 2.4f;
-            particleManager->EmitFireworkBurst({x, y, z});
+            particleManager_->EmitFireworkBurst({x, y, z});
         }
         gameClearFireworkTimer_ = .18f + unit(random) * .40f;
         gameClearCelebrationStarted_ = true;
@@ -410,17 +413,17 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
 bool GameRuntime::UpdateGamePlayBlockPlace() {
     blockPlacementController_.SetRotationIsland(rotationTrial_);
     EnsurePostProcessInitialized();
-    postEffectShowcaseController_.UpdateGameplay(*input, postProcess_);
+    postEffectShowcaseController_.UpdateGameplay(*input_, postProcess_);
 
-    if (input->TriggerKey(DIK_R) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
+    if (input_->TriggerKey(DIK_R) || input_->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
         placeRotationY_ += Engine::Math::kHalfPi;
         if (placeRotationY_ >= 6.0f) {
             placeRotationY_ = 0.0f;
         }
     }
 
-    stageEditorController_.HandleCursorInput(input.get(), stageMap_, mapCursor_.get(), lightCamera_.get(),
-                                             camera.get());
+    stageEditorController_.HandleCursorInput(input_.get(), stageMap_, mapCursor_.get(), lightCamera_.get(),
+                                             camera_.get());
 
     // 入力処理後の最新カーソル座標を配置プレビューと確定処理に使用する。
     const Int3 cursor = mapCursor_->GetIndex();
@@ -446,21 +449,21 @@ bool GameRuntime::UpdateGamePlayBlockPlace() {
                                             plan.Ready() ? 1 : 2);
     }
 
-    bool pointerUi = input->PushKey(DIK_LMENU) || input->PushKey(DIK_RMENU);
+    bool pointerUi = input_->PushKey(DIK_LMENU) || input_->PushKey(DIK_RMENU);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     if (ImGui::GetCurrentContext()) {
         pointerUi = pointerUi || ImGui::GetIO().WantCaptureMouse;
     }
 #endif
     // UIを触るために出したカーソルで、背後のブロックを誤配置しない。
-    bool mouseJustPressed = !pointerUi && input->GetMouseState().buttons[0] && !placeMouseWasDown_;
-    placeMouseWasDown_ = input->GetMouseState().buttons[0];
+    bool mouseJustPressed = !pointerUi && input_->GetMouseState().buttons[0] && !placeMouseWasDown_;
+    placeMouseWasDown_ = input_->GetMouseState().buttons[0];
     bool mouseTrigger = false;
     if (mouseJustPressed && (!blockInventoryUI_ || !blockInventoryUI_->IsActive())) {
         mouseTrigger = true;
     }
 
-    if (MenuNavigation::Confirm(*input) || mouseTrigger) {
+    if (MenuNavigation::Confirm(*input_) || mouseTrigger) {
         if (blockPlacementController_.TryPlace(cursor, placeRotationY_)) {
             bool hasRest =
                 (selectedType == BlockType::Ground) || blockInventory_.HasBlock(selectedType, selectedCustomId);
@@ -514,15 +517,15 @@ bool GameRuntime::UpdateStageSelect() {
             playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
 
             stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_,
                                                   stageSelect_->GetSelectedCameraPresetIndex());
             if (stageSelect_->GetSelectedFileName() == "dioramaRuins.txt") {
                 gameplayCameraController_.ConfigureDiorama();
             }
             rotationTrial_ = false;
             showControlHelp_ = false;
-            tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/adventure/play.png"));
-            controllerTutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/adventure/play-pad.png"));
+            tutorialSprite_->SetTexture(textureManager_->LoadTexture("Resources/UI/adventure/play.png"));
+            controllerTutorialSprite_->SetTexture(textureManager_->LoadTexture("Resources/UI/adventure/play-pad.png"));
             tutorialSprite_->SetPosition({24, 651});
             tutorialSprite_->SetSize({1000, 40});
             controllerTutorialSprite_->SetPosition({24, 651});
@@ -530,7 +533,7 @@ bool GameRuntime::UpdateStageSelect() {
             blockInventory_.Initialize(0);
             blockInventoryUI_->ResetForStage();
             placeRotationY_ = 0;
-            placeMouseWasDown_ = input->GetMouseState().buttons[0];
+            placeMouseWasDown_ = input_->GetMouseState().buttons[0];
             useFirstPersonCamera_ = false;
             isGamePaused_ = false;
             InitializeBlockControllers();
@@ -545,7 +548,7 @@ bool GameRuntime::UpdateStageSelect() {
             for (int i = 0; i < 4; ++i) {
                 if (selectedFile == campaignFiles[i]) {
                     guideTexture =
-                        textureManager->LoadTexture("Resources/UI/campaign/objective-" + std::to_string(i) + ".png");
+                        textureManager_->LoadTexture("Resources/UI/campaign/objective-" + std::to_string(i) + ".png");
                     break;
                 }
             }
@@ -555,9 +558,9 @@ bool GameRuntime::UpdateStageSelect() {
                 objectiveGuideSprite_->SetPosition({24.0f, 24.0f});
             }
             if (!stageMap_.GetRotationRegions().empty()) {
-                tutorialSprite_->SetTexture(textureManager->LoadTexture("Resources/UI/campaign/rotation-play.png"));
+                tutorialSprite_->SetTexture(textureManager_->LoadTexture("Resources/UI/campaign/rotation-play.png"));
                 controllerTutorialSprite_->SetTexture(
-                    textureManager->LoadTexture("Resources/UI/campaign/rotation-play-pad.png"));
+                    textureManager_->LoadTexture("Resources/UI/campaign/rotation-play-pad.png"));
             }
             startIntroPending_ = true;
         }
@@ -597,25 +600,25 @@ void GameRuntime::UpdateSceneTransition() {
 
     if (startIntro_ && startIntro_->BlocksInput()) {
         // 演出中のESC/Bはポーズへ入れず、ステージ選択へ戻す。
-        if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+        if (input_->TriggerKey(DIK_ESCAPE) || input_->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
             if (player_) {
                 player_->SetPosition(startIntro_->GetSpawnPosition());
                 player_->SetRotation(startIntro_->GetSpawnRotation());
             }
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             ReturnToStageSelect();
         }
         return;
     }
 
-    const bool isGameplayMode = currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace;
+    const bool isGameplayMode = currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace;
     if (!isGameplayMode) {
         isGamePaused_ = false;
         return;
     }
 
     // ブロック配置モードではBを配置キャンセル専用にする。
-    if (currentMode_ == AppMode::GamePlay_BlockPlace) {
+    if (currentMode_ == AppMode::GamePlayBlockPlace) {
         return;
     }
 
@@ -624,7 +627,7 @@ void GameRuntime::UpdateSceneTransition() {
         return;
     }
 
-    if (input->TriggerKey(DIK_ESCAPE) || input->TriggerControllerButton(XINPUT_GAMEPAD_START)) {
+    if (input_->TriggerKey(DIK_ESCAPE) || input_->TriggerControllerButton(XINPUT_GAMEPAD_START)) {
         isGamePaused_ = !isGamePaused_;
         pauseMenuSelection_ = 0;
         return;
@@ -638,8 +641,8 @@ void GameRuntime::UpdateSceneTransition() {
 // ポーズ中だけ選択と決定を受け付け、選択した行の操作を実行する。
 void GameRuntime::UpdatePauseMenu() {
     const int itemCount = static_cast<int>(PauseMenuAction::Count);
-    pauseMenuSelection_ = MenuNavigation::Move(pauseMenuSelection_, itemCount, *input);
-    if (input->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
+    pauseMenuSelection_ = MenuNavigation::Move(pauseMenuSelection_, itemCount, *input_);
+    if (input_->TriggerControllerButton(XINPUT_GAMEPAD_B)) {
         isGamePaused_ = false;
         return;
     }
@@ -647,25 +650,24 @@ void GameRuntime::UpdatePauseMenu() {
     // 従来のショートカットも、同じメニュー操作として扱う。
     auto action = static_cast<PauseMenuAction>(pauseMenuSelection_);
     struct Shortcut { BYTE key; WORD button; PauseMenuAction action; };
-    static constexpr std::array<Shortcut, 2> shortcuts{{
-        {DIK_T, XINPUT_GAMEPAD_X, PauseMenuAction::Title},
-        {0, XINPUT_GAMEPAD_Y, PauseMenuAction::StageSelect}
-    }};
+    static constexpr std::array<Shortcut, 2> kShortcuts{
+        {{DIK_T, XINPUT_GAMEPAD_X, PauseMenuAction::Title}, {0, XINPUT_GAMEPAD_Y, PauseMenuAction::StageSelect}}};
     bool shortcutTriggered = false;
-    for (const auto &shortcut : shortcuts) {
-        if ((shortcut.key != 0 && input->TriggerKey(shortcut.key)) || input->TriggerControllerButton(shortcut.button)) {
+    for (const auto &shortcut : kShortcuts) {
+        if ((shortcut.key != 0 && input_->TriggerKey(shortcut.key)) ||
+            input_->TriggerControllerButton(shortcut.button)) {
             action = shortcut.action;
             shortcutTriggered = true;
             break;
         }
     }
-    if (!shortcutTriggered && !MenuNavigation::Confirm(*input)) {
+    if (!shortcutTriggered && !MenuNavigation::Confirm(*input_)) {
         return;
     }
 
     // メニューの並びと実行処理を登録し、同じ決定処理から呼び出す。
     using Execute = void (*)(GameRuntime &);
-    static constexpr std::array<Execute, 3> actions{{
+    static constexpr std::array<Execute, 3> kActions{{
         [](GameRuntime &game) { game.isGamePaused_ = false; },
         [](GameRuntime &game) { game.ReturnToStageSelect(); },
         [](GameRuntime &game) {
@@ -674,8 +676,8 @@ void GameRuntime::UpdatePauseMenu() {
         },
     }};
     const auto index = static_cast<size_t>(action);
-    if (index < actions.size()) {
-        actions[index](*this);
+    if (index < kActions.size()) {
+        kActions[index](*this);
     }
 }
 
@@ -697,7 +699,7 @@ void GameRuntime::PrepareReturnToStageSelect() {
 
     bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
     if (stageSelect_) {
-        stageSelect_->Initialize(object3dCommon.get(), input.get(), selected);
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get(), selected);
     }
     isGoalReached_ = false;
     isGoalBlocked_ = false;
@@ -719,11 +721,11 @@ void GameRuntime::BeginGameOver(bool fall, float fallVelocity) {
         return;
     }
     if (startIntro_) {
-        startIntro_->Cancel(camera.get());
+        startIntro_->Cancel(camera_.get());
     }
     isGamePaused_ = false;
     bgmController_.Update(false);
-    if (!fall && particleManager) {
+    if (!fall && particleManager_) {
         // 失敗時の一発だけ。主人公を覆わない小さな星色の破片と衝撃波に絞る。
         Engine::ParticleManager::HitEffectSettings hit{};
         hit.size = .55f;
@@ -740,9 +742,9 @@ void GameRuntime::BeginGameOver(bool fall, float fallVelocity) {
         hit.sparkSecondaryColor = {.85f, .7f, 1, 1};
         hit.coreColor = {.85f, .95f, 1, 1};
         hit.ringColor = {.55f, .8f, 1, 1};
-        particleManager->EmitHitEffect(player_->GetPosition(), hit);
+        particleManager_->EmitHitEffect(player_->GetPosition(), hit);
     }
-    gameOver_->Begin(camera.get(), player_->GetPosition(), player_->GetRotation(), fall, fallVelocity);
+    gameOver_->Begin(camera_.get(), player_->GetPosition(), player_->GetRotation(), fall, fallVelocity);
 }
 
 // 配置シーンを離れる際に、一時的な回転とプレビューを片付ける。
@@ -764,11 +766,11 @@ void GameRuntime::SetResultMenuSelection(int selection) {
 void GameRuntime::RefreshMenuSprites(const std::string &texturePrefix, Engine::Sprite *keyboardSprite,
                                      Engine::Sprite *gamepadSprite) {
     if (keyboardSprite) {
-        keyboardSprite->SetTexture(textureManager->LoadTexture(texturePrefix + ".png"));
+        keyboardSprite->SetTexture(textureManager_->LoadTexture(texturePrefix + ".png"));
         keyboardSprite->Update();
     }
     if (gamepadSprite) {
-        gamepadSprite->SetTexture(textureManager->LoadTexture(texturePrefix + "-pad.png"));
+        gamepadSprite->SetTexture(textureManager_->LoadTexture(texturePrefix + "-pad.png"));
         gamepadSprite->Update();
     }
 }

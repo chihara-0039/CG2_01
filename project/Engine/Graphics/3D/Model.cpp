@@ -82,81 +82,86 @@ void Model::LoadObjFile(const std::string &directoryPath, const std::string &fil
         std::string_view keyword;
         void (*read)(ParseContext &, std::stringstream &);
     };
-    static constexpr std::array<Parser, 5> parsers{{
-        {"v", [](ParseContext &context, std::stringstream &lineStream) {
-            // OBJの位置座標。w=1.0を補って同次座標として保持する。
-            Vector4 position;
-            lineStream >> position.x >> position.y >> position.z;
-            position.w = 1.0f;
-            context.positions.push_back(position);
-        }},
-        {"vt", [](ParseContext &context, std::stringstream &lineStream) {
-            // OBJとDirectXでV方向が逆なので、読み込み時にYを反転する。
-            Vector2 texcoord;
-            lineStream >> texcoord.x >> texcoord.y;
-            texcoord.y = 1.0f - texcoord.y;
-            context.texcoords.push_back(texcoord);
-        }},
-        {"vn", [](ParseContext &context, std::stringstream &lineStream) {
-            Vector3 normal;
-            lineStream >> normal.x >> normal.y >> normal.z;
-            context.normals.push_back(normal);
-        }},
-        {"f", [](ParseContext &context, std::stringstream &lineStream) {
-            // faceは三角形前提。position/texcoord/normal の組み合わせを1頂点として重複をまとめる。
-            for (int faceVertexIndex = 0; faceVertexIndex < 3; faceVertexIndex++) {
-                std::string faceVertexToken;
-                lineStream >> faceVertexToken;
+    static constexpr std::array<Parser, 5> kParsers{{
+        {"v",
+         [](ParseContext &context, std::stringstream &lineStream) {
+             // OBJの位置座標。w=1.0を補って同次座標として保持する。
+             Vector4 position;
+             lineStream >> position.x >> position.y >> position.z;
+             position.w = 1.0f;
+             context.positions.push_back(position);
+         }},
+        {"vt",
+         [](ParseContext &context, std::stringstream &lineStream) {
+             // OBJとDirectXでV方向が逆なので、読み込み時にYを反転する。
+             Vector2 texcoord;
+             lineStream >> texcoord.x >> texcoord.y;
+             texcoord.y = 1.0f - texcoord.y;
+             context.texcoords.push_back(texcoord);
+         }},
+        {"vn",
+         [](ParseContext &context, std::stringstream &lineStream) {
+             Vector3 normal;
+             lineStream >> normal.x >> normal.y >> normal.z;
+             context.normals.push_back(normal);
+         }},
+        {"f",
+         [](ParseContext &context, std::stringstream &lineStream) {
+             // faceは三角形前提。position/texcoord/normal の組み合わせを1頂点として重複をまとめる。
+             for (int faceVertexIndex = 0; faceVertexIndex < 3; faceVertexIndex++) {
+                 std::string faceVertexToken;
+                 lineStream >> faceVertexToken;
 
-                auto existing = context.vertexIndexMap.find(faceVertexToken);
-                if (existing != context.vertexIndexMap.end()) {
-                    context.indices.push_back(existing->second);
-                    continue;
-                }
+                 auto existing = context.vertexIndexMap.find(faceVertexToken);
+                 if (existing != context.vertexIndexMap.end()) {
+                     context.indices.push_back(existing->second);
+                     continue;
+                 }
 
-                std::stringstream faceVertexStream(faceVertexToken);
-                std::string componentIndexText;
-                int positionIndex = 0;
-                int texcoordIndex = 0;
-                int normalIndex = 0;
+                 std::stringstream faceVertexStream(faceVertexToken);
+                 std::string componentIndexText;
+                 int positionIndex = 0;
+                 int texcoordIndex = 0;
+                 int normalIndex = 0;
 
-                std::getline(faceVertexStream, componentIndexText, '/');
-                if (!componentIndexText.empty()) {
-                    positionIndex = std::stoi(componentIndexText) - 1;
-                }
-                std::getline(faceVertexStream, componentIndexText, '/');
-                if (!componentIndexText.empty()) {
-                    texcoordIndex = std::stoi(componentIndexText) - 1;
-                }
-                std::getline(faceVertexStream, componentIndexText, '/');
-                if (!componentIndexText.empty()) {
-                    normalIndex = std::stoi(componentIndexText) - 1;
-                }
+                 std::getline(faceVertexStream, componentIndexText, '/');
+                 if (!componentIndexText.empty()) {
+                     positionIndex = std::stoi(componentIndexText) - 1;
+                 }
+                 std::getline(faceVertexStream, componentIndexText, '/');
+                 if (!componentIndexText.empty()) {
+                     texcoordIndex = std::stoi(componentIndexText) - 1;
+                 }
+                 std::getline(faceVertexStream, componentIndexText, '/');
+                 if (!componentIndexText.empty()) {
+                     normalIndex = std::stoi(componentIndexText) - 1;
+                 }
 
-                ModelVertexData vertex;
-                vertex.position = context.positions[positionIndex];
-                if (texcoordIndex >= 0 && texcoordIndex < static_cast<int>(context.texcoords.size())) {
-                    vertex.texcoord = context.texcoords[texcoordIndex];
-                }
-                if (normalIndex >= 0 && normalIndex < static_cast<int>(context.normals.size())) {
-                    vertex.normal = context.normals[normalIndex];
-                }
+                 ModelVertexData vertex;
+                 vertex.position = context.positions[positionIndex];
+                 if (texcoordIndex >= 0 && texcoordIndex < static_cast<int>(context.texcoords.size())) {
+                     vertex.texcoord = context.texcoords[texcoordIndex];
+                 }
+                 if (normalIndex >= 0 && normalIndex < static_cast<int>(context.normals.size())) {
+                     vertex.normal = context.normals[normalIndex];
+                 }
 
-                // OBJは右手座標系、エンジンは左手座標系なのでZ軸を反転する。
-                vertex.position.z *= -1.0f;
-                vertex.normal.z *= -1.0f;
+                 // OBJは右手座標系、エンジンは左手座標系なのでZ軸を反転する。
+                 vertex.position.z *= -1.0f;
+                 vertex.normal.z *= -1.0f;
 
-                const uint32_t newIndex = static_cast<uint32_t>(context.vertices.size());
-                context.vertexIndexMap.emplace(faceVertexToken, newIndex);
-                context.vertices.push_back(vertex);
-                context.indices.push_back(newIndex);
-            }
-        }},
-        {"mtllib", [](ParseContext &context, std::stringstream &lineStream) {
-            std::string materialFilename;
-            lineStream >> materialFilename;
-            context.model.LoadMaterialFile(context.directoryPath, materialFilename);
-        }},
+                 const uint32_t newIndex = static_cast<uint32_t>(context.vertices.size());
+                 context.vertexIndexMap.emplace(faceVertexToken, newIndex);
+                 context.vertices.push_back(vertex);
+                 context.indices.push_back(newIndex);
+             }
+         }},
+        {"mtllib",
+         [](ParseContext &context, std::stringstream &lineStream) {
+             std::string materialFilename;
+             lineStream >> materialFilename;
+             context.model.LoadMaterialFile(context.directoryPath, materialFilename);
+         }},
     }};
 
     while (std::getline(file, line)) {
@@ -165,7 +170,7 @@ void Model::LoadObjFile(const std::string &directoryPath, const std::string &fil
         std::string identifier;
         lineStream >> identifier;
 
-        for (const auto &parser : parsers) {
+        for (const auto &parser : kParsers) {
             if (parser.keyword == identifier) {
                 parser.read(context, lineStream);
                 break;

@@ -20,7 +20,7 @@ class GameplayCameraController {
     void Initialize();
     // 開始画角は次のResetCameraから、操作感度は次フレームから使う。
     void ApplyTuning(const CameraControlTuning &controls,
-                     const std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> &presets,
+                     const std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::kCatalog.size()> &presets,
                      const GameplayCameraPresets::Preset &fallback) {
         controls_ = controls;
         presets_ = presets;
@@ -141,8 +141,9 @@ class GameplayCameraController {
 
   private:
     CameraControlTuning controls_;
-    std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> presets_ = GameplayCameraPresets::Catalog;
-    GameplayCameraPresets::Preset fallback_ = GameplayCameraPresets::Default;
+    std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::kCatalog.size()> presets_ =
+        GameplayCameraPresets::kCatalog;
+    GameplayCameraPresets::Preset fallback_ = GameplayCameraPresets::kDefault;
     // カメラの極座標パラメータ
     float cameraAngle_ = 0.0f;  // 水平方向の回転角度
     float cameraPitch_ = 0.75f; // 垂直方向の見下ろし角度

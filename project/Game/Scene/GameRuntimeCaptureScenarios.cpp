@@ -25,13 +25,13 @@ void GameRuntime::ConfigureExpeditionCapture(bool expeditionReview, bool placeme
     stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
     blockInventory_.Initialize(0);
     InitializeBlockControllers();
-    stageSelect_->Initialize(object3dCommon.get(), input.get(), 3);
-    gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 7);
+    stageSelect_->Initialize(object3dCommon_.get(), input_.get(), 3);
+    gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 7);
     RefreshGoalGuideTarget();
-    startIntroPending_ = !expeditionReview && !placementReview && !dxCommon->IsPerformanceCaptureActive();
+    startIntroPending_ = !expeditionReview && !placementReview && !dxCommon_->IsPerformanceCaptureActive();
     sceneManager_->ChangeScene(SceneType::GamePlay, *this);
     if (CaptureEnvironment("CG2_TEXTURE_FAILURE_VERIFY") == "1") {
-        const bool success = VerifyTextureFailureProtection(*textureManager, *dxCommon);
+        const bool success = VerifyTextureFailureProtection(*textureManager_, *dxCommon_);
         PostQuitMessage(success ? 0 : 3);
         return;
     }
@@ -68,7 +68,7 @@ void GameRuntime::ConfigureRotationCapture() {
         const std::string rotationFile = course.file;
         stageMap_.LoadFromFile("Resources/Stages/" + rotationFile);
         if (stageMap_.GetRotationRegions().empty()) {
-            stageMap_.AddRotationRegion(RotationIsland::legacy);
+            stageMap_.AddRotationRegion(RotationIsland::kLegacy);
         }
         backupMap_ = stageMap_;
         stageRenderer_->BuildFromStageMap(stageMap_);
@@ -79,19 +79,20 @@ void GameRuntime::ConfigureRotationCapture() {
         blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
         blockPlacementController_.SetRotationIsland(true);
         bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-        stageSelect_->Initialize(object3dCommon.get(), input.get(), rotationResultPage_ < 4 ? rotationResultPage_ : 0);
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get(),
+                                 rotationResultPage_ < 4 ? rotationResultPage_ : 0);
         RefreshGoalGuideTarget();
-        startIntroPending_ = !dxCommon->IsPerformanceCaptureActive();
+        startIntroPending_ = !dxCommon_->IsPerformanceCaptureActive();
         sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-        objectiveGuideSprite_->SetTexture(textureManager->LoadTexture(course.guide.objective));
+        objectiveGuideSprite_->SetTexture(textureManager_->LoadTexture(course.guide.objective));
         objectiveGuideSprite_->SetPosition({24,24});
         objectiveGuideSprite_->SetSize(course.guide.size);
-        tutorialSprite_->SetTexture(textureManager->LoadTexture(course.guide.keyboard));
-        controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(course.guide.gamepad));
+        tutorialSprite_->SetTexture(textureManager_->LoadTexture(course.guide.keyboard));
+        controllerTutorialSprite_->SetTexture(textureManager_->LoadTexture(course.guide.gamepad));
         objectiveGuideActive_ = true;
         objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
         if (CaptureEnvironment("CG2_ROTATION_COURSE_VERIFY") == "1") {
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             bool ok = true;
             // Rendererに残る通知先と検証側が共有する。関数終了後もカウンターを有効に保つ。
@@ -100,8 +101,8 @@ void GameRuntime::ConfigureRotationCapture() {
                                                                 const Engine::Vector3 &motion, float strength,
                                                                 bool emitStones) {
                 ++*effectCalls;
-                if (particleManager) {
-                    particleManager->EmitStoneDebris(position, motion, strength, emitStones);
+                if (particleManager_) {
+                    particleManager_->EmitStoneDebris(position, motion, strength, emitStones);
                 }
             });
             std::filesystem::create_directories("../generated/rotation-course-review");
@@ -111,7 +112,7 @@ void GameRuntime::ConfigureRotationCapture() {
                 player_->SetRespawnPosition(
                     {static_cast<float>(r.control.x) - 1.2f, r.control.y - .5f, static_cast<float>(r.control.z)});
                 player_->Respawn();
-                InputTestPlayback::Advance(*input, 0, 0, {});
+                InputTestPlayback::Advance(*input_, 0, 0, {});
                 for (int f = 0; f < 5; ++f) {
                     UpdateGamePlay();
                 }
@@ -125,7 +126,7 @@ void GameRuntime::ConfigureRotationCapture() {
                         << " grounded=" << player_->IsGrounded() << " placed=" << placedOk
                         << " reason=" << static_cast<int>(blockPlacementController_.LastReason());
                 ok = placedOk && ok;
-                InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+                InputTestPlayback::Advance(*input_, 0, 0, {DIK_F});
                 UpdateGamePlay();
                 details << " turning=" << stageRenderer_->IsTurning();
                 ok = stageRenderer_->IsTurning() && ok;
@@ -141,9 +142,9 @@ void GameRuntime::ConfigureRotationCapture() {
                 const bool undoOk = blockPlacementController_.TryUndo();
                 details << " undo=" << undoOk;
                 ok = undoOk && ok;
-                InputTestPlayback::Advance(*input, 0, 0, {});
+                InputTestPlayback::Advance(*input_, 0, 0, {});
                 UpdateGamePlay();
-                InputTestPlayback::Advance(*input, 0, 0, {DIK_F, DIK_LSHIFT});
+                InputTestPlayback::Advance(*input_, 0, 0, {DIK_F, DIK_LSHIFT});
                 UpdateGamePlay();
                 stageRenderer_->AdvanceRegionTurn(1, lightCamera_->GetViewProjectionMatrix());
                 details << " restored=" << (stageMap_.GetCell(placed)->type == BlockType::None) << "\n";
@@ -160,7 +161,7 @@ void GameRuntime::ConfigureRotationCapture() {
         }
         if (CaptureEnvironment("CG2_ROTATION_VERIFY") == "1") {
             std::filesystem::create_directories("../generated/cloud-flight-review");
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             player_->SetRespawnPosition({8, 1.5f, 12});
             player_->Respawn();
@@ -189,16 +190,16 @@ void GameRuntime::ConfigureRotationCapture() {
                                        stageMap_.GetCell(15, 2, 12)->type == BlockType::None;
             RotationIsland::Apply(stageMap_, player_->GetPosition(), true);
             blockPlacementController_.RotateUndo(true);
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             for (int frame = 0; frame < 4; ++frame) {
                 UpdateGamePlay();
             }
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_F});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_F});
             UpdateGamePlay();
             const bool keyTurns = stageMap_.GetCell(15, 1, 8)->type != BlockType::None;
-            InputTestPlayback::Advance(*input, 0, 0, {});
+            InputTestPlayback::Advance(*input_, 0, 0, {});
             UpdateGamePlay();
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_F, DIK_LSHIFT});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_F, DIK_LSHIFT});
             UpdateGamePlay();
             const bool keyRestores = stageMap_.GetCell(15, 1, 8)->type == BlockType::None;
             const bool ok = placedInside && turned && partMoved && undo && fixed && fixedKept && fixedUndo &&
@@ -225,72 +226,72 @@ void GameRuntime::ConfigureCampaignCapture() {
         comparisonActive_ = true;
         comparisonStarted_ = std::chrono::steady_clock::now();
         if (campaignShot == "select") {
-            stageSelect_->Initialize(object3dCommon.get(), input.get(), 0);
+            stageSelect_->Initialize(object3dCommon_.get(), input_.get(), 0);
             sceneManager_->ChangeScene(SceneType::StageSelect, *this);
         } else if (campaignShot == "clear") {
             sceneManager_->ChangeScene(SceneType::GameClear, *this);
         } else if (campaignShot == "pause") {
             sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
-            gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 7);
+            gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 7);
             isGamePaused_ = true;
             pauseMenuSelection_ = 1;
         } else if (campaignShot == "rotation-editor" && rotationTrial_) {
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             sceneManager_->ChangeScene(SceneType::StageEditor, *this);
         } else if ((campaignShot == "rotation" || campaignShot == "rotation-dust") && rotationTrial_) {
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             player_->Respawn();
             const bool citadel = stageMap_.GetWidth() > 60;
             const bool dustShot = campaignShot == "rotation-dust";
-            camera->SetPosition(citadel ? Engine::Vector3{45, 60, 95} : Engine::Vector3{36, 27, -14});
-            camera->SetRotation(citadel ? Engine::Vector3{.699f, -3.094f, 0} : Engine::Vector3{.60f, -.66f, 0});
-            camera->SetFov(citadel ? .80f : .94f);
+            camera_->SetPosition(citadel ? Engine::Vector3{45, 60, 95} : Engine::Vector3{36, 27, -14});
+            camera_->SetRotation(citadel ? Engine::Vector3{.699f, -3.094f, 0} : Engine::Vector3{.60f, -.66f, 0});
+            camera_->SetFov(citadel ? .80f : .94f);
             if (dustShot) {
-                camera->SetPosition({38, 16, 27});
-                camera->SetRotation({.558f, -.563f, 0});
-                camera->SetFov(.70f);
+                camera_->SetPosition({38, 16, 27});
+                camera_->SetRotation({.558f, -.563f, 0});
+                camera_->SetFov(.70f);
             }
-            camera->Update();
+            camera_->Update();
         } else {
             const bool rainCourse = campaignShot.starts_with("rain");
             const bool snowCourse = campaignShot.starts_with("snow");
             const bool kingdomCourse = campaignShot.starts_with("kingdom");
             const int index = kingdomCourse ? 1 : rainCourse ? 2 : snowCourse ? 3 : std::clamp(std::atoi(campaignShot.c_str()), 0, 3);
-            stageSelect_->Initialize(object3dCommon.get(), input.get(), index);
+            stageSelect_->Initialize(object3dCommon_.get(), input_.get(), index);
             // 選択画面を実際に経由し、起動時の仮ステージを撮影しない。
             sceneManager_->ChangeScene(SceneType::StageSelect, *this);
-            InputTestPlayback::Advance(*input, 0, 0, {DIK_RETURN});
+            InputTestPlayback::Advance(*input_, 0, 0, {DIK_RETURN});
             sceneManager_->Update(*this, SceneUpdateContext{lightCamera_->GetViewProjectionMatrix(), false});
             sceneFade_.Reset();
             sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-            startIntro_->Cancel(camera.get());
+            startIntro_->Cancel(camera_.get());
             startIntroPending_ = false;
             player_->Respawn();
             const float cx = stageMap_.GetWidth() * .5f, cz = stageMap_.GetDepth() * .5f;
-            camera->SetPosition({cx + 30, 36, cz - 35});
-            camera->SetRotation({.62f, -.71f, 0});
-            camera->SetFov(.95f);
-            camera->Update();
+            camera_->SetPosition({cx + 30, 36, cz - 35});
+            camera_->SetRotation({.62f, -.71f, 0});
+            camera_->SetFov(.95f);
+            camera_->Update();
             if (kingdomCourse) {
                 if (campaignShot == "kingdom-play") {
                     player_->SetRespawnPosition({21, 4.5f, 88});
                     player_->Respawn();
                 }
-                camera->SetPosition(campaignShot == "kingdom-map" ? Engine::Vector3{152, 104, 160}
-                                                                  : Engine::Vector3{77, 50, 128});
-                camera->SetRotation(campaignShot == "kingdom-map" ? Engine::Vector3{.63f, -2.394f, 0}
-                                                                  : Engine::Vector3{.57f, -2.42f, 0});
-                camera->SetFov(campaignShot == "kingdom-map" ? .95f : 1.f);
-                camera->Update();
+                camera_->SetPosition(campaignShot == "kingdom-map" ? Engine::Vector3{152, 104, 160}
+                                                                   : Engine::Vector3{77, 50, 128});
+                camera_->SetRotation(campaignShot == "kingdom-map" ? Engine::Vector3{.63f, -2.394f, 0}
+                                                                   : Engine::Vector3{.57f, -2.42f, 0});
+                camera_->SetFov(campaignShot == "kingdom-map" ? .95f : 1.f);
+                camera_->Update();
             }
             if (campaignShot == "play" || campaignShot == "inventory" || campaignShot == "rain-play" ||
                 campaignShot == "snow-play" || campaignShot == "kingdom-play") {
-                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_,
-                                                     stageSelect_->GetSelectedCameraPresetIndex());
+                gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_,
+                                                      stageSelect_->GetSelectedCameraPresetIndex());
                 if (campaignShot == "inventory") {
                     for (int slot = 1; slot <= 5; ++slot) {
                         blockInventory_.AddBlock(BlockType::Wall, 1, slot);
@@ -308,10 +309,10 @@ void GameRuntime::ConfigureCampaignCapture() {
                 stageRenderer_->BuildFromStageMap(stageMap_);
                 stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
                 RefreshGoalGuideTarget();
-                camera->SetPosition({14, 17, -13});
-                camera->SetRotation({.59f, -.08f, 0});
-                camera->SetFov(.83f);
-                camera->Update();
+                camera_->SetPosition({14, 17, -13});
+                camera_->SetRotation({.59f, -.08f, 0});
+                camera_->SetFov(.83f);
+                camera_->Update();
             }
             if (campaignShot == "explorer" || campaignShot == "motions" || campaignShot == "aerial-motions") {
                 // 新モデルの顔・装備・手足を実ゲームのライティングで確認する。
@@ -320,32 +321,32 @@ void GameRuntime::ConfigureCampaignCapture() {
                 }
                 const auto position = player_->GetPosition();
                 player_->SetRotation({0, 0, 0});
-                camera->SetPosition({position.x + 1.4f, position.y + 1.25f, position.z - 3.4f});
-                camera->SetRotation({.14f, -.39f, 0});
-                camera->SetFov(.52f);
-                camera->Update();
+                camera_->SetPosition({position.x + 1.4f, position.y + 1.25f, position.z - 3.4f});
+                camera_->SetRotation({.14f, -.39f, 0});
+                camera_->SetFov(.52f);
+                camera_->Update();
             }
             if (campaignShot == "particles") {
                 const Engine::Vector3 p{goalGuideTarget_.x, goalGuideTarget_.y - .5f, goalGuideTarget_.z};
                 player_->SetPosition(p);
-                camera->SetPosition({p.x + 5, p.y + 3, p.z - 6});
-                camera->SetRotation({.30f, -.6947f, 0});
-                camera->SetFov(.75f);
-                camera->Update();
+                camera_->SetPosition({p.x + 5, p.y + 3, p.z - 6});
+                camera_->SetRotation({.30f, -.6947f, 0});
+                camera_->SetFov(.75f);
+                camera_->Update();
             }
             if (campaignShot == "pedestal") {
                 // 台座とプレイヤーの大きさを、通常のゲーム用照明で比較する。
                 player_->SetPosition({6.9f, 1.5f, 12});
                 player_->SetRotation({0, Engine::Math::kHalfPi, 0});
-                camera->SetPosition({10.5f, 5.f, 8.5f});
-                camera->SetRotation({.609f, -.620f, 0});
-                camera->SetFov(.50f);
-                camera->Update();
+                camera_->SetPosition({10.5f, 5.f, 8.5f});
+                camera_->SetRotation({.609f, -.620f, 0});
+                camera_->SetFov(.50f);
+                camera_->Update();
             }
             if (campaignShot == "snow-steps") {
                 player_->SetRespawnPosition({8, 4.5f, 51});
                 player_->Respawn();
-                gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
+                gameplayCameraController_.ResetCamera(camera_.get(), player_.get(), stageMap_, 0);
             }
             if (campaignShot == "star") {
                 for (int y = 0; y < stageMap_.GetHeight(); ++y) {
@@ -364,10 +365,10 @@ void GameRuntime::ConfigureCampaignCapture() {
                 isGoalReached_ = true;
                 isGoalBlocked_ = false;
                 const auto p = player_->GetPosition();
-                camera->SetPosition({p.x + 5, p.y + 3, p.z - 6});
-                camera->SetRotation({.30f, -.6947f, 0});
-                camera->SetFov(.75f);
-                camera->Update();
+                camera_->SetPosition({p.x + 5, p.y + 3, p.z - 6});
+                camera_->SetRotation({.30f, -.6947f, 0});
+                camera_->SetFov(.75f);
+                camera_->Update();
             }
         }
         sceneFade_.Reset();

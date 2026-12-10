@@ -146,10 +146,10 @@ void PostEffectShowcaseController::ReturnToNormal(Engine::PostProcessRenderer &p
 // 通常プレイのポストエフェクト設定を、デバッグGUIへ表示する。
 void PostEffectShowcaseController::DrawGameplayImGui(const Engine::PostProcessRenderer &postProcess) const {
     const ImGuiIO &io = ImGui::GetIO();
-    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
-                                       ImGuiWindowFlags_NoNav;
-    constexpr float width = 360.0f;
+    constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
+                                        ImGuiWindowFlags_NoNav;
+    constexpr float kWidth = 360.0f;
 #ifdef NDEBUG
     const float sceneRight = io.DisplaySize.x;
     const float gameplayHeaderY = 18.0f;
@@ -159,10 +159,10 @@ void PostEffectShowcaseController::DrawGameplayImGui(const Engine::PostProcessRe
     const float sceneRight = io.DisplaySize.x - inspectorWidth;
     const float gameplayHeaderY = 56.0f;
 #endif
-    ImGui::SetNextWindowPos(ImVec2(sceneRight - width - 18.0f, gameplayHeaderY), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(width, 74.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowPos(ImVec2(sceneRight - kWidth - 18.0f, gameplayHeaderY), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(kWidth, 74.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.68f);
-    ImGui::Begin("CG5 Gameplay PostEffect", nullptr, flags);
+    ImGui::Begin("CG5 Gameplay PostEffect", nullptr, kFlags);
     ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.36f, 1.0f), "CG5 PostEffect: %s",
                        GetEffectName(postProcess.GetPostEffectMode()));
     ImGui::TextUnformatted("N: Normal  1: Grayscale  9: Full Dissolve  2-0: Extra");
@@ -172,9 +172,9 @@ void PostEffectShowcaseController::DrawGameplayImGui(const Engine::PostProcessRe
 // 画面効果の展示の設定と状態をGUIへ表示し、編集入力を反映する。
 void PostEffectShowcaseController::DrawImGui(const Engine::PostProcessRenderer &postProcess) const {
     const ImGuiIO &io = ImGui::GetIO();
-    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
-                                       ImGuiWindowFlags_NoNav;
+    constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
+                                        ImGuiWindowFlags_NoNav;
 
 #ifdef NDEBUG
     const float headerX = 24.0f;
@@ -191,7 +191,7 @@ void PostEffectShowcaseController::DrawImGui(const Engine::PostProcessRenderer &
     ImGui::SetNextWindowPos(ImVec2(headerX, headerY), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(headerWidth, 92.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.72f);
-    ImGui::Begin("PostEffect Showcase Header", nullptr, flags);
+    ImGui::Begin("PostEffect Showcase Header", nullptr, kFlags);
     ImGui::SetWindowFontScale(1.45f);
     ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.36f, 1.0f), "POST EFFECT SHOWCASE");
     ImGui::SetWindowFontScale(1.15f);
@@ -205,7 +205,7 @@ void PostEffectShowcaseController::DrawImGui(const Engine::PostProcessRenderer &
     ImGui::SetNextWindowPos(ImVec2(margin, io.DisplaySize.y - height - margin), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - margin * 2.0f, height), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.72f);
-    ImGui::Begin("PostEffect Showcase Controls", nullptr, flags);
+    ImGui::Begin("PostEffect Showcase Controls", nullptr, kFlags);
     ImGui::TextColored(ImVec4(1.0f, 0.82f, 0.36f, 1.0f), "PostEffect Controls");
     ImGui::Separator();
     ImGui::TextUnformatted("Particle effects are disabled so each screen-space effect is easy to inspect.");

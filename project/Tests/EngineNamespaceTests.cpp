@@ -9,10 +9,10 @@ class Camera {};
 struct Material {};
 class TextureManager {};
 namespace Math {
-inline constexpr int applicationTag = 9;
+inline constexpr int kApplicationTag = 9;
 }
 namespace ParticleAppearance {
-inline constexpr int applicationTag = 11;
+inline constexpr int kApplicationTag = 11;
 }
 inline constexpr int kMaxPointLights = 123;
 #include "Engine/Base/DirectXCommon.h"
@@ -83,8 +83,8 @@ int main() {
     static_assert(sizeof(Engine::Vector3) == 12 && sizeof(Engine::Matrix4x4) == 64);
     static_assert(sizeof(Engine::PointLightData) == 64);
     static_assert(::kMaxPointLights == 123 && Engine::kMaxPointLights == 8);
-    assert(::Vector3{}.applicationTag == 7 && ::Math::applicationTag == 9);
-    assert(::ParticleAppearance::applicationTag == 11);
+    assert(::Vector3{}.applicationTag == 7 && ::Math::kApplicationTag == 9);
+    assert(::ParticleAppearance::kApplicationTag == 11);
     const auto interpolated = Engine::Math::Lerp(Engine::Vector3{0, 2, 4}, Engine::Vector3{2, 4, 6}, .5f);
     assert(interpolated.x == 1 && interpolated.y == 3 && interpolated.z == 5);
     std::cout

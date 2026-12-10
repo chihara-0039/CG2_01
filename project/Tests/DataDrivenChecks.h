@@ -17,20 +17,20 @@
 
 // 種類別の在庫が混ざらず、失敗した操作が他の枠へ影響しないことを確認する。
 inline void VerifyDataDrivenInventory() {
-    constexpr BlockType types[] = {BlockType::Wall, BlockType::Ladder, BlockType::IceBlock,
-                                  BlockType::MovingFloor, BlockType::CrumblingFloor};
+    constexpr BlockType kTypes[] = {BlockType::Wall, BlockType::Ladder, BlockType::IceBlock, BlockType::MovingFloor,
+                                    BlockType::CrumblingFloor};
     BlockInventory inventory;
     inventory.Initialize(0);
     assert(!inventory.HasBlock() && inventory.GetBlockCount() == 0);
     for (int i = 0; i < 5; ++i) {
-        inventory.AddBlock(types[i], i + 2);
+        inventory.AddBlock(kTypes[i], i + 2);
     }
     assert(inventory.GetBlockCount() == 20);
     for (int i = 0; i < 5; ++i) {
-        assert(!inventory.ConsumeBlock(types[i], i + 3));
-        assert(inventory.GetBlockCount(types[i]) == i + 2);
-        assert(inventory.ConsumeBlock(types[i], i + 2));
-        assert(!inventory.HasBlock(types[i]));
+        assert(!inventory.ConsumeBlock(kTypes[i], i + 3));
+        assert(inventory.GetBlockCount(kTypes[i]) == i + 2);
+        assert(inventory.ConsumeBlock(kTypes[i], i + 2));
+        assert(!inventory.HasBlock(kTypes[i]));
     }
     assert(!inventory.HasBlock());
     for (int id = 1; id <= 5; ++id) {
@@ -61,9 +61,10 @@ inline void VerifyDataDrivenInventory() {
 inline void VerifyDataDrivenBlocks() {
     StageMap map;
     map.Initialize(4, 4, 4);
-    constexpr BlockType solidTypes[] = {BlockType::Ground, BlockType::Wall, BlockType::Star,
-        BlockType::CrumblingFloor, BlockType::IceBlock, BlockType::KeyBlock, BlockType::PBlock,
-        BlockType::TransparentBlock, BlockType::MovingFloor};
+    constexpr BlockType kSolidTypes[] = {
+        BlockType::Ground,     BlockType::Wall,     BlockType::Star,   BlockType::CrumblingFloor,
+        BlockType::IceBlock,   BlockType::KeyBlock, BlockType::PBlock, BlockType::TransparentBlock,
+        BlockType::MovingFloor};
     for (bool on : {false, true}) {
         if (map.IsOnState() != on) {
             map.ToggleOnState();
@@ -71,7 +72,7 @@ inline void VerifyDataDrivenBlocks() {
         for (int id = 0; id <= 26; ++id) {
             const auto type = static_cast<BlockType>(id);
             map.SetBlock(1, 1, 1, type);
-            const bool solid = std::find(std::begin(solidTypes), std::end(solidTypes), type) != std::end(solidTypes);
+            const bool solid = std::find(std::begin(kSolidTypes), std::end(kSolidTypes), type) != std::end(kSolidTypes);
             const bool expected = solid || (type == BlockType::OnBlock && on) || (type == BlockType::OffBlock && !on);
             assert(map.GetCell(1, 1, 1)->isSolid == expected);
             assert(std::strlen(BlockTypeToString(type)) > 0 && std::strlen(StageEditorLabels::Name(type)) > 0);
@@ -101,7 +102,7 @@ inline void VerifyDataDrivenBlocks() {
 // 描画リソースを作らずに、全シェーダーと定数スロットの登録・不正IDの処理を確認する。
 inline void VerifyDataDrivenGraphicsDefinitions() {
     std::set<std::wstring> shaders;
-    for (const auto &effect : Engine::PostEffects::Catalog) {
+    for (const auto &effect : Engine::PostEffects::kCatalog) {
         assert(effect.constantSlot < 6 && effect.name[0]);
         assert(std::filesystem::exists(std::filesystem::path("project") / effect.shader));
         assert(shaders.insert(effect.shader).second);

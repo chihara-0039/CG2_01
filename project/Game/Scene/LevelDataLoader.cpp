@@ -11,12 +11,12 @@
 #include <sstream>
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 constexpr float kDegreesToRadians = Engine::Math::kPi / 180.0f;
 
 // JSON配列を3成分のベクトルへ変換し、足りない要素を補う。
-Engine::Vector3 ReadVector3Array(const json &value, const Engine::Vector3 &fallback) {
+Engine::Vector3 ReadVector3Array(const Json &value, const Engine::Vector3 &fallback) {
     if (!value.is_array() || value.size() < 3) {
         return fallback;
     }
@@ -55,18 +55,18 @@ Engine::Vector3 ConvertBlenderEulerDegrees(const Engine::Vector3 &degrees) {
 }
 
 // Blenderから出力された位置・回転・拡縮を読み取る。
-Engine::Transform ReadBlenderTransform(const json &object) {
+Engine::Transform ReadBlenderTransform(const Json &object) {
     Engine::Transform transform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
     if (!object.contains("transform") || !object.at("transform").is_object()) {
         return transform;
     }
 
-    const json &source = object.at("transform");
+    const Json &source = object.at("transform");
     const Engine::Vector3 translation =
-        ReadVector3Array(source.value("translation", json::array()), transform.translate);
-    const Engine::Vector3 rotation = ReadVector3Array(source.value("rotation", json::array()), transform.rotate);
-    const Engine::Vector3 scaling = ReadVector3Array(source.value("scaling", json::array()), transform.scale);
+        ReadVector3Array(source.value("translation", Json::array()), transform.translate);
+    const Engine::Vector3 rotation = ReadVector3Array(source.value("rotation", Json::array()), transform.rotate);
+    const Engine::Vector3 scaling = ReadVector3Array(source.value("scaling", Json::array()), transform.scale);
 
     // Blender is Z-up while this game uses Y-up.
     // Mapping follows the assignment slides:
@@ -83,7 +83,7 @@ Engine::Transform ReadBlenderTransform(const json &object) {
 }
 
 // JSONの当たり判定設定を、レベル用の衝突データへ変換する。
-LevelColliderData ReadColliderFromJson(const json &object) {
+LevelColliderData ReadColliderFromJson(const Json &object) {
     LevelColliderData collider;
     if (!object.contains("collider")) {
         return collider;
@@ -93,18 +93,18 @@ LevelColliderData ReadColliderFromJson(const json &object) {
         collider.enabled = true;
         collider.type = object.at("collider").get<std::string>();
     } else if (object.at("collider").is_object()) {
-        const json &source = object.at("collider");
+        const Json &source = object.at("collider");
         collider.enabled = true;
         collider.type = source.value("type", "BOX");
         collider.center =
-            ConvertBlenderVector(ReadVector3Array(source.value("center", json::array()), collider.center));
-        collider.size = ConvertBlenderVector(ReadVector3Array(source.value("size", json::array()), collider.size));
+            ConvertBlenderVector(ReadVector3Array(source.value("center", Json::array()), collider.center));
+        collider.size = ConvertBlenderVector(ReadVector3Array(source.value("size", Json::array()), collider.size));
     }
 
     return collider;
 }
 
-LevelSpawnPointData ReadSpawnPointFromJson(const json &object);
+LevelSpawnPointData ReadSpawnPointFromJson(const Json &object);
 
 // 点へ変換行列を適用し、変換後の座標を求める。
 Engine::Vector3 TransformPoint(const Engine::Vector3 &point, const Engine::Transform &transform) {
@@ -129,7 +129,7 @@ Engine::Transform ComposeTransform(const Engine::Transform &parent, const Engine
 }
 
 // JSONの親子階層をたどり、レベルオブジェクトを再帰的に読み取る。
-LevelObjectData ReadObjectRecursive(const json &object, const Engine::Transform &parentTransform) {
+LevelObjectData ReadObjectRecursive(const Json &object, const Engine::Transform &parentTransform) {
     assert(object.is_object());
     assert(object.contains("type"));
 
@@ -143,9 +143,9 @@ LevelObjectData ReadObjectRecursive(const json &object, const Engine::Transform 
     result.transform = ComposeTransform(parentTransform, ReadBlenderTransform(object));
 
     if (object.contains("children") && object.at("children").is_array()) {
-        const json &children = object.at("children");
+        const Json &children = object.at("children");
         result.children.reserve(children.size());
-        for (const json &child : children) {
+        for (const Json &child : children) {
             if (!child.is_object() || !child.contains("type")) {
                 continue;
             }
@@ -183,7 +183,7 @@ bool ReadBoolText(const std::string &value) {
 }
 
 // JSONから、プレイヤーの開始位置と向きを読み取る。
-LevelSpawnPointData ReadSpawnPointFromJson(const json &object) {
+LevelSpawnPointData ReadSpawnPointFromJson(const Json &object) {
     LevelSpawnPointData spawnPoint;
     if (!object.contains("spawn_point")) {
         return spawnPoint;
@@ -193,7 +193,7 @@ LevelSpawnPointData ReadSpawnPointFromJson(const json &object) {
         spawnPoint.enabled = true;
         spawnPoint.type = object.at("spawn_point").get<std::string>();
     } else if (object.at("spawn_point").is_object()) {
-        const json &source = object.at("spawn_point");
+        const Json &source = object.at("spawn_point");
         spawnPoint.enabled = source.value("enabled", true);
         spawnPoint.type = source.value("type", "Player");
     } else if (object.at("spawn_point").is_boolean()) {
@@ -209,17 +209,17 @@ void ApplySceneProperty(const std::string &line, LevelObjectData &object, Engine
     using Apply =
         void (*)(LevelObjectData &, Engine::Transform &, const std::string &, const Engine::Vector3 &, const char *);
     struct Property { const char *key; bool vector; Apply apply; };
-    static constexpr Apply disabled = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
-                                         const Engine::Vector3 &, const char *key) {
+    static constexpr Apply kDisabled = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
+                                          const Engine::Vector3 &, const char *key) {
         o.disabled = ReadBoolText(ReadTextValueFromLine(line,key));
     };
-    static constexpr Apply spawn = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
-                                      const Engine::Vector3 &, const char *key) {
+    static constexpr Apply kSpawn = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
+                                       const Engine::Vector3 &, const char *key) {
         const auto value = ReadTextValueFromLine(line,key);
         o.spawnPoint.enabled = true;
         o.spawnPoint.type = value.empty() ? "Player" : value;
     };
-    static constexpr std::array<Property, 11> properties{{
+    static constexpr std::array<Property, 11> kProperties{{
         {"T", true,
          [](LevelObjectData &, Engine::Transform &t, const std::string &, const Engine::Vector3 &v, const char *) {
              t.translate = ConvertBlenderVector(v);
@@ -254,12 +254,12 @@ void ApplySceneProperty(const std::string &line, LevelObjectData &object, Engine
              o.collider.size = ConvertBlenderVector(v);
              o.collider.enabled = true;
          }},
-        {"D", false, disabled},
-        {"DISABLED", false, disabled},
-        {"SP", false, spawn},
-        {"SPAWN", false, spawn},
+        {"D", false, kDisabled},
+        {"DISABLED", false, kDisabled},
+        {"SP", false, kSpawn},
+        {"SPAWN", false, kSpawn},
     }};
-    for (const auto &property : properties) {
+    for (const auto &property : kProperties) {
         Engine::Vector3 value{};
         const bool matches = property.vector ? ReadVector3FromLine(line,property.key,value)
                                              : line.rfind(std::string(property.key)+" ",0) == 0;
@@ -372,7 +372,7 @@ bool LevelDataLoader::Load(const std::string &filePath, LevelData &outLevelData,
             return false;
         }
 
-        json deserialized;
+        Json deserialized;
         file >> deserialized;
 
         if (!deserialized.is_object() || !deserialized.contains("name") || !deserialized.contains("objects") ||
@@ -384,11 +384,11 @@ bool LevelDataLoader::Load(const std::string &filePath, LevelData &outLevelData,
         }
 
         outLevelData.name = deserialized.at("name").get<std::string>();
-        const json &objects = deserialized.at("objects");
+        const Json &objects = deserialized.at("objects");
         outLevelData.objects.reserve(objects.size());
         const Engine::Transform rootTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
-        for (const json &object : objects) {
+        for (const Json &object : objects) {
             if (!object.is_object() || !object.contains("type")) {
                 if (outStatus) {
                     *outStatus = "Level load failed: object without type.";

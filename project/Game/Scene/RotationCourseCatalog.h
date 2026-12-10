@@ -22,7 +22,7 @@ struct Definition {
     int resultPage;
     Guide guide;
 };
-inline constexpr std::array<Definition, 8> Catalog{{
+inline constexpr std::array<Definition, 8> kCatalog{{
     {"trial", "rotationTrial.txt", 4, LegacyGuide("Resources/UI/campaign/rotation-trial.png")},
     {"harbor", "rotationHarbor.txt", 0, CampaignGuide("Resources/UI/campaign/objective-0.png")},
     {"kingdom", "rotationKingdom.txt", 1, CampaignGuide("Resources/UI/campaign/objective-1.png")},
@@ -35,11 +35,11 @@ inline constexpr std::array<Definition, 8> Catalog{{
 
 // 起動引数はファイル・手帳・操作UIを含む同じコース定義へ解決する。
 constexpr const Definition &Get(const std::string_view &key) {
-    for (const auto &definition : Catalog) {
+    for (const auto &definition : kCatalog) {
         if (definition.key == key) {
             return definition;
         }
     }
-    return Catalog.front();
+    return kCatalog.front();
 }
 } // namespace RotationCourses

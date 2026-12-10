@@ -181,8 +181,8 @@ void PostProcessRenderer::Initialize(DirectXCommon *dxCommon, const Vector4 &cle
     psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
     // シェーダー名だけを変え、全エフェクトのPSOを同じ設定・生成手順で準備する。
-    for (size_t index = 0; index < PostEffects::Catalog.size(); ++index) {
-        const auto shader = dxCommon->CompileShader(PostEffects::Catalog[index].shader, L"ps_6_0");
+    for (size_t index = 0; index < PostEffects::kCatalog.size(); ++index) {
+        const auto shader = dxCommon->CompileShader(PostEffects::kCatalog[index].shader, L"ps_6_0");
         psoDesc.PS = {shader->GetBufferPointer(), shader->GetBufferSize()};
         hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineStates_[index]));
         dxCommon->CheckGraphicsResult(hr, "Create post effect pipeline");
@@ -317,7 +317,7 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
     }
 
     const auto effectIndex = PostEffects::Index(postEffectMode_);
-    const auto &effect = PostEffects::Catalog[effectIndex];
+    const auto &effect = PostEffects::kCatalog[effectIndex];
     const bool usesDepth = effect.usesDepth && depthStencilResource_;
     if (usesDepth) {
         GraphicsHelpers::Transition(cmdList, depthStencilResource_, D3D12_RESOURCE_STATE_DEPTH_WRITE,

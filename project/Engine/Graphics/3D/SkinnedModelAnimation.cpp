@@ -11,18 +11,18 @@
 #include "json.hpp"
 
 namespace Engine {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 namespace {
-json ToJson(const Vector3 &value) {
-    return json::array({value.x, value.y, value.z});
+Json ToJson(const Vector3 &value) {
+    return Json::array({value.x, value.y, value.z});
 }
 
-json ToJson(const Quaternion &value) {
-    return json::array({value.x, value.y, value.z, value.w});
+Json ToJson(const Quaternion &value) {
+    return Json::array({value.x, value.y, value.z, value.w});
 }
 
 // 配列から3成分の値を取り出し、欠損時は既定値で補う。
-Vector3 ReadVector3(const json &value, const Vector3 &fallback) {
+Vector3 ReadVector3(const Json &value, const Vector3 &fallback) {
     if (!value.is_array() || value.size() < 3) {
         return fallback;
     }
@@ -30,7 +30,7 @@ Vector3 ReadVector3(const json &value, const Vector3 &fallback) {
 }
 
 // 配列から回転クォータニオンを読み、利用可能な値へ整える。
-Quaternion ReadQuaternion(const json &value, const Quaternion &fallback) {
+Quaternion ReadQuaternion(const Json &value, const Quaternion &fallback) {
     if (!value.is_array() || value.size() < 4) {
         return fallback;
     }
@@ -590,7 +590,7 @@ bool SkinnedModel::SaveMotion(const std::string &filePath) {
             std::filesystem::create_directories(outputPath.parent_path());
         }
 
-        json root;
+        Json root;
         root["version"] = 1;
         root["type"] = "CG2Motion";
         root["modelName"] = name_;
@@ -598,17 +598,17 @@ bool SkinnedModel::SaveMotion(const std::string &filePath) {
         root["motion"]["duration"] = motionData.duration;
         root["motion"]["active"] = activeMotionIndex_;
 
-        json jointsJson = json::array();
+        Json jointsJson = Json::array();
         for (const auto &joint : joints_) {
             jointsJson.push_back({{"name", joint.name}, {"parent", joint.parentIndex}});
         }
         root["skeleton"]["joints"] = jointsJson;
 
-        json animationsJson = json::array();
+        Json animationsJson = Json::array();
         for (const auto &jointAnimation : motionData.jointAnimations) {
-            json jointJson;
+            Json jointJson;
             jointJson["name"] = jointAnimation.name;
-            jointJson["keyframes"] = json::array();
+            jointJson["keyframes"] = Json::array();
 
             for (const auto &keyframe : jointAnimation.keyframes) {
                 jointJson["keyframes"].push_back({{"time", keyframe.time},
@@ -645,10 +645,10 @@ bool SkinnedModel::LoadMotion(const std::string &filePath) {
             return false;
         }
 
-        json root;
+        Json root;
         file >> root;
 
-        const json &motionJson = root.contains("motion") ? root.at("motion") : root;
+        const Json &motionJson = root.contains("motion") ? root.at("motion") : root;
 
         MotionData loadedMotion;
         loadedMotion.name = motionJson.value("name", std::filesystem::path(filePath).stem().string());
@@ -682,13 +682,13 @@ bool SkinnedModel::LoadMotion(const std::string &filePath) {
                 for (const auto &keyframeJson : jointJson.at("keyframes")) {
                     JointKeyframe keyframe;
                     keyframe.time = keyframeJson.value("time", 0.0f);
-                    keyframe.translation = ReadVector3(keyframeJson.value("translation", json::array()),
+                    keyframe.translation = ReadVector3(keyframeJson.value("translation", Json::array()),
                                                        joints_[static_cast<size_t>(jointIndex)].translation);
-                    keyframe.rotation = ReadVector3(keyframeJson.value("rotation", json::array()),
+                    keyframe.rotation = ReadVector3(keyframeJson.value("rotation", Json::array()),
                                                     joints_[static_cast<size_t>(jointIndex)].rotation);
-                    keyframe.scale = ReadVector3(keyframeJson.value("scale", json::array()),
+                    keyframe.scale = ReadVector3(keyframeJson.value("scale", Json::array()),
                                                  joints_[static_cast<size_t>(jointIndex)].scale);
-                    keyframe.rotationQuat = ReadQuaternion(keyframeJson.value("rotationQuat", json::array()),
+                    keyframe.rotationQuat = ReadQuaternion(keyframeJson.value("rotationQuat", Json::array()),
                                                            joints_[static_cast<size_t>(jointIndex)].rotationQuat);
                     keyframe.isQuaternion = keyframeJson.value("isQuaternion", false);
                     jointAnimation.keyframes.push_back(keyframe);

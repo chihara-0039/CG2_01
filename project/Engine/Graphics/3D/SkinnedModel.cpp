@@ -172,11 +172,10 @@ void SkinnedModel::ResetPose() {
     for (size_t i = 0; i < joints_.size(); ++i) {
         joints_[i].scale = {1.0f, 1.0f, 1.0f};
 
-        static constexpr std::array<std::pair<std::string_view, Vector3>, 2> shoulders{{
-            {"LeftShoulder", {0,0,1.3f}}, {"RightShoulder", {0,0,-1.3f}}
-        }};
+        static constexpr std::array<std::pair<std::string_view, Vector3>, 2> kShoulders{
+            {{"LeftShoulder", {0, 0, 1.3f}}, {"RightShoulder", {0, 0, -1.3f}}}};
         joints_[i].rotation = {0,0,0};
-        for (const auto &[name, rotation] : shoulders) {
+        for (const auto &[name, rotation] : kShoulders) {
             if (joints_[i].name == name) {
                 joints_[i].rotation = rotation;
                 break;
@@ -412,8 +411,8 @@ void SkinnedModel::AddExplorerOutfit() {
                 break;
             }
         }
-        static constexpr std::array<std::string_view, 3> skinJoints{{"Head", "Neck", "Hand"}};
-        for (const auto part : skinJoints) {
+        static constexpr std::array<std::string_view, 3> kSkinJoints{{"Head", "Neck", "Hand"}};
+        for (const auto part : kSkinJoints) {
             if (name.find(part) != std::string::npos) {
                 v.color = skin;
                 break;
@@ -428,7 +427,7 @@ void SkinnedModel::AddExplorerOutfit() {
         }
     };
     auto cylinder = [&](const Vector3 &c, float radius, float height, float flatten, int bone, const Vector4 &color) {
-        constexpr int segments = 20;
+        constexpr int kSegments = 20;
         auto triangle = [&](const Vector3 &a, const Vector3 &b, const Vector3 &d, const Vector3 &normal) {
             for (auto p : {a, b, d}) {
                 SkinnedVertexData v{};
@@ -441,8 +440,8 @@ void SkinnedModel::AddExplorerOutfit() {
                 skinnedVertices_.push_back(v);
             }
         };
-        for (int i = 0; i < segments; ++i) {
-            const float a = i * Math::kTwoPi / segments, b = (i + 1) * Math::kTwoPi / segments;
+        for (int i = 0; i < kSegments; ++i) {
+            const float a = i * Math::kTwoPi / kSegments, b = (i + 1) * Math::kTwoPi / kSegments;
             Vector3 p{c.x + radius * std::cos(a), c.y - height * .5f, c.z + radius * flatten * std::sin(a)};
             Vector3 q{c.x + radius * std::cos(b), p.y, c.z + radius * flatten * std::sin(b)};
             Vector3 r{p.x, c.y + height * .5f, p.z}, s{q.x, r.y, q.z};
@@ -482,10 +481,9 @@ void SkinnedModel::SmoothWeights() {
             float ramp;
             bool spineFirst;
         };
-        static constexpr std::array<BlendRule, 2> rules{{
-            {1,0,std::nullopt,1.f,.2f,true}, {0,1,.85f,std::nullopt,.1f,false}
-        }};
-        for (const auto &rule : rules) {
+        static constexpr std::array<BlendRule, 2> kRules{
+            {{1, 0, std::nullopt, 1.f, .2f, true}, {0, 1, .85f, std::nullopt, .1f, false}}};
+        for (const auto &rule : kRules) {
             if (rule.primary == primaryJoint && (!rule.minimum || pos.y > *rule.minimum) &&
                 (!rule.maximum || pos.y < *rule.maximum)) {
                 const float spineWeight = std::clamp((pos.y - .8f) / rule.ramp, 0.f, 1.f);

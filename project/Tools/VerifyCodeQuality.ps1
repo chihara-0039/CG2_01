@@ -1,6 +1,7 @@
-﻿# 静的監査とCPU回帰テストをまとめて実行する。-BuildGameで本体のビルドも追加する。
+﻿# 静的監査とCPU回帰テストを実行する。-BuildGameで本体、-CheckNamingでC++命名検査も追加する。
 param(
     [switch]$BuildGame,
+    [switch]$CheckNaming,
     [ValidateSet('Debug', 'Development', 'Release')][string]$Configuration = 'Development'
 )
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,12 @@ if (!$msbuild) {
 
 Push-Location $repoRoot
 try {
+    if ($CheckNaming) {
+        & $python project/Tools/CheckCppNaming.py
+        if ($LASTEXITCODE -ne 0) {
+            throw 'C++の命名検査に失敗しました。generated/naming-check/report.jsonを確認してください。'
+        }
+    }
     foreach ($audit in @('AuditSourceStyle', 'AuditEncapsulation', 'AuditArchitecture')) {
         & $python "project/Tools/$audit.py" --check --report "generated/code-review/$audit.json"
         if ($LASTEXITCODE -ne 0) {

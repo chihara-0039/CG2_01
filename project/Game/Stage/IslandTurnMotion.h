@@ -6,7 +6,7 @@
 // マップの90度回転後に、描画だけを元の位置から確定位置まで補間する。
 class IslandTurnMotion {
   public:
-    static constexpr float Duration = IslandTurnTuning{}.baseDuration;
+    static constexpr float kDuration = IslandTurnTuning{}.baseDuration;
     void ApplyTuning(const IslandTurnTuning &tuning) { tuning_ = tuning; }
     // 確定済みの地形を逆向き90度の表示から開始する。
     void Begin(bool reverse, int regionSize = 13) {
@@ -50,7 +50,7 @@ class IslandTurnMotion {
 
   private:
     IslandTurnTuning tuning_;
-    float elapsed_ = Duration, direction_ = 1;
-    float duration_ = Duration;
+    float elapsed_ = kDuration, direction_ = 1;
+    float duration_ = kDuration;
     bool active_ = false;
 };

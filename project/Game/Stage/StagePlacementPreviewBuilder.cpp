@@ -39,7 +39,7 @@ PreviewStyle ResolvePreviewStyle(const StageMap &stageMap, const StagePlacementP
         Engine::Vector4 color;
         decltype(&Models::wall) model;
     };
-    static constexpr std::array<Definition, 7> definitions{{
+    static constexpr std::array<Definition, 7> kDefinitions{{
         {BlockType::Wall, {1, .4f, .4f, .4f}, &Models::wall},
         {BlockType::TransparentBlock, {1, 1, 1, .4f}, &Models::wall},
         {BlockType::Ladder, {.4f, 1, .4f, .4f}, &Models::ladder},
@@ -49,7 +49,7 @@ PreviewStyle ResolvePreviewStyle(const StageMap &stageMap, const StagePlacementP
         {BlockType::CrumblingFloor, {.8f, .6f, .4f, .4f}, &Models::crumble},
     }};
     style.canPreview = false;
-    for (const auto &definition : definitions) {
+    for (const auto &definition : kDefinitions) {
         if (definition.type == type) {
             style.color = definition.color;
             style.model = models.*definition.model;
