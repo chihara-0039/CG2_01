@@ -22,9 +22,10 @@ struct Chip {
     Vector4 color;
     int interval;
 };
-inline constexpr Chip SnowChip{Particle::Type::Debris,7,.035f,.035f,.8f,.25f,.18f,{.94f,.98f,1,.8f},3};
-inline constexpr Chip IceChip{Particle::Type::Debris,7,.035f,.035f,.8f,.25f,.18f,{.65f,.88f,1,.7f},1};
-inline constexpr Chip WaterDrop{Particle::Type::Accent,0,.025f,.02f,2.5f,.22f,.13f,{.48f,.76f,.86f,.55f},1};
+inline constexpr Chip SnowChip{Particle::Type::Debris,ParticleShape::kStone,.035f,.035f,.8f,.25f,.18f,{.94f,.98f,1,.8f},3};
+inline constexpr Chip IceChip{Particle::Type::Debris,ParticleShape::kStone,.035f,.035f,.8f,.25f,.18f,{.65f,.88f,1,.7f},1};
+inline constexpr Chip WaterDrop{
+    Particle::Type::Accent, ParticleShape::kCircle, .025f, .02f, 2.5f, .22f, .13f, {.48f, .76f, .86f, .55f}, 1};
 struct Dust {
     Vector4 color;
     float lift;

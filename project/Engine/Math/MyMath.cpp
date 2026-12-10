@@ -1,4 +1,5 @@
 #include "MyMath.h"
+#include "MathConstants.h"
 #include <cassert>
 #include <cmath>
 
@@ -367,7 +368,7 @@ Vector3 ToEuler(const Quaternion &quaternion) {
 
     float sinPitch = 2.0f * (quaternion.w * quaternion.y - quaternion.z * quaternion.x);
     if (std::abs(sinPitch) >= 1.0f) {
-        euler.y = std::copysign(3.14159265f / 2.0f, sinPitch);
+        euler.y = std::copysign(Math::kPi / 2.0f, sinPitch);
     } else {
         euler.y = std::asin(sinPitch);
     }

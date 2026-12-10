@@ -1,4 +1,5 @@
 #include "SkinningEditorController.h"
+#include "MathConstants.h"
 #include "Player.h"
 #include "Object3dCommon.h"
 #include "DirectXCommon.h"
@@ -522,7 +523,7 @@ bool SkinningEditorController::SaveSceneObjects(const std::string &filePath) {
             }
             // LevelDataLoaderと保存形式を共有するため、Y-up/ラジアンから
             // Blender互換のZ-up/度へ逆変換して書き出す。
-            constexpr float kRadiansToDegrees = 180.0f / 3.1415926535f;
+            constexpr float kRadiansToDegrees = 180.0f / Math::kPi;
             const Vector3 &position = sceneObject.transform.translate;
             const Vector3 &rotation = sceneObject.transform.rotate;
             const Vector3 &scale = sceneObject.transform.scale;

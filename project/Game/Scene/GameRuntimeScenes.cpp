@@ -1,4 +1,5 @@
 ﻿// シーンの入退場、切り替え要求、各シーン更新関数への振り分けを管理する。
+#include "MathConstants.h"
 #include "GameRuntime.h"
 #include "../Environment/WeatherPresetManager.h"
 #include "../Stage/StageFootSurface.h"
@@ -100,7 +101,7 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     // 4つのキーの間で補間する。最後のキーは最初のキーと同じ値なので、ループが途切れない。
     const EnvironmentKey &from = keys[keyIndex];
     const EnvironmentKey &to = keys[keyIndex + 1];
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     const float sunAngle = kPi * 0.5f + cycle * kPi * 2.0f;
     const float sunAltitude = std::sin(sunAngle);
     const float moonAngle = sunAngle + kPi;

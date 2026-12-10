@@ -1,4 +1,5 @@
 #include "SkinnedObject.h"
+#include "MathConstants.h"
 #include "MyMath.h"
 #include "externals/imgui/imgui.h"
 #include <algorithm>
@@ -162,7 +163,7 @@ std::vector<ModelVertexData> CreateJointMarkerVertices() {
     std::vector<ModelVertexData> vertices;
     constexpr int kLatitudeSegments = 8;
     constexpr int kLongitudeSegments = 12;
-    constexpr float kPi = 3.14159265358979323846f;
+    constexpr float kPi = Math::kPi;
     vertices.reserve(kLatitudeSegments * kLongitudeSegments * 6);
 
     const auto spherePoint = [](float latitude, float longitude) {
@@ -360,11 +361,11 @@ void SkinnedObject::Update(DirectXCommon *dxCommon, const Matrix4x4 &lightVP) {
     // playAnimation_ は組み込みテスト用、playCustomAnimation_ は glTF/自作モーション用。
     if (playAnimation_) {
         // 60FPS想定で時間を進める
-        animationTime_ += (1.0f / 60.0f);
+        animationTime_ += (SimulationTime::kFixedDeltaSeconds);
         skinnedModel_->ApplyTestAnimation(animationTime_, animationSpeed_);
     } else if (playCustomAnimation_) {
         // カスタムキーフレームモーションの再生
-        const float deltaTime = (1.0f / 60.0f) * animationSpeed_;
+        const float deltaTime = (SimulationTime::kFixedDeltaSeconds)*animationSpeed_;
         animationTime_ += deltaTime;
         float motionDuration = skinnedModel_->GetMotionDuration();
         if (!std::isfinite(motionDuration) || motionDuration <= 0.0f) {
@@ -382,7 +383,7 @@ void SkinnedObject::Update(DirectXCommon *dxCommon, const Matrix4x4 &lightVP) {
 
         if (playBlendAnimation_) {
             // モーション切り替え時は、現在のモーションからターゲットへ一定時間で補間する。
-            blendElapsed_ += 1.0f / 60.0f;
+            blendElapsed_ += SimulationTime::kFixedDeltaSeconds;
             blendRate_ = blendDuration_ > 0.0f ? std::clamp(blendElapsed_ / blendDuration_, 0.0f, 1.0f) : 1.0f;
             skinnedModel_->ApplyMotionBlend(blendFromMotionIndex_, blendTargetMotionIndex_, currentKeyframeTime_,
                                             blendRate_);

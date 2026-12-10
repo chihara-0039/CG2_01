@@ -1,4 +1,5 @@
 ﻿#include "StartIntro.h"
+#include "MathConstants.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -51,8 +52,8 @@ Sound::SoundData StartIntro::MakeTone(bool landing) {
         const float white = static_cast<float>((noise >> 8) & 65535) / 32767.5f - 1;
         filtered += .045f * (white - filtered);
         phase += 6.28318530718 * (landing ? 95 * std::exp(-time * 9) : 180) / 44100;
-        const float envelope = landing ? (std::min)(time / .008f, 1.0f) * std::exp(-time * 12)
-                                       : std::sin(time / duration * 3.14159265359f);
+        const float envelope =
+            landing ? (std::min)(time / .008f, 1.0f) * std::exp(-time * 12) : std::sin(time / duration * Math::kPi);
         // 位相はdoubleで蓄積し、波形を音量計算へ渡す時点でfloatへ明示変換する。
         const float wave = static_cast<float>(std::sin(phase));
         const float value = landing ? .65f * wave + filtered : filtered;
@@ -159,7 +160,7 @@ void StartIntro::UpdateSprites() {
     }
     // Star streaks open outward during acceleration and disappear before landing.
     const float cruise = std::clamp(elapsed_ / StageArrival::kOrbitDuration, 0.0f, 1.0f);
-    const float speed = std::sin(cruise * 3.14159265359f);
+    const float speed = std::sin(cruise * Math::kPi);
     for (size_t i = 0; i < trailStars_.size(); ++i) {
         const float index = static_cast<float>(i), angle = index * 2.39996323f;
         const float phase = std::fmod(elapsed_ * .7f + index * .137f, 1.0f);
@@ -167,14 +168,14 @@ void StartIntro::UpdateSprites() {
             {640 + std::cos(angle) * (200 + phase * 570), 360 + std::sin(angle) * (120 + phase * 350)});
         const float size = 9 + phase * 18;
         trailStars_[i]->SetSize({size, size * (1 + 2 * speed)});
-        trailStars_[i]->SetRotation(angle - 1.5707963f);
+        trailStars_[i]->SetRotation(angle - Math::kHalfPi);
         trailStars_[i]->SetColor({.65f + .35f * (i % 2), .85f, 1, speed * (1 - phase)});
         trailStars_[i]->Update();
     }
     // 半透明の雲が左右へ流れ、奥のステージと手前のプレイヤーを開示する。
     const float spread = std::clamp((elapsed_ - .35f) / 2.1f, 0.0f, 1.0f);
     for (size_t i = 0; i < clouds_.size(); ++i) {
-        const float angle = static_cast<float>(i) * .78539816339f;
+        const float angle = static_cast<float>(i) * Math::kQuarterPi;
         clouds_[i]->SetPosition(
             {640 + std::cos(angle) * (120 + 1150 * spread), 360 + std::sin(angle) * (80 + 650 * spread)});
         clouds_[i]->SetSize({1050, 650});

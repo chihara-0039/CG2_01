@@ -1,4 +1,5 @@
 #include "SkinningEditorController.h"
+#include "MathConstants.h"
 #include "Player.h"
 #include "Object3dCommon.h"
 #include "DirectXCommon.h"
@@ -173,7 +174,7 @@ void SkinningEditorController::DrawImGuiTimeline() {
 
         // 現在の Translation / Rotation (度数法) を表示
         if (i < joints.size()) {
-            const float rad2deg = 180.0f / 3.14159265f;
+            const float rad2deg = 180.0f / Math::kPi;
             ImGui::Text("T:(%.1f, %.1f) R:(%.0f, %.0f, %.0f)", joints[i].translation.x, joints[i].translation.y,
                         joints[i].rotation.x * rad2deg, joints[i].rotation.y * rad2deg, joints[i].rotation.z * rad2deg);
         }
@@ -370,20 +371,20 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         ImGui::DragFloat3("Weapon Scale", &weaponAttachmentTransform_.scale.x, 0.01f, 0.01f, 5.0f, "%.2f");
     weaponPoseChanged |= ImGui::DragFloat3("Weapon Grip Point", &weaponGripPoint_.x, 0.01f, -10.0f, 10.0f, "%.2f");
     if (ImGui::Button("Reset Weapon Transform", ImVec2(-FLT_MIN, 24.0f))) {
-        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {1.5707963f, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
         // 柄の端ではなく握りの中央が右手ジョイントへ重なる位置。
         weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Recommended Sword Pose", ImVec2(-FLT_MIN, 24.0f))) {
-        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {1.5707963f, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
         // 柄の端ではなく握りの中央が右手ジョイントへ重なる位置。
         weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::TextDisabled("90-degree correction presets:");
     if (ImGui::Button("Rotate Z +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {0.0f, 0.0f, 1.5707963f};
+        weaponAttachmentTransform_.rotate = {0.0f, 0.0f, Math::kHalfPi};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -392,7 +393,7 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Rotate X +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {1.5707963f, 0.0f, 0.0f};
+        weaponAttachmentTransform_.rotate = {Math::kHalfPi, 0.0f, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -401,7 +402,7 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Rotate Y +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {0.0f, 1.5707963f, 0.0f};
+        weaponAttachmentTransform_.rotate = {0.0f, Math::kHalfPi, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -591,8 +592,8 @@ void SkinningEditorController::DrawBoneTransformPanel() {
         ImGui::Separator();
 
         // 回転スライダー (ラジアン ↔ 度数法 で変換して表示)
-        const float deg2rad = 3.14159265f / 180.0f;
-        const float rad2deg = 180.0f / 3.14159265f;
+        const float deg2rad = Math::kPi / 180.0f;
+        const float rad2deg = 180.0f / Math::kPi;
         Vector3 rotDeg = {joint.rotation.x * rad2deg, joint.rotation.y * rad2deg, joint.rotation.z * rad2deg};
 
         ImGui::Text("Rotation (Degrees):");

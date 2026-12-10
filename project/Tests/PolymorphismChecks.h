@@ -14,7 +14,9 @@ class DestructionProbe final : public ParticleMotion {
   public:
     explicit DestructionProbe(bool &destroyed) : destroyed_(destroyed) {}
     ~DestructionProbe() override { destroyed_ = true; }
-    void Update(Particle &particle, float deltaTime) const override { particle.transform.translate.x += deltaTime; }
+    void Update(Particle &particle, float deltaTime, const ParticleMotionTuning &) const override {
+        particle.transform.translate.x += deltaTime;
+    }
 
   private:
     bool &destroyed_;

@@ -1,4 +1,5 @@
 #include "../Stage/StageParticleCollisionWorld.h"
+#include "MathConstants.h"
 #include "WeatherRuntimeController.h"
 
 #include <algorithm>
@@ -106,7 +107,8 @@ bool WeatherRuntimeController::Update(const UpdateContext &context) {
     }
 
     const StageParticleCollisionWorld collisionWorld(context.stage);
-    context.particles.Update(1.0f / 60.0f, context.view, context.projection, context.focusPosition, &collisionWorld);
+    context.particles.Update(SimulationTime::kFixedDeltaSeconds, context.view, context.projection,
+                             context.focusPosition, &collisionWorld);
     return context.particles.ConsumeStormLightningFlash();
 }
 

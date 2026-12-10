@@ -415,6 +415,24 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleEmissionTuning.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Math\MathConstants.h">
+      <Filter>Engine\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageGridMetrics.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Stage\StageCellTuning.h">
+      <Filter>Game\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Utility\EditorCameraTuning.h">
+      <Filter>Engine\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleMotionTuning.h">
+      <Filter>Engine\Graphics\Particle</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Graphics\3D\GltfScalarCatalog.h">
       <Filter>Engine\Graphics\3D</Filter>
     </ClInclude>
@@ -936,5 +954,8 @@
     <ClInclude Include="Engine\Graphics\GraphicsHelpers.h" />
     <ClInclude Include="Engine\Graphics\GraphicsLayouts.h" />
     <ClInclude Include="Game\Collision\StageCellBounds.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\shaders\hlsl\ParticleShapeIds.hlsli" />
   </ItemGroup>
 </Project>

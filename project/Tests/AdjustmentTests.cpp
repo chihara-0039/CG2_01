@@ -145,6 +145,34 @@ int main(int argc, char **argv) {
     assert(settings.Save(path) && settings.Load(path));
     std::cout << "PASS: invalid UI values, external edit conflicts, partial files, reset and roundtrip\n";
 
+    // 外部保存の自動反映、未保存のUI編集の保護、不正ファイルからの復帰を確認する。
+    auto reloaded = Read(path);
+    reloaded["values"]["editor_camera"]["mouseOrbit"] = .012;
+    reloaded["values"]["stage_cells"]["crumbleSeconds"] = .4;
+    reloaded["values"]["particle_motion"]["debrisGravity"] = 6;
+    reloaded["values"]["particle_landing_dust"]["landingCount"] = 18;
+    Write(path, reloaded);
+    assert(settings.ReloadIfChanged());
+    assert(settings.EditorCamera().mouseOrbit == .012f && settings.StageCells().crumbleSeconds == .4f);
+    assert(settings.ParticleMotion().debrisGravity == 6 && settings.ParticleEmission().landingCount == 18);
+    assert(!settings.ReloadIfChanged());
+    assert(settings.Set(jump, .31));
+    reloaded["values"]["player"]["jumpSpeed"] = .29;
+    Write(path, reloaded);
+    assert(!settings.ReloadIfChanged() && settings.Player().jumpSpeed == .31f);
+    assert(settings.Load(path) && settings.Player().jumpSpeed == .29f);
+    {
+        std::ofstream broken(path);
+        broken << "{ invalid";
+    }
+    assert(!settings.ReloadIfChanged() && settings.Player().jumpSpeed == .29f);
+    reloaded["values"]["player"]["jumpSpeed"] = .28;
+    Write(path, reloaded);
+    assert(settings.ReloadIfChanged() && settings.Player().jumpSpeed == .28f);
+    assert(!settings.Set(Find(settings, "particle_landing_dust", "landingCount"), 2.5));
+    assert(!settings.Set(Find(settings, "particle_motion", "dustDrag"), 0));
+    std::cout << "PASS: hot reload, unsaved edit protection, malformed file recovery and engine tuning\n";
+
     // 配布する実ファイルも、定義数の一致と従来値の維持を確認する。
     assert(settings.Load("project/Resources/Settings/gameplay_tuning.json"));
     size_t shipped = 0;

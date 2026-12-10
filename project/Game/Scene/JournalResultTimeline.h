@@ -3,6 +3,21 @@
 #include <cmath>
 
 namespace JournalResult {
+// 本とハンコを同じ時刻表へ合わせ、印影を残すタイミングを明示する。
+inline constexpr float kStampApproachStart = 1.72f;
+inline constexpr float kStampApproachSeconds = .48f;
+inline constexpr float kStampRetreatStart = 2.36f;
+inline constexpr float kStampRetreatSeconds = .62f;
+inline constexpr float kStampRetreatEnd = 2.98f;
+inline constexpr float kStampRestZ = -9.f;
+inline constexpr float kStampTravelZ = 8.64f;
+inline constexpr float kStampImpactZ = -.36f;
+inline constexpr float kBookRiseSeconds = .65f;
+inline constexpr float kBookOpenStart = .45f;
+inline constexpr float kBookOpenSeconds = 1.15f;
+inline constexpr float kPressDamping = 15.f;
+inline constexpr float kShakeFrequency = 54.f;
+inline constexpr float kShakeDamping = 11.f;
 constexpr float kImpact = 2.20f, kReady = 3.15f;
 inline float Smooth(float t) {
     t = std::clamp(t, 0.0f, 1.0f);
@@ -15,17 +30,18 @@ struct Frame {
 // 経過時間から、手帳の開き・ハンコの位置・印影・入力解禁を求める。
 inline Frame Evaluate(float t) {
     t = (std::max)(t, 0.0f);
-    const float approach = std::clamp((t - 1.72f) / .48f, 0.0f, 1.0f);
-    const float lift = Smooth((t - 2.36f) / .62f);
-    const float z = t < kImpact ? -9 + 8.64f * approach * approach * approach : -.36f - 8.64f * lift;
+    const float approach = std::clamp((t - kStampApproachStart) / kStampApproachSeconds, 0.0f, 1.0f);
+    const float lift = Smooth((t - kStampRetreatStart) / kStampRetreatSeconds);
+    const float z = t < kImpact ? kStampRestZ + kStampTravelZ * approach * approach * approach
+                                : kStampImpactZ - kStampTravelZ * lift;
     const float age = (std::max)(t - kImpact, 0.0f);
-    return {Smooth(t / .65f),
-            Smooth((t - .45f) / 1.15f),
+    return {Smooth(t / kBookRiseSeconds),
+            Smooth((t - kBookOpenStart) / kBookOpenSeconds),
             z,
-            t >= kImpact ? std::exp(-age * 15) : 0,
-            t >= kImpact ? std::sin(age * 54) * std::exp(-age * 11) : 0,
+            t >= kImpact ? std::exp(-age * kPressDamping) : 0,
+            t >= kImpact ? std::sin(age * kShakeFrequency) * std::exp(-age * kShakeDamping) : 0,
             t >= kImpact,
-            t >= 1.72f && t < 2.98f,
+            t >= kStampApproachStart && t < kStampRetreatEnd,
             t >= kReady};
 }
 inline bool Crossed(float before, float after, float event) {

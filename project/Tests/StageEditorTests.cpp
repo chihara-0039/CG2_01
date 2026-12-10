@@ -37,9 +37,11 @@
 #include "FullDataDrivenChecks.h"
 #include "FunctionReuseChecks.h"
 #include "ConstReferenceChecks.h"
+#include "MagicNumberChecks.h"
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    VerifyTuningConsumers();
     VerifyBorrowedCallbacks();
     VerifyFunctionReuse();
     VerifyDataDrivenInventory();

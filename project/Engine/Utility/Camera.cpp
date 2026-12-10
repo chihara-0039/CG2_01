@@ -29,6 +29,7 @@ void Camera::UpdateBlenderStyle(const Input *input, bool isGuiCaptured, HWND hwn
     const auto &mouse = input->GetMouseState();
     const auto &pad = input->GetGamePadState();
     CameraControlInput frame;
+    frame.tuning = editorTuning_;
     frame.enabled = GetActiveWindow() == hwnd && !isGuiCaptured;
     frame.middle = mouse.buttons[2];
     frame.shift = input->PushKey(DIK_LSHIFT);

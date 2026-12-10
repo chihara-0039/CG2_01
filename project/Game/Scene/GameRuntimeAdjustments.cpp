@@ -5,14 +5,34 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+// ディスク確認は毎フレーム行わず、外部ファイルを変更した時だけ実機能へ反映する。
+void GameRuntime::UpdateExternalAdjustments() {
+    constexpr auto kFilePollInterval = std::chrono::seconds(1);
+    const auto now = std::chrono::steady_clock::now();
+    if (now < nextAdjustmentReload_) {
+        return;
+    }
+    nextAdjustmentReload_ = now + kFilePollInterval;
+    if (adjustments_.ReloadIfChanged()) {
+        ApplyAdjustments();
+    }
+}
+
 // 読込・編集に成功した時だけ、各機能へ検証済みの値を渡す。
 void GameRuntime::ApplyAdjustments() {
+    stageMap_.ApplyCellTuning(adjustments_.StageCells());
+    backupMap_.ApplyCellTuning(adjustments_.StageCells());
+    if (camera) {
+        camera->ApplyEditorTuning(adjustments_.EditorCamera());
+    }
     if (player_) {
         player_->ApplyTuning(adjustments_.Player());
     }
     gameplayCameraController_.ApplyTuning(adjustments_.Camera(), adjustments_.CameraPresets(), adjustments_.DefaultCamera());
     if (particleManager) {
         particleManager->SetAppearance(adjustments_.Particles());
+        particleManager->SetMotionTuning(adjustments_.ParticleMotion());
+        particleManager->SetEmissionTuning(adjustments_.ParticleEmission());
     }
     if (stageRenderer_) {
         stageRenderer_->ApplyTurnTuning(adjustments_.Rotation());
@@ -29,12 +49,17 @@ void GameRuntime::VerifyExternalAdjustments() {
 #ifndef NDEBUG
 // Debug/Developmentの共通ツールバーから開き、同じ定義で編集と保存を行う。
 void GameRuntime::DrawAdjustmentEditor() {
+    constexpr float kWindowWidth = 740;
+    constexpr float kWindowHeight = 620;
+    constexpr float kValueFieldWidth = 180;
+    constexpr float kIntegerDragSpeed = .2f;
+    constexpr float kFloatDragSteps = 1000;
     if (!showAdjustmentEditor_) {
         return;
     }
     const auto display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos({display.x * .5f, display.y * .5f}, ImGuiCond_Appearing, {.5f, .5f});
-    ImGui::SetNextWindowSize({740, 620}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({kWindowWidth, kWindowHeight}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowBgAlpha(1);
     if (!ImGui::Begin("ゲーム調整 / 外部ファイル", &showAdjustmentEditor_)) {
         ImGui::End();
@@ -43,7 +68,8 @@ void GameRuntime::DrawAdjustmentEditor() {
     if (ImGui::IsWindowAppearing()) {
         ImGui::SetWindowFocus();
     }
-    ImGui::TextWrapped("数値を変えると実行中のゲームへ反映します。Altを押しながら操作してください。");
+    ImGui::TextWrapped(
+        "数値を変えると実行中のゲームへ反映します。外部ファイルの変更も約1秒で検出します。Altを押しながら操作してください。");
     ImGui::TextWrapped("移動は60Hz基準。回転時間は次の回転から、開始画角は次のステージ開始から反映します。");
     ImGui::Text("%s%s", GameAdjustments::File, adjustments_.Store().IsDirty() ? "  * 未保存" : "");
     if (ImGui::Button("保存")) {
@@ -109,17 +135,34 @@ void GameRuntime::DrawAdjustmentEditor() {
         if (d.group != group) {
             group = d.group;
             const std::pair<const char *, const char *> names[] = {
-                {"player", "プレイヤーの移動・アクション"}, {"camera_controls", "カメラの操作感度・注視点"},
-                {"island_rotation", "島の回転時間"}, {"camera_default", "未登録ステージの開始画角"},
-                {"camera_stage_0", "開始画角 / チュートリアル"}, {"camera_stage_1", "開始画角 / 標準ステージ1"},
-                {"camera_stage_2", "開始画角 / 標準ステージ2"}, {"camera_stage_3", "開始画角 / 標準ステージ3"},
-                {"camera_stage_7", "開始画角 / 探検ステージ"}, {"camera_stage_8", "開始画角 / 大型ステージ"},
-                {"footstep_dirt", "足元の粒子 / 土"}, {"footstep_stone", "足元の粒子 / 石"},
-                {"footstep_snow", "足元の粒子 / 雪"}, {"footstep_ice", "足元の粒子 / 氷"},
-                {"footstep_wet", "足元の粒子 / 水"}, {"firework_palette_0", "花火の配色 / オレンジ"},
-                {"firework_palette_1", "花火の配色 / 青"}, {"firework_palette_2", "花火の配色 / ピンク"},
-                {"firework_palette_3", "花火の配色 / 緑"}
-            };
+                {"player", "プレイヤーの移動・アクション"},
+                {"editor_camera", "編集カメラの感度"},
+                {"stage_cells", "足場ギミック・敵の行動"},
+                {"particle_motion", "粒子の軌道・拡縮・回転"},
+                {"particle_landing_dust", "粒子の発生 / 着地の煙"},
+                {"particle_storm_rain_splash", "粒子の発生 / 雨しぶき"},
+                {"particle_snow_impact", "粒子の発生 / 雪"},
+                {"particle_surface_contact", "粒子の発生 / 足元"},
+                {"particle_stone_debris", "粒子の発生 / 回転の煙と石片"},
+                {"particle_firework_burst", "粒子の発生 / 花火"},
+                {"camera_controls", "カメラの操作感度・注視点"},
+                {"island_rotation", "島の回転時間"},
+                {"camera_default", "未登録ステージの開始画角"},
+                {"camera_stage_0", "開始画角 / チュートリアル"},
+                {"camera_stage_1", "開始画角 / 標準ステージ1"},
+                {"camera_stage_2", "開始画角 / 標準ステージ2"},
+                {"camera_stage_3", "開始画角 / 標準ステージ3"},
+                {"camera_stage_7", "開始画角 / 探検ステージ"},
+                {"camera_stage_8", "開始画角 / 大型ステージ"},
+                {"footstep_dirt", "足元の粒子 / 土"},
+                {"footstep_stone", "足元の粒子 / 石"},
+                {"footstep_snow", "足元の粒子 / 雪"},
+                {"footstep_ice", "足元の粒子 / 氷"},
+                {"footstep_wet", "足元の粒子 / 水"},
+                {"firework_palette_0", "花火の配色 / オレンジ"},
+                {"firework_palette_1", "花火の配色 / 青"},
+                {"firework_palette_2", "花火の配色 / ピンク"},
+                {"firework_palette_3", "花火の配色 / 緑"}};
             const auto name = std::find_if(std::begin(names), std::end(names), [&](const auto &entry) { return group == entry.first; });
             const auto title = std::string(name != std::end(names) ? name->second : group) + "###" + group;
             groupOpen = ImGui::CollapsingHeader(title.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
@@ -130,15 +173,15 @@ void GameRuntime::DrawAdjustmentEditor() {
         ImGui::PushID(static_cast<int>(i));
         bool edited = false;
         double value = adjustments_.Store().Value(i);
-        ImGui::SetNextItemWidth(180);
+        ImGui::SetNextItemWidth(kValueFieldWidth);
         if (d.integer) {
             int frames = static_cast<int>(value);
-            edited = ImGui::DragInt("##value", &frames, .2f, static_cast<int>(d.minimum), static_cast<int>(d.maximum),
-                                    "%d", ImGuiSliderFlags_AlwaysClamp);
+            edited = ImGui::DragInt("##value", &frames, kIntegerDragSpeed, static_cast<int>(d.minimum),
+                                    static_cast<int>(d.maximum), "%d", ImGuiSliderFlags_AlwaysClamp);
             value = frames;
         } else {
             float number = static_cast<float>(value);
-            edited = ImGui::DragFloat("##value", &number, static_cast<float>((d.maximum - d.minimum) / 1000),
+            edited = ImGui::DragFloat("##value", &number, static_cast<float>((d.maximum - d.minimum) / kFloatDragSteps),
                                       static_cast<float>(d.minimum), static_cast<float>(d.maximum), "%.4f",
                                       ImGuiSliderFlags_AlwaysClamp);
             value = number;

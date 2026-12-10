@@ -1,4 +1,5 @@
 #include "ParticleManager.h"
+#include "MathConstants.h"
 #include "IParticleCollisionWorld.h"
 #include "ParticleAppearanceCatalog.h"
 #include "LightningDirectionCatalog.h"
@@ -9,8 +10,8 @@
 
 // 雨が地面へ当たる位置に、水しぶきの粒子を発生させる。
 void ParticleManager::EmitStormRainSplash(const Vector3 &pos, const Vector4 &color) {
-    constexpr int kDropCount = 3;
-    std::uniform_real_distribution<float> angleDistribution(0.0f, 6.2831853f);
+    const int kDropCount = static_cast<int>(emission_.rainDropCount);
+    std::uniform_real_distribution<float> angleDistribution(0.0f, Math::kTwoPi);
     std::uniform_real_distribution<float> speedDistribution(0.010f, 0.024f);
     std::uniform_real_distribution<float> lifeDistribution(0.10f, 0.20f);
 
@@ -20,10 +21,12 @@ void ParticleManager::EmitStormRainSplash(const Vector3 &pos, const Vector4 &col
         Particle splash;
         splash.type = Particle::Type::Splash;
         splash.transform.translate = pos;
-        splash.transform.scale = {0.025f, 0.055f, 1.0f};
+        splash.transform.scale = {emission_.rainSplashWidth, emission_.rainSplashHeight, 1.0f};
         splash.transform.rotate = {0.0f, 0.0f, -angle};
-        splash.velocity = {std::cos(angle) * speed, 0.018f + speed * 0.45f, std::sin(angle) * speed};
-        splash.color = {color.x * 1.25f, color.y * 1.25f, color.z * 1.25f, (std::max)(color.w, 0.32f)};
+        splash.velocity = {std::cos(angle) * speed, emission_.rainSplashRise + speed * emission_.rainSplashSpeedLift,
+                           std::sin(angle) * speed};
+        splash.color = {color.x * emission_.rainSplashColorGain, color.y * emission_.rainSplashColorGain,
+                        color.z * emission_.rainSplashColorGain, (std::max)(color.w, emission_.rainSplashMinimumAlpha)};
         splash.initialAlpha = splash.color.w;
         splash.lifeTime = 0.0f;
         splash.maxTime = lifeDistribution(random_);
@@ -33,7 +36,7 @@ void ParticleManager::EmitStormRainSplash(const Vector3 &pos, const Vector4 &col
 
 // 雪の接触位置へ小さな粒子を出し、地面への着地を表現する。
 void ParticleManager::EmitSnowImpact(const Vector3 &pos, const Vector4 &color) {
-    std::uniform_real_distribution<float> angleDistribution(0.0f, 6.2831853f);
+    std::uniform_real_distribution<float> angleDistribution(0.0f, Math::kTwoPi);
     std::uniform_real_distribution<float> offsetDistribution(-0.07f, 0.07f);
     std::uniform_real_distribution<float> lifeDistribution(0.28f, 0.52f);
 
@@ -41,29 +44,30 @@ void ParticleManager::EmitSnowImpact(const Vector3 &pos, const Vector4 &color) {
     if (Particles().size() < kMaxParticles) {
         Particle puff;
         puff.type = Particle::Type::Splash;
-        puff.transform.translate = {pos.x, pos.y + 0.025f, pos.z};
-        puff.transform.scale = {0.12f, 0.055f, 1.0f};
+        puff.transform.translate = {pos.x, pos.y + emission_.snowPuffLift, pos.z};
+        puff.transform.scale = {emission_.snowPuffWidth, emission_.snowPuffHeight, 1.0f};
         puff.transform.rotate = {0.0f, 0.0f, angleDistribution(random_)};
         puff.velocity = {0.0f, 0.0f, 0.0f};
-        puff.color = {color.x, color.y, color.z, 0.22f};
+        puff.color = {color.x, color.y, color.z, emission_.snowPuffAlpha};
         puff.initialAlpha = puff.color.w;
         puff.lifeTime = 0.0f;
-        puff.maxTime = 0.42f;
+        puff.maxTime = emission_.snowPuffLife;
         Particles().push_back(puff);
     }
 
     // 数枚だけ跳ね、すぐに速度を失う小さな雪片。
-    constexpr int kFlakeCount = 4;
+    const int kFlakeCount = static_cast<int>(emission_.snowFlakeCount);
     for (int i = 0; i < kFlakeCount && Particles().size() < kMaxParticles; ++i) {
         const float angle = angleDistribution(random_);
         Particle flake;
         flake.type = Particle::Type::Splash;
-        flake.transform.translate = {pos.x + offsetDistribution(random_), pos.y + 0.035f,
+        flake.transform.translate = {pos.x + offsetDistribution(random_), pos.y + emission_.snowFlakeLift,
                                      pos.z + offsetDistribution(random_)};
-        flake.transform.scale = {0.035f, 0.035f, 1.0f};
+        flake.transform.scale = {emission_.snowFlakeSize, emission_.snowFlakeSize, 1.0f};
         flake.transform.rotate = {0.0f, 0.0f, angle};
-        flake.velocity = {std::cos(angle) * 0.006f, 0.006f, std::sin(angle) * 0.006f};
-        flake.color = {color.x, color.y, color.z, (std::max)(color.w, 0.5f)};
+        flake.velocity = {std::cos(angle) * emission_.snowFlakeSpeed, emission_.snowFlakeSpeed,
+                          std::sin(angle) * emission_.snowFlakeSpeed};
+        flake.color = {color.x, color.y, color.z, (std::max)(color.w, emission_.snowFlakeMinimumAlpha)};
         flake.initialAlpha = flake.color.w;
         flake.lifeTime = 0.0f;
         flake.maxTime = lifeDistribution(random_);
@@ -74,7 +78,7 @@ void ParticleManager::EmitSnowImpact(const Vector3 &pos, const Vector4 &color) {
 // 指定位置からしぶきの粒子を広げる。
 void ParticleManager::EmitSplash(const Vector3 &pos, const Vector4 &color) {
     constexpr int kSplashCount = 8;
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
 
     std::uniform_real_distribution<float> distRotate(-kPi, kPi);
     std::uniform_real_distribution<float> distScale(0.4f, 1.5f);
@@ -146,15 +150,16 @@ void ParticleManager::EmitSplash(const Vector3 &pos, const Vector4 &color) {
 
 // 中心から放射状に粒子を飛ばし、花火の広がりを作る。
 void ParticleManager::EmitFireworkBurst(const Vector3 &pos) {
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     std::uniform_real_distribution<float> zeroOne(0.0f, 1.0f);
     std::uniform_real_distribution<float> angle(0.0f, kPi * 2.0f);
     std::uniform_real_distribution<float> speed(0.055f, 0.115f);
     std::uniform_real_distribution<float> life(1.15f, 1.85f);
     std::uniform_real_distribution<float> offset(-0.08f, 0.08f);
     // 花火一輪ごとの大きさと密度を変え、同じ形が並ばないようにする。
-    const float burstScale = .80f + zeroOne(random_) * .50f;
-    const int sparkCount = 90 + static_cast<int>(zeroOne(random_) * 51);
+    const float burstScale = emission_.fireworkScale + zeroOne(random_) * emission_.fireworkScaleSpread;
+    const int sparkCount =
+        static_cast<int>(emission_.fireworkCount) + static_cast<int>(zeroOne(random_) * emission_.fireworkCountSpread);
 
     const int pattern = static_cast<int>(zeroOne(random_) * 3) % 3;
     const int palette = static_cast<int>(zeroOne(random_) * 4.0f) % 4;
@@ -171,16 +176,18 @@ void ParticleManager::EmitFireworkBurst(const Vector3 &pos) {
 
         Particle spark;
         spark.type = Particle::Type::Firework;
-        spark.shape = i % 4 == 0 ? 3.0f : 0.0f;
+        spark.shape = i % 4 == 0 ? ParticleShape::kStar : ParticleShape::kCircle;
         spark.transform.translate = {pos.x + offset(random_), pos.y + offset(random_), pos.z + offset(random_)};
-        spark.transform.scale = {.12f * burstScale, .12f * burstScale, 1.0f};
+        spark.transform.scale = {emission_.fireworkSparkSize * burstScale, emission_.fireworkSparkSize * burstScale,
+                                 1.0f};
         spark.transform.rotate = {0.0f, 0.0f, azimuth};
-        spark.velocity = {std::cos(azimuth) * horizontal * sparkSpeed * 1.25f, y * sparkSpeed,
-                          std::sin(azimuth) * horizontal * sparkSpeed * 1.25f};
+        spark.velocity = {std::cos(azimuth) * horizontal * sparkSpeed * emission_.fireworkHorizontalSpread,
+                          y * sparkSpeed,
+                          std::sin(azimuth) * horizontal * sparkSpeed * emission_.fireworkHorizontalSpread};
         if (pattern != 0) {
             const float lobe = pattern == 2 ? .68f + .32f * std::cos(azimuth * 5) : 1.0f;
-            spark.velocity = {std::cos(azimuth) * sparkSpeed * lobe * 1.25f, std::sin(azimuth) * sparkSpeed * lobe,
-                              (zeroOne(random_) - .5f) * .012f};
+            spark.velocity = {std::cos(azimuth) * sparkSpeed * lobe * emission_.fireworkHorizontalSpread,
+                              std::sin(azimuth) * sparkSpeed * lobe, (zeroOne(random_) - .5f) * .012f};
         }
         spark.color = (i % 4 == 0) ? secondary : primary;
         spark.initialAlpha = 1.0f;
@@ -194,13 +201,14 @@ void ParticleManager::EmitFireworkBurst(const Vector3 &pos) {
         Particle flash;
         flash.type = Particle::Type::Ring;
         flash.transform.translate = pos;
-        flash.transform.scale = {.35f * burstScale, .35f * burstScale, 1.0f};
+        flash.transform.scale = {emission_.fireworkFlashSize * burstScale, emission_.fireworkFlashSize * burstScale,
+                                 1.0f};
         flash.transform.rotate = {};
         flash.velocity = {};
         flash.color = secondary;
-        flash.initialAlpha = 0.9f;
+        flash.initialAlpha = emission_.fireworkFlashAlpha;
         flash.lifeTime = 0.0f;
-        flash.maxTime = 0.42f;
+        flash.maxTime = emission_.fireworkFlashLife;
         Particles().push_back(flash);
     }
 }
@@ -211,7 +219,7 @@ void ParticleManager::EmitHitEffect(const Vector3 &pos) {
 
 // プリセットに従って、衝撃の光や破片を発生させる。
 void ParticleManager::EmitHitEffect(const Vector3 &pos, const HitEffectSettings &settings) {
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     std::uniform_real_distribution<float> distAngle(-0.18f, 0.18f);
     std::uniform_real_distribution<float> distOffset(-0.12f, 0.12f);
     std::uniform_real_distribution<float> distSparkLife(0.13f, 0.28f);
@@ -470,17 +478,19 @@ void ParticleManager::EmitHitEffect(const Vector3 &pos, const HitEffectSettings 
 // 着地地点へ土煙を発生させ、接地の手応えを伝える。
 void ParticleManager::EmitLandingDust(const Vector3 &pos) {
     // 既存の柔らかい雲描画を短い土煙へ流用し、発光スパークは出さない。
-    for (int i = 0; i < 12 && Particles().size() < kMaxParticles; ++i) {
-        const float angle = static_cast<float>(i) * 6.28318530718f / 12;
+    for (int i = 0; i < static_cast<int>(emission_.landingCount) && Particles().size() < kMaxParticles; ++i) {
+        const float angle = static_cast<float>(i) * Math::kTwoPi / emission_.landingCount;
         Particle puff{};
         puff.type = Particle::Type::StormCloud;
-        puff.transform.translate = {pos.x + std::cos(angle) * .35f, pos.y + .08f, pos.z + std::sin(angle) * .35f};
-        puff.transform.scale = {.65f, .35f, 1};
+        puff.transform.translate = {pos.x + std::cos(angle) * emission_.landingRadius, pos.y + emission_.landingHeight,
+                                    pos.z + std::sin(angle) * emission_.landingRadius};
+        puff.transform.scale = {emission_.landingWidth, emission_.landingThickness, 1};
         puff.transform.rotate = {0, 0, angle};
-        puff.velocity = {std::cos(angle) * .018f, .004f, std::sin(angle) * .018f};
+        puff.velocity = {std::cos(angle) * emission_.landingSpeed, emission_.landingRise,
+                         std::sin(angle) * emission_.landingSpeed};
         puff.color = {.82f, .76f, .63f, .32f};
         puff.initialAlpha = puff.color.w;
-        puff.maxTime = .55f;
+        puff.maxTime = emission_.landingLife;
         Particles().push_back(puff);
     }
 }
@@ -490,7 +500,7 @@ void ParticleManager::EmitArrivalCloud(const Vector3 &pos, bool bank) {
     // ビルボードを実空間へ置き、カメラの移動に伴う奥行きとモデルとの重なりを作る。
     const int count = bank ? 8 : 2;
     for (int i = 0; i < count && Particles().size() < kMaxParticles; ++i) {
-        const float angle = static_cast<float>(i) * 6.28318530718f / static_cast<float>(count);
+        const float angle = static_cast<float>(i) * Math::kTwoPi / static_cast<float>(count);
         Particle cloud{};
         cloud.type = Particle::Type::StormCloud;
         const float radius = bank ? 4.0f : .75f;
@@ -518,28 +528,32 @@ void ParticleManager::EmitSurfaceContact(const Vector3 &position, const Vector3 
     std::uniform_real_distribution<float> unit(0, 1);
     const float speed = std::hypot(motion.x, motion.z);
     const Vector3 back = speed > .001f ? Vector3{-motion.x / speed, 0, -motion.z / speed} : Vector3{};
-    const int count = static_cast<int>(5 + strength * 6);
+    const int count = static_cast<int>(emission_.contactCountBase + strength * emission_.contactCountGain);
     for (int i = 0; i < count && Particles().size() < kMaxParticles; ++i) {
-        const float angle = unit(random_) * 6.2831853f;
-        const float radius = .06f + unit(random_) * .17f;
-        const float size = (.18f + unit(random_) * .16f) * std::sqrt(strength);
+        const float angle = unit(random_) * Math::kTwoPi;
+        const float radius = emission_.contactRadiusBase + unit(random_) * emission_.contactRadiusSpread;
+        const float size =
+            (emission_.contactSizeBase + unit(random_) * emission_.contactSizeSpread) * std::sqrt(strength);
         Particle p{};
         p.type = Particle::Type::Dust;
-        p.origin = {position.x + std::cos(angle) * radius, position.y + .14f + unit(random_) * .10f,
+        p.origin = {position.x + std::cos(angle) * radius,
+                    position.y + emission_.contactHeight + unit(random_) * emission_.contactHeightSpread,
                     position.z + std::sin(angle) * radius};
         p.transform.translate = p.origin;
-        p.baseScale = {size * (1 + unit(random_) * .4f), size, 1};
+        p.baseScale = {size * (1 + unit(random_) * emission_.contactWidthSpread), size, 1};
         p.transform.scale = p.baseScale;
         p.phase = angle;
-        p.velocity = {(std::cos(angle) * .65f + back.x * .7f) * strength, .25f + unit(random_) * .4f,
-                      (std::sin(angle) * .65f + back.z * .7f) * strength};
-        const float shade = .85f + unit(random_) * .15f;
+        p.velocity = {(std::cos(angle) * emission_.contactRadialSpeed + back.x * emission_.contactBackSpeed) * strength,
+                      emission_.contactRiseBase + unit(random_) * emission_.contactRiseSpread,
+                      (std::sin(angle) * emission_.contactRadialSpeed + back.z * emission_.contactBackSpeed) *
+                          strength};
+        const float shade = emission_.contactShadeBase + unit(random_) * emission_.contactShadeSpread;
         const auto &dust = appearance_.ForSurface(surface);
         p.color = {dust.color.x * shade, dust.color.y * shade, dust.color.z * shade, dust.color.w};
         p.velocity.y *= dust.lift;
         p.initialAlpha = p.color.w;
-        p.maxTime = .38f + unit(random_) * .30f;
-        p.shape = 4;
+        p.maxTime = emission_.contactLifeBase + unit(random_) * emission_.contactLifeSpread;
+        p.shape = ParticleShape::kDust;
         if (dust.chip && i % dust.chip->interval == 0) {
             const auto &chip = *dust.chip;
             p.type = chip.type;
@@ -548,7 +562,7 @@ void ParticleManager::EmitSurfaceContact(const Vector3 &position, const Vector3 
             p.baseScale = {chipSize, chipSize * chip.stretch, 1};
             p.transform.scale = p.baseScale;
             p.color = chip.color;
-            p.velocity.y = .7f + unit(random_) * .8f;
+            p.velocity.y = emission_.contactChipRise + unit(random_) * emission_.contactChipRiseSpread;
             p.maxTime = chip.life + unit(random_) * chip.lifeSpread;
             p.initialAlpha = p.color.w;
         }
@@ -565,7 +579,7 @@ void ParticleManager::EmitSceneEffect(SceneEffect effect, const Vector3 &positio
     const bool glow = effect == SceneEffect::Glow;
     const int count = stamp ? 30 : trail ? 4 : glow ? 2 : effect == SceneEffect::Ladder ? 5 : 20;
     for (int i = 0; i < count && Particles().size() < kMaxParticles; ++i) {
-        const float angle = unit(random_) * 6.2831853f;
+        const float angle = unit(random_) * Math::kTwoPi;
         const float radius = glow ? .35f : trail ? .4f : stamp ? 1.15f : .22f;
         Particle p{};
         p.type = Particle::Type::Accent;
@@ -592,9 +606,9 @@ void ParticleManager::EmitSceneEffect(SceneEffect effect, const Vector3 &positio
         if (stamp) {
             // インクは通常合成に回し、金色の星だけを光らせる。
             p.color = i % 3 == 0 ? Vector4{1, .65f, .18f, .55f} : Vector4{.55f, .12f, .10f, .65f};
-            p.shape = i % 3 == 0 ? 3 : 0;
+            p.shape = i % 3 == 0 ? ParticleShape::kStar : ParticleShape::kCircle;
         } else {
-            p.shape = trail ? 1 : 3;
+            p.shape = trail ? ParticleShape::kStreak : ParticleShape::kStar;
         }
         p.initialAlpha = p.color.w;
         p.lifeTime = stamp ? -(i % 3) * .025f : effect == SceneEffect::Retry ? -.25f : 0;
@@ -626,7 +640,7 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
     for (int i = 0; i < count && Particles().size() < kMaxParticles; ++i) {
         // 回収は3本の渦、取消は四角いかけら、祝福は大きい星と細い光筋に分ける。
         const float angle =
-            inward ? (i % 3) * 2.0943951f + (i / 3) * .07f : i * 6.2831853f / count + unit(random_) * .2f;
+            inward ? (i % 3) * 2.0943951f + (i / 3) * .07f : i * Math::kTwoPi / count + unit(random_) * .2f;
         const float radius = star ? .55f + unit(random_) * .35f : .55f;
         Particle p{};
         p.type = Particle::Type::Adventure;
@@ -652,7 +666,9 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
         p.initialAlpha = p.color.w;
         p.lifeTime = -(inward ? (i / 3) * .018f : (i % 4) * .045f);
         p.maxTime = star ? .75f + unit(random_) * .4f : .65f + unit(random_) * .2f;
-        p.shape = effect == AdventureEffect::Undo ? 5 : streak ? 1 : 3;
+        p.shape = effect == AdventureEffect::Undo ? ParticleShape::kAssembly
+                  : streak                        ? ParticleShape::kStreak
+                                                  : ParticleShape::kStar;
         Particles().push_back(p);
     }
     // 二重・三重のリングを時間差で広げる。地面や空中へ固定し、視点で向きを変えない。
@@ -664,7 +680,7 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
         ring.worldAligned = true;
         ring.origin = position;
         ring.transform.translate = {position.x, position.y + .04f + (star ? i * .12f : i * .04f), position.z};
-        ring.transform.rotate = star ? Vector3{.65f + i * .55f, i * .8f, .2f} : Vector3{1.5707963f, 0, 0};
+        ring.transform.rotate = star ? Vector3{.65f + i * .55f, i * .8f, .2f} : Vector3{Math::kHalfPi, 0, 0};
         const float size = .65f + i * .25f;
         ring.baseScale = {size, size, 1};
         ring.transform.scale = ring.baseScale;
@@ -687,13 +703,13 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
         shell.color = {.55f, .85f, 1, .36f};
         shell.initialAlpha = shell.color.w;
         shell.maxTime = .3f;
-        shell.shape = 6;
+        shell.shape = ParticleShape::kBubbleRing;
         Particles().push_back(shell);
     }
     // 配置は周囲のかけらを集めてから、光柱と光筋を重ねて完成を示す。
     if (effect == AdventureEffect::Place) {
         for (int i = 0; i < 20 && Particles().size() < kMaxParticles; ++i) {
-            const float angle = i * 6.2831853f / 20 + unit(random_) * .2f;
+            const float angle = i * Math::kTwoPi / 20 + unit(random_) * .2f;
             const float radius = .9f + unit(random_) * .5f;
             Particle chip{};
             chip.type = Particle::Type::Adventure;
@@ -710,7 +726,7 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
             chip.initialAlpha = chip.color.w;
             chip.lifeTime = -(i % 4) * .035f;
             chip.maxTime = .5f;
-            chip.shape = 5;
+            chip.shape = ParticleShape::kAssembly;
             Particles().push_back(chip);
         }
         for (int i = 0; i < 3 && Particles().size() < kMaxParticles; ++i) {
@@ -740,7 +756,7 @@ void ParticleManager::EmitAdventureEffect(AdventureEffect effect, const Vector3 
             ray.initialAlpha = ray.color.w;
             ray.lifeTime = -(i % 3) * .06f;
             ray.maxTime = .6f;
-            ray.shape = 1;
+            ray.shape = ParticleShape::kStreak;
             Particles().push_back(ray);
         }
     }
@@ -751,43 +767,48 @@ void ParticleManager::EmitStoneDebris(const Vector3 &position, const Vector3 &mo
     std::uniform_real_distribution<float> unit(0, 1);
     strength = std::clamp(strength, .5f, 1.5f);
     // 柔らかな粉塵は上へ漂わせ、石片とは寿命と動きを分ける。
-    const int dustCount = strength > .9f ? 2 : 1;
+    const int dustCount = strength > emission_.turnDustThreshold ? 2 : 1;
     for (int i = 0; i < dustCount && Particles().size() < kMaxParticles; ++i) {
         Particle particle{};
         particle.type = Particle::Type::Dust;
-        particle.origin = {position.x + (unit(random_) - .5f) * .3f, position.y + .2f,
-                           position.z + (unit(random_) - .5f) * .3f};
+        particle.origin = {position.x + (unit(random_) - .5f) * emission_.turnDustSpread,
+                           position.y + emission_.turnDustHeight,
+                           position.z + (unit(random_) - .5f) * emission_.turnDustSpread};
         particle.transform.translate = particle.origin;
-        const float size = (.38f + unit(random_) * .22f) * strength;
-        particle.baseScale = {size * 1.3f, size, 1};
+        const float size = (emission_.turnDustSize + unit(random_) * emission_.turnDustSizeSpread) * strength;
+        particle.baseScale = {size * emission_.turnDustStretch, size, 1};
         particle.transform.scale = particle.baseScale;
-        particle.velocity = {motion.x * .6f, .4f + unit(random_) * .5f, motion.z * .6f};
-        particle.phase = unit(random_) * 6.2831853f;
-        const float shade = .8f + unit(random_) * .2f;
+        particle.velocity = {motion.x * emission_.turnDustFollow,
+                             emission_.turnDustRise + unit(random_) * emission_.turnDustRiseSpread,
+                             motion.z * emission_.turnDustFollow};
+        particle.phase = unit(random_) * Math::kTwoPi;
+        const float shade = emission_.turnDustShade + unit(random_) * emission_.turnDustShadeSpread;
         particle.color = {.68f * shade, .64f * shade, .54f * shade, .40f};
         particle.initialAlpha = particle.color.w;
-        particle.maxTime = .6f + unit(random_) * .4f;
-        particle.shape = 4;
+        particle.maxTime = emission_.turnDustLife + unit(random_) * emission_.turnDustLifeSpread;
+        particle.shape = ParticleShape::kDust;
         Particles().push_back(particle);
     }
     // 表面の埃からは石を出さず、落石は外縁の発生点だけに限定する。
-    const int stoneCount = emitStones ? (strength > 1.3f ? 2 : 1) : 0;
+    const int stoneCount = emitStones ? (strength > emission_.turnStoneThreshold ? 2 : 1) : 0;
     for (int i = 0; i < stoneCount && Particles().size() < kMaxParticles; ++i) {
         Particle particle{};
         particle.type = Particle::Type::Debris;
-        particle.origin = {position.x, position.y - .1f, position.z};
+        particle.origin = {position.x, position.y - emission_.turnStoneDrop, position.z};
         particle.transform.translate = particle.origin;
-        const float size = .11f + unit(random_) * .13f;
-        particle.baseScale = {size, size * (.7f + unit(random_) * .5f), 1};
+        const float size = emission_.turnStoneSize + unit(random_) * emission_.turnStoneSizeSpread;
+        particle.baseScale = {
+            size, size * (emission_.turnStoneStretch + unit(random_) * emission_.turnStoneStretchSpread), 1};
         particle.transform.scale = particle.baseScale;
-        particle.velocity = {motion.x + (unit(random_) - .5f) * .8f, -.2f - unit(random_) * .6f,
-                             motion.z + (unit(random_) - .5f) * .8f};
-        particle.phase = unit(random_) * 6.2831853f;
+        particle.velocity = {motion.x + (unit(random_) - .5f) * emission_.turnStoneScatter,
+                             -emission_.turnStoneFall - unit(random_) * emission_.turnStoneFallSpread,
+                             motion.z + (unit(random_) - .5f) * emission_.turnStoneScatter};
+        particle.phase = unit(random_) * Math::kTwoPi;
         const float shade = .75f + unit(random_) * .25f;
         particle.color = {.52f * shade, .49f * shade, .42f * shade, .95f};
         particle.initialAlpha = particle.color.w;
-        particle.maxTime = 1.f + unit(random_) * .5f;
-        particle.shape = 7;
+        particle.maxTime = emission_.turnStoneLife + unit(random_) * emission_.turnStoneLifeSpread;
+        particle.shape = ParticleShape::kStone;
         Particles().push_back(particle);
     }
 }

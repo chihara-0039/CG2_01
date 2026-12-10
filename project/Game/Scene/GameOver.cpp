@@ -1,4 +1,5 @@
 #include "GameOver.h"
+#include "MathConstants.h"
 #include "MenuNavigation.h"
 #include "ParticleManager.h"
 #include <algorithm>
@@ -67,7 +68,7 @@ Sound::SoundData GameOver::MakeSound(int kind) {
         phase += 6.28318530718 * note / 44100;
         const float sine = static_cast<float>(std::sin(phase));
         const float harmonic = static_cast<float>(std::sin(phase * 2.002));
-        const float thud = std::sin(time * 95.0f * 6.28318530718f) * std::exp(-time * 24);
+        const float thud = std::sin(time * 95.0f * Math::kTwoPi) * std::exp(-time * 24);
         const float envelope = (std::min)(time / .009f, 1.0f) * (1 - t) * (1 - t);
         const float wave = kind == 0 ? sine * .24f + thud * .25f : sine * .3f + harmonic * .09f;
         const int16_t sample = static_cast<int16_t>(wave * envelope * 16000);
@@ -231,7 +232,7 @@ void GameOver::UpdateSprites() {
         const float index = static_cast<float>(i);
         const float angle = index * 2.39996323f;
         const bool menu = time >= 1.95f;
-        const float distance = (45 + static_cast<float>(i % 5) * 22) * std::sin(burst * 3.14159265359f);
+        const float distance = (45 + static_cast<float>(i % 5) * 22) * std::sin(burst * Math::kPi);
         const float x = menu ? 85 + std::fmod(index * 173 + time * 3, 1110.0f) : 640 + std::cos(angle) * distance;
         const float y = menu ? 70 + std::fmod(index * 97 + time * 2, 580.0f)
                              : 350 + std::sin(angle) * distance * .45f + 220 * burst * burst;

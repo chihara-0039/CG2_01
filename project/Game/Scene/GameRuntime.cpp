@@ -1,4 +1,5 @@
 #include "../Stage/StageParticleCollisionWorld.h"
+#include "MathConstants.h"
 #include "../Stage/HarborActionGuide.h"
 #include "EditorWorkspaceLayout.h"
 #include <algorithm>
@@ -15,6 +16,7 @@
 
 // 入力と演出を進め、現在のシーン・カメラ・光源・UIを順に更新する。
 void GameRuntime::Update() {
+    UpdateExternalAdjustments();
     // フレーム間にGPUが失われても、UI読込やモデル更新へ進む前に停止する。
     dxCommon->CheckGraphicsResult(dxCommon->GetDevice()->GetDeviceRemovedReason(), "Begin game update");
 
@@ -41,7 +43,7 @@ void GameRuntime::Update() {
 
     // 雷・ヒット発光の寿命は表示モードに関係なく毎フレーム減衰させる。
     // 以前はShowcase内だけで減衰していたため、通常ゲームでは次の雷まで残っていた。
-    effectShowcaseController_.TickLight(1.0f / 60.0f);
+    effectShowcaseController_.TickLight(SimulationTime::kFixedDeltaSeconds);
 
     UpdateHitEffectShortcut();
 
@@ -115,9 +117,10 @@ void GameRuntime::Update() {
     UpdateStagePresentation(view, proj, lightVP);
     if (stageRenderer_ && player_ &&
         (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
-        stageRenderer_->SetGoalVisual(isGoalReached_                                           ? 2
-                                      : player_->GetCollectedLevelKeys() >= objectiveKeyTotal_ ? 1
-                                                                                               : 0);
+        stageRenderer_->SetGoalVisual(isGoalReached_ ? GoalVisualState::Reached
+                                      : player_->GetCollectedLevelKeys() >= objectiveKeyTotal_
+                                          ? GoalVisualState::Ready
+                                          : GoalVisualState::Locked);
     }
     UpdateRuntimeLevelObjects(view, proj, lightVP);
 
@@ -478,7 +481,7 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
                                   stageMap_.GetWeatherPresetName() != "Diorama" && !dioramaCapture_;
         if (gameplayDayNightActive_) {
             if (!isGamePaused_) {
-                gameplayDayNightTimer_ += (1.0f / 60.0f) * environmentTimeScale_;
+                gameplayDayNightTimer_ += (SimulationTime::kFixedDeltaSeconds)*environmentTimeScale_;
             }
             constexpr float kCycleSeconds = 300.0f;
             const float cycle = std::fmod(gameplayDayNightTimer_, kCycleSeconds) / kCycleSeconds;
@@ -544,8 +547,8 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
             particleManager->SetAmbientCloudEmitterActive(false);
         }
         const StageParticleCollisionWorld collisionWorld(stageMap_);
-        particleManager->Update(1.0f / 60.0f, view, proj, player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f},
-                                &collisionWorld);
+        particleManager->Update(SimulationTime::kFixedDeltaSeconds, view, proj,
+                                player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f}, &collisionWorld);
         lightningFlashed = particleManager->ConsumeStormLightningFlash();
     }
 
@@ -580,8 +583,7 @@ void GameRuntime::ApplySceneLighting(const Vector3 &lightDir) {
         const Vector3 lampDirection{forward.x, -0.22f, forward.z};
         if (playerLightIntensity_ > 0.001f) {
             object3dCommon->AddSpotLight(lampPosition, lampDirection, playerLightIntensity_, playerLightColor_, 10.0f,
-                                         std::cos(16.0f * 3.14159265f / 180.0f),
-                                         std::cos(29.0f * 3.14159265f / 180.0f));
+                                         std::cos(16.0f * Math::kPi / 180.0f), std::cos(29.0f * Math::kPi / 180.0f));
         }
     }
 

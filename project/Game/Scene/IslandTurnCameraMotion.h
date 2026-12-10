@@ -1,4 +1,5 @@
 #pragma once
+#include "MathConstants.h"
 #include "MyMath.h"
 #include <algorithm>
 #include <cmath>
@@ -40,7 +41,8 @@ class IslandTurnCameraMotion {
         float weight = std::clamp((std::min)(progress, 1 - progress) / .25f, 0.f, 1.f);
         weight = weight * weight * (3 - 2 * weight);
         const auto lerp = [weight](float from, float to) { return from + (to - from) * weight; };
-        const float yaw = source_.rotation.y + std::remainder(overview_.rotation.y - source_.rotation.y, 6.2831853f) * weight;
+        const float yaw =
+            source_.rotation.y + std::remainder(overview_.rotation.y - source_.rotation.y, Math::kTwoPi) * weight;
         return {{lerp(source_.position.x, overview_.position.x), lerp(source_.position.y, overview_.position.y),
                  lerp(source_.position.z, overview_.position.z)},
                 {lerp(source_.rotation.x, overview_.rotation.x), yaw, lerp(source_.rotation.z, 0)},

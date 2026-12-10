@@ -10,14 +10,14 @@ class TimedBlockBehavior final : public StageCellBehavior {
     void Update(MapCell &cell, const StageCellContext &context) const override {
 
         // 同じグループ内で、order の小さいブロックから順に出現させる。
-        int group = cell.variant / 10;
-        int order = cell.variant % 10;
-        if (group >= 1 && group < 10 && !context.timedOrders[group].empty()) {
+        int group = cell.variant / StageEncoding::kTimedOrderRadix;
+        int order = cell.variant % StageEncoding::kTimedOrderRadix;
+        if (group >= 1 && group < StageEncoding::kTimedGroupCount && !context.timedOrders[group].empty()) {
             const auto &orders = context.timedOrders[group];
 
-            float kAppearDelay = 1.2f;    // 1.2秒間隔で次のブロックが出現
-            float kActiveDuration = 3.0f; // 3.0秒間表示する
-            float kRestDuration = 1.5f;   // 全て消えた後のインターバル
+            const float kAppearDelay = context.tuning.timedAppearDelay;      // 1.2秒間隔で次のブロックが出現
+            const float kActiveDuration = context.tuning.timedActiveSeconds; // 3.0秒間表示する
+            const float kRestDuration = context.tuning.timedRestSeconds;     // 全て消えた後のインターバル
 
             // グループ内の最後のブロックが消えた後、少し待ってから最初に戻る。
             float cycleDuration =
@@ -52,7 +52,7 @@ class CrumblingFloorBehavior final : public StageCellBehavior {
             if (cell.crumbleTimer > 0.0f || cell.isCrumbling) {
                 cell.crumbleTimer += context.deltaTime;
                 // ここが崩れるタイマー
-                if (cell.crumbleTimer >= 1.0f) {
+                if (cell.crumbleTimer >= context.tuning.crumbleSeconds) {
                     cell.isHidden = true;
                     cell.isSolid = false;
                 }
@@ -62,7 +62,7 @@ class CrumblingFloorBehavior final : public StageCellBehavior {
         // --- 復活処理 ---
         if (cell.isHidden) {
             cell.respawnTimer += context.deltaTime;
-            if (cell.respawnTimer >= 3.0f) { // 3秒で復活
+            if (cell.respawnTimer >= context.tuning.respawnSeconds) { // 3秒で復活
                 cell.isHidden = false;
                 cell.isSolid = true; // 判定復活
                 cell.respawnTimer = 0.0f;
@@ -73,7 +73,7 @@ class CrumblingFloorBehavior final : public StageCellBehavior {
         // --- 演出用の色・透明度計算 ---
         if (!cell.isHidden) {
             // crumbleTimerが0なら白、1.0に近づくほど赤くなる
-            float r = cell.crumbleTimer / 1.0f;
+            float r = cell.crumbleTimer / context.tuning.crumbleSeconds;
             cell.colorG = 1.0f - r;
             cell.colorB = 1.0f - r;
             cell.opacity = 1.0f - r; // ★追加：乗っている間は徐々に透明（フェードアウト）にする
@@ -91,7 +91,7 @@ class MovingFloorBehavior final : public StageCellBehavior {
 
         // MovingFloor は moveOffset で指定された目的地まで往復する。
         // currentOffset は描画位置、deltaOffset は乗っているプレイヤーを一緒に動かすために使う。
-        float moveSpeed = 1.0f;
+        const float moveSpeed = context.tuning.movingFloorSpeed;
         cell.moveTimer += context.deltaTime * moveSpeed;
 
         float moveRate = (std::sin(cell.moveTimer) + 1.0f) / 2.0f;
@@ -118,8 +118,8 @@ class EnemyWalkerBehavior final : public StageCellBehavior {
     // 横方向の往復位置を求める。
     void Update(MapCell &cell, const StageCellContext &context) const override {
 
-        cell.moveTimer += context.deltaTime * 2.0f;
-        cell.currentOffsetX = std::sin(cell.moveTimer) * 2.0f;
+        cell.moveTimer += context.deltaTime * context.tuning.walkerSpeed;
+        cell.currentOffsetX = std::sin(cell.moveTimer) * context.tuning.walkerRange;
         cell.currentOffsetY = 0.0f;
         cell.currentOffsetZ = 0.0f;
     }
@@ -130,8 +130,8 @@ class EnemyFlyerBehavior final : public StageCellBehavior {
     // 上下の往復位置を求める。
     void Update(MapCell &cell, const StageCellContext &context) const override {
 
-        cell.moveTimer += context.deltaTime * 1.5f;
-        cell.currentOffsetY = std::sin(cell.moveTimer) * 2.5f;
+        cell.moveTimer += context.deltaTime * context.tuning.flyerSpeed;
+        cell.currentOffsetY = std::sin(cell.moveTimer) * context.tuning.flyerRange;
         cell.currentOffsetX = 0.0f;
         cell.currentOffsetZ = 0.0f;
     }
@@ -158,8 +158,9 @@ class EnemyChaserBehavior final : public StageCellBehavior {
                       (context.playerPosition.z - spawnPos.z) * (context.playerPosition.z - spawnPos.z));
 
         // プレイヤーがスポーン位置から8マス以内にいる場合のみ追尾する
-        if (playerDistanceFromSpawn < 8.0f && distanceToPlayer > 0.05f) {
-            float speed = 1.2f; // 秒速 1.2 マス
+        if (playerDistanceFromSpawn < context.tuning.chaserRange &&
+            distanceToPlayer > context.tuning.chaserArrivalDistance) {
+            const float speed = context.tuning.chaserSpeed; // 秒速 1.2 マス
             Vector3 directionToPlayer = {toPlayer.x / distanceToPlayer, toPlayer.y / distanceToPlayer,
                                          toPlayer.z / distanceToPlayer};
             Vector3 nextPos = {currentPos.x + directionToPlayer.x * (speed * context.deltaTime),
@@ -171,21 +172,21 @@ class EnemyChaserBehavior final : public StageCellBehavior {
             // 8 マス以上離れないように制限する
             float offsetDistanceFromSpawn =
                 std::sqrt(nextOffset.x * nextOffset.x + nextOffset.y * nextOffset.y + nextOffset.z * nextOffset.z);
-            if (offsetDistanceFromSpawn > 8.0f) {
-                nextOffset = {nextOffset.x / offsetDistanceFromSpawn * 8.0f,
-                              nextOffset.y / offsetDistanceFromSpawn * 8.0f,
-                              nextOffset.z / offsetDistanceFromSpawn * 8.0f};
+            if (offsetDistanceFromSpawn > context.tuning.chaserRange) {
+                nextOffset = {nextOffset.x / offsetDistanceFromSpawn * context.tuning.chaserRange,
+                              nextOffset.y / offsetDistanceFromSpawn * context.tuning.chaserRange,
+                              nextOffset.z / offsetDistanceFromSpawn * context.tuning.chaserRange};
             }
             cell.currentOffsetX = nextOffset.x;
             cell.currentOffsetY = nextOffset.y;
             cell.currentOffsetZ = nextOffset.z;
         } else {
             // プレイヤーが遠い場合は、ゆっくり初期位置に戻る
-            float returnSpeed = 1.0f;
+            const float returnSpeed = context.tuning.chaserReturnSpeed;
             float currentOffsetDistance =
                 std::sqrt(cell.currentOffsetX * cell.currentOffsetX + cell.currentOffsetY * cell.currentOffsetY +
                           cell.currentOffsetZ * cell.currentOffsetZ);
-            if (currentOffsetDistance > 0.05f) {
+            if (currentOffsetDistance > context.tuning.chaserArrivalDistance) {
                 cell.currentOffsetX -= (cell.currentOffsetX / currentOffsetDistance) * returnSpeed * context.deltaTime;
                 cell.currentOffsetY -= (cell.currentOffsetY / currentOffsetDistance) * returnSpeed * context.deltaTime;
                 cell.currentOffsetZ -= (cell.currentOffsetZ / currentOffsetDistance) * returnSpeed * context.deltaTime;

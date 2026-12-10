@@ -1,4 +1,5 @@
 #include "RecoveryTransitionMotion.h"
+#include "MathConstants.h"
 #include <algorithm>
 #include <cmath>
 
@@ -11,7 +12,7 @@ bool RecoveryTransitionMotion::IsContestScene(SceneType scene) {
 RecoveryTransitionMotion::Frame RecoveryTransitionMotion::Evaluate(float cover, bool opening, SceneType destination) {
     cover = std::clamp(cover, 0.0f, 1.0f);
     const float eased = cover * cover * (3.0f - 2.0f * cover);
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     // 2080pxの正方形なら、どの回転角でも1280x720の四隅を完全に隠せる。
     // 閉じる時と開く時に同じ向きへ回し続け、黒画面の裏で次の一周へ接続する。
     const float direction = destination == SceneType::Title ? -1.0f : 1.0f;

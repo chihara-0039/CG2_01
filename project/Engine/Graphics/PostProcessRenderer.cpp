@@ -1,4 +1,5 @@
 ﻿#include "PostProcessRenderer.h"
+#include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "externals/imgui/imgui.h"
 #include <DirectXTex.h>
@@ -311,7 +312,7 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
         outlineParamsData_->projectionInverse = Math::Inverse(projectionMatrix);
     }
     if (randomParamsData_) {
-        randomParamsData_->time += 1.0f / 60.0f;
+        randomParamsData_->time += SimulationTime::kFixedDeltaSeconds;
     }
 
     const auto effectIndex = PostEffects::Index(postEffectMode_);

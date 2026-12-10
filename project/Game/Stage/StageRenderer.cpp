@@ -1,4 +1,5 @@
 ﻿#include "StageRenderer.h"
+#include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "BlockMaterialCatalog.h"
 #include "CellVisualCatalog.h"
@@ -386,7 +387,7 @@ void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Obje
 // シャボン玉はカスタムパーツの色、または中身の種類の色を使う。
 void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Object3d &object) {
     const int id = UnpackBubbleCustomId(cell.variant);
-    if (id >= 1 && id <= 5) {
+    if (id >= 1 && id <= StageGrid::kCustomPartCount) {
         if (const auto *part = map.GetCustomPart(id)) {
             object.SetColor({part->colorR, part->colorG, part->colorB, 1});
         }
@@ -551,7 +552,7 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
     }
 
     // 雲の更新
-    float dt = 1.0f / 60.0f;
+    float dt = SimulationTime::kFixedDeltaSeconds;
     int mapWidth = stageMap.GetWidth();
     float scaleX = blockScale_.x;
     float rightLimit = mapWidth * scaleX + 50.0f;
@@ -837,7 +838,7 @@ void StageRenderer::Clear() {
     turnEffectsTime_ = 0;
     turnMotion_.Reset();
     goalObjects_.clear();
-    goalVisual_ = -1;
+    goalVisual_ = GoalVisualState::Uninitialized;
     onOffVisualObjects_.clear();
     onOffVisualInitialized_ = false;
     activeObjectCount_ = 0;  // 再利用するモデルを残し、使用中の範囲だけリセットする。
@@ -1110,15 +1111,17 @@ void StageRenderer::BuildPreviewRenderGroups() {
 }
 
 // --- 高速インスタンシング用：変更されたオブジェクトのキャッシュ更新とDirty化 ---
-void StageRenderer::SetGoalVisual(int state) {
+void StageRenderer::SetGoalVisual(GoalVisualState state) {
+    constexpr float kCollectedGoalScale = .0001f;
+    constexpr float kVisibleGoalScale = .8f;
     if (goalVisual_ == state) {
         return;
     }
     goalVisual_ = state;
     for (auto *obj : goalObjects_) {
-        obj->SetColor(state == 0 ? Vector4{.42f, .53f, .58f, 1} : Vector4{1, .9f, .48f, 1});
-        obj->SetEmissive(state == 0 ? 0.0f : .28f);
-        const float size = state == 2 ? .0001f : .8f;
+        obj->SetColor(state == GoalVisualState::Locked ? Vector4{.42f, .53f, .58f, 1} : Vector4{1, .9f, .48f, 1});
+        obj->SetEmissive(state == GoalVisualState::Locked ? 0.0f : .28f);
+        const float size = state == GoalVisualState::Reached ? kCollectedGoalScale : kVisibleGoalScale;
         obj->SetScale({blockScale_.x * size, blockScale_.y * size, blockScale_.z * size});
         MarkDirty(obj);
     }
@@ -1416,7 +1419,7 @@ void StageRenderer::EmitTurnFeedback(float strength) {
     if (!turnFeedback_) {
         return;
     }
-    constexpr float quarterTurn = 1.5707963f;
+    constexpr float quarterTurn = Math::kHalfPi;
     constexpr float outwardSpeed = .8f;
     constexpr float inheritedRotation = .06f;
     const float duration = turnMotion_.TotalDuration();

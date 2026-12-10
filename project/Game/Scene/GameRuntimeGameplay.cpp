@@ -1,4 +1,5 @@
 // プレイヤー操作、ステージルール、画面遷移、BGM更新を担当する。
+#include "MathConstants.h"
 #include "GameRuntime.h"
 #include "Goal.h"
 #include "../Stage/RotationIsland.h"
@@ -13,7 +14,7 @@
 
 // タイトル画面の案内を更新し、終了入力を受け付ける。
 void GameRuntime::UpdateTitle() {
-    titleTimer_ += 1.0f / 60.0f;
+    titleTimer_ += SimulationTime::kFixedDeltaSeconds;
 
     if (menuExitKeyboardSprite_) {
         menuExitKeyboardSprite_->Update();
@@ -184,7 +185,7 @@ void GameRuntime::UpdateGamePlay() {
         }
     }
 
-    float fixedDeltaTime = 1.0f / 60.0f;
+    float fixedDeltaTime = SimulationTime::kFixedDeltaSeconds;
     totalTime_ += fixedDeltaTime;
     stageMap_.Update(fixedDeltaTime, player_ ? player_->GetPosition() : Vector3{0, 0, 0});
     stageRenderer_->UpdateEffect(stageMap_);
@@ -371,7 +372,7 @@ bool GameRuntime::IsResultAnimationVisible() {
 
 // 手帳演出の完了を待ち、ステージ選択またはタイトルへ戻る入力を受け付ける。
 void GameRuntime::UpdateGameClear(bool celebrationReady) {
-    gameClearTimer_ += 1.0f / 60.0f;
+    gameClearTimer_ += SimulationTime::kFixedDeltaSeconds;
 
     // 手帳の打刻が終わった後、画面を離れるまで背景の花火を繰り返す。
     if (!celebrationReady) {
@@ -379,7 +380,7 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
     }
 
     // 次の打ち上げまでの待ち時間を使い、決まった拍子や左右対称の繰り返しを避ける。
-    gameClearFireworkTimer_ -= 1.0f / 60.0f;
+    gameClearFireworkTimer_ -= SimulationTime::kFixedDeltaSeconds;
     if (particleManager && (!gameClearCelebrationStarted_ || gameClearFireworkTimer_ <= 0)) {
         static std::mt19937 random(std::random_device{}());
         std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -412,7 +413,7 @@ bool GameRuntime::UpdateGamePlayBlockPlace() {
     postEffectShowcaseController_.UpdateGameplay(*input, postProcess_);
 
     if (input->TriggerKey(DIK_R) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
-        placeRotationY_ += 1.5707963f;
+        placeRotationY_ += Math::kHalfPi;
         if (placeRotationY_ >= 6.0f) {
             placeRotationY_ = 0.0f;
         }
@@ -487,7 +488,7 @@ bool GameRuntime::UpdateStageSelect() {
     if (stageSelectAccentSprite_) {
         static const auto started = std::chrono::steady_clock::now();
         const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - started).count();
-        const float pulse = std::sin(std::fmod(time, 6.2831853f) * 3.0f);
+        const float pulse = std::sin(std::fmod(time, Math::kTwoPi) * 3.0f);
         stageSelectAccentSprite_->SetPosition({28 + pulse * 3, 258.0f + stageSelect_->GetSelectedIndex() * 76});
         stageSelectAccentSprite_->SetSize({40 + pulse * 2, 40 + pulse * 2});
         stageSelectAccentSprite_->Update();

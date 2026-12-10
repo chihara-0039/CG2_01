@@ -1,4 +1,5 @@
 #pragma once
+#include "MathConstants.h"
 #include "StageMap.h"
 #include <vector>
 #include <cmath>
@@ -50,7 +51,7 @@ inline void TurnCell(MapCell &c, bool reverse, const RotationRegion &r = legacy)
     if (c.type == BlockType::None) {
         return;
     }
-    constexpr float tau = 6.28318530718f;
+    constexpr float tau = Math::kTwoPi;
     c.rotationY = std::fmod(c.rotationY + (reverse ? 1.57079632679f : -1.57079632679f) + tau, tau);
     const int dx = c.moveOffset.x, dz = c.moveOffset.z;
     c.moveOffset.x = reverse ? dz : -dz;

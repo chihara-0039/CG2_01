@@ -1,9 +1,10 @@
 #pragma once
+#include "MathConstants.h"
 #include <array>
 #include <cstddef>
 
 namespace LightningDirections {
-inline constexpr float Pi = 3.14159265f;
+inline constexpr float Pi = Math::kPi;
 struct Definition {
     bool radial;
     size_t source; // 0は斬撃方向、1は指定方向。

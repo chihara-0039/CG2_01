@@ -1,4 +1,5 @@
 ﻿#include "ParticleManager.h"
+#include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "ParticleRenderCatalog.h"
 #include "ParticleBillboard.h"
@@ -151,10 +152,10 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
                 instancingData[index].lightDirection = {0.0f, -1.0f};
                 instancingData[index].ambientLight = 1.0f;
             }
-            instancingData[index].shape = particle.shape != 0                           ? particle.shape
-                                          : particle.type == Particle::Type::StormCloud ? 2.0f
-                                          : particle.type == Particle::Type::Lightning  ? 1.0f
-                                                                                        : 0.0f;
+            instancingData[index].shape = particle.shape != ParticleShape::kCircle      ? particle.shape
+                                          : particle.type == Particle::Type::StormCloud ? ParticleShape::kCloud
+                                          : particle.type == Particle::Type::Lightning  ? ParticleShape::kStreak
+                                                                                        : ParticleShape::kCircle;
             index++;
             (*groupCountPtr)++;
         }
@@ -601,7 +602,7 @@ void ParticleManager::CreateRingMesh() {
     constexpr uint32_t kRingDivide = 64;
     constexpr float kOuterRadius = 0.5f;
     constexpr float kInnerRadius = 0.34f;
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
 
     std::vector<VertexData> vertices;
     vertices.reserve(kRingDivide * 6);
@@ -640,7 +641,7 @@ void ParticleManager::CreateCylinderMesh() {
     constexpr float kTopRadius = 0.5f;
     constexpr float kBottomRadius = 0.5f;
     constexpr float kHeight = 1.0f;
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
 
     std::vector<VertexData> vertices;
     vertices.reserve(kCylinderDivide * 6);

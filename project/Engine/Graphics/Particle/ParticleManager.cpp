@@ -1,4 +1,5 @@
 ﻿#include "ParticleManager.h"
+#include "MathConstants.h"
 #include <cstring>
 #include "GraphicsHelpers.h"
 #include <array>
@@ -84,7 +85,7 @@ void ParticleManager::UpdateCpuParticles(float deltaTime, const IParticleCollisi
 
             float oldY = it->transform.translate.y;
 
-            SelectParticleMotion(*it).Update(*it, deltaTime);
+            SelectParticleMotion(*it).Update(*it, deltaTime, motionTuning_);
             if (it->ambientCloud && ambientCloudEmitter_.areaX > 0.0f) {
                 // 風で雲海が片側へ流れ切らないよう、画面外の端で循環させる。
                 const float left = ambientCloudEmitter_.center.x - ambientCloudEmitter_.areaX;
@@ -148,7 +149,7 @@ void ParticleManager::UpdateCpuParticles(float deltaTime, const IParticleCollisi
             // フェードアウト
             float normalizedLife = it->lifeTime / it->maxTime;
             float alpha =
-                it->type == Particle::Type::StormCloud ? std::sin(normalizedLife * 3.14159265f) : 1.0f - normalizedLife;
+                it->type == Particle::Type::StormCloud ? std::sin(normalizedLife * Math::kPi) : 1.0f - normalizedLife;
             if (it->ambientCloud) {
                 const float fadeIn = std::clamp(normalizedLife / 0.08f, 0.0f, 1.0f);
                 const float fadeOut = std::clamp((1.0f - normalizedLife) / 0.16f, 0.0f, 1.0f);
@@ -175,7 +176,7 @@ void ParticleManager::Emit(const std::string &groupName, const Vector3 &pos, uin
     ParticleGroup &group =
         particleGroups_.contains(groupName) ? particleGroups_.at(groupName) : GetDefaultParticleGroup();
 
-    std::uniform_real_distribution<float> distRotate(-3.14159265f, 3.14159265f);
+    std::uniform_real_distribution<float> distRotate(-3.14159265f, Math::kPi);
     std::uniform_real_distribution<float> distScale(0.4f, 1.5f);
     std::uniform_real_distribution<float> distColor(0.7f, 1.0f);
     std::uniform_real_distribution<float> distTime(0.18f, 0.35f);

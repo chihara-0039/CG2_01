@@ -1,4 +1,5 @@
 #include "ParticleManager.h"
+#include "MathConstants.h"
 #include "IParticleCollisionWorld.h"
 #include <algorithm>
 #include <cassert>
@@ -220,7 +221,7 @@ void ParticleManager::UpdateStormEmitter(float deltaTime) {
                 {0.026f + zeroOne(random_) * 0.025f, (1.2f + zeroOne(random_) * 2.2f) * storm.windLength, 1.0f},
                 {(0.075f + zeroOne(random_) * 0.055f) * storm.windSpeed, 0.002f + unit(random_) * 0.003f,
                  unit(random_) * 0.003f},
-                storm.windColor, 1.1f + zeroOne(random_) * 0.7f, 1.5707963f);
+                storm.windColor, 1.1f + zeroOne(random_) * 0.7f, Math::kHalfPi);
         }
 
         stormLightningTimer_ -= deltaTime;

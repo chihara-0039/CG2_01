@@ -1,4 +1,5 @@
 #include "StarGetPresentation.h"
+#include "MathConstants.h"
 #include <cstring>
 
 namespace {
@@ -18,7 +19,7 @@ Sound::SoundData StarGetPresentation::MakeChime() {
         for (int n = 0; n < 4; ++n) {
             const float age = t - .12f * n;
             if (age >= 0) {
-                const float phase = age * notes[n] * 6.2831853f;
+                const float phase = age * notes[n] * Math::kTwoPi;
                 sample += (std::sin(phase) + .18f * std::sin(phase * 2.01f)) * std::exp(-age * 3.8f) *
                           StarGet::Ease(age / .015f) * .18f;
             }
@@ -68,7 +69,7 @@ void StarGetPresentation::Begin(Object3dCommon *common, Player &player, const Ca
     startFov_ = camera.GetFov();
     const float initial = std::atan2(cameraStart_.x - foot_.x, cameraStart_.z - foot_.z);
     float best = -1;
-    for (const float offset : {0.0f, .7f, -.7f, 1.4f, -1.4f, 3.14159265f}) {
+    for (const float offset : {0.0f, .7f, -.7f, 1.4f, -1.4f, Math::kPi}) {
         const float angle = initial + offset;
         const float fraction = ClearFraction(map, {foot_.x, foot_.y + 1.15f, foot_.z},
                                              {std::sin(angle) * 6.0f, 2, std::cos(angle) * 6.0f});
@@ -117,13 +118,13 @@ void StarGetPresentation::Update(float time, Player &player, Camera &camera, con
         const Vector3 desired{-std::atan2(aim.y, std::hypot(aim.x, aim.z)), std::atan2(aim.x, aim.z), 0};
         camera.SetRotation(
             {cameraRotation_.x + (desired.x - cameraRotation_.x) * f.cameraBlend,
-             cameraRotation_.y + std::remainder(desired.y - cameraRotation_.y, 6.2831853f) * f.cameraBlend, 0});
+             cameraRotation_.y + std::remainder(desired.y - cameraRotation_.y, Math::kTwoPi) * f.cameraBlend, 0});
         camera.SetFov(startFov_ + (.74f - startFov_) * f.cameraBlend);
         camera.Update();
     }
     player.SetPosition({foot_.x, foot_.y + f.hop, foot_.z});
     player.SetRotation(
-        {0, rotation_.y + std::remainder(angle + 3.14159265f - rotation_.y, 6.2831853f) * f.cameraBlend, 0});
+        {0, rotation_.y + std::remainder(angle + Math::kPi - rotation_.y, Math::kTwoPi) * f.cameraBlend, 0});
     if (auto *skin = player.GetSkinnedObject()) {
         skin->ApplyMotion(f.poseTime);
     }

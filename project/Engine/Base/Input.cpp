@@ -4,13 +4,22 @@
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <limits>
+#include <iterator>
+
+namespace {
+constexpr BYTE kDirectInputPressed = 0x80;
+constexpr int kAsyncKeyPressed = 0x8000;
+constexpr float kActiveDeviceStickThreshold = .15f;
+constexpr float kActiveDeviceTriggerThreshold = .05f;
+}
 
 // 前回キーを保って再生入力を進める。スティックの不正値を通常入力へ持ち込まない。
 void Input::ApplyPlaybackFrame(float stickX, float stickY, const std::initializer_list<BYTE> &keys) {
     std::memcpy(keyPre_, key_, sizeof(key_));
     std::memset(key_, 0, sizeof(key_));
     for (BYTE key : keys) {
-        key_[key] = 0x80;
+        key_[key] = kDirectInputPressed;
     }
     gamePadState_ = {};
     gamePadState_.connected = true;
@@ -20,7 +29,7 @@ void Input::ApplyPlaybackFrame(float stickX, float stickY, const std::initialize
 
 // 入力の再生も公開操作を通し、内部バッファへのfriendアクセスを不要にする。
 bool Input::ApplyPlaybackMouse(LONG x, LONG y, int button) {
-    if (button < -1 || button >= 3) {
+    if (button < -1 || button >= static_cast<int>(std::size(mouseState_.buttons))) {
         return false;
     }
     mouseState_ = {};
@@ -105,8 +114,8 @@ void Input::Update() {
         cameraMouseActive_ = false;
     }
     const int mouseButtons[] = {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON};
-    for (int button = 0; button < 3; ++button) {
-        mouseState_.buttons[button] = foreground && (GetAsyncKeyState(mouseButtons[button]) & 0x8000) != 0;
+    for (int button = 0; button < static_cast<int>(std::size(mouseState_.buttons)); ++button) {
+        mouseState_.buttons[button] = foreground && (GetAsyncKeyState(mouseButtons[button]) & kAsyncKeyPressed) != 0;
     }
     previousCursor_ = physicalCursor;
     previousCursorValid_ = foreground;
@@ -154,7 +163,7 @@ void Input::Update() {
     bool keyboardMouseActive = mouseState_.x != 0 || mouseState_.y != 0 || mouseState_.wheel != 0 ||
                                mouseState_.buttons[0] || mouseState_.buttons[1] || mouseState_.buttons[2];
     for (const BYTE keyState : key_) {
-        if ((keyState & 0x80) != 0) {
+        if ((keyState & kDirectInputPressed) != 0) {
             keyboardMouseActive = true;
             break;
         }
@@ -162,10 +171,12 @@ void Input::Update() {
 
     const bool gamePadActive =
         gamePadState_.connected &&
-        (gamePadState_.buttons != 0 || std::abs(gamePadState_.leftStickX) > 0.15f ||
-         std::abs(gamePadState_.leftStickY) > 0.15f || std::abs(gamePadState_.rightStickX) > 0.15f ||
-         std::abs(gamePadState_.rightStickY) > 0.15f || gamePadState_.leftTrigger > 0.05f ||
-         gamePadState_.rightTrigger > 0.05f);
+        (gamePadState_.buttons != 0 || std::abs(gamePadState_.leftStickX) > kActiveDeviceStickThreshold ||
+         std::abs(gamePadState_.leftStickY) > kActiveDeviceStickThreshold ||
+         std::abs(gamePadState_.rightStickX) > kActiveDeviceStickThreshold ||
+         std::abs(gamePadState_.rightStickY) > kActiveDeviceStickThreshold ||
+         gamePadState_.leftTrigger > kActiveDeviceTriggerThreshold ||
+         gamePadState_.rightTrigger > kActiveDeviceTriggerThreshold);
 
     if (gamePadActive) {
         activeInputDevice_ = ActiveInputDevice::GamePad;
@@ -200,7 +211,8 @@ float Input::NormalizeStickAxis(SHORT value, SHORT deadZone) const {
 
     // デッドゾーンを除いた残りの範囲を -1.0 から 1.0 に正規化する。
     const float sign = value < 0 ? -1.0f : 1.0f;
-    const float normalizedValue = static_cast<float>(absoluteValue - deadZone) / static_cast<float>(32767 - deadZone);
+    const float normalizedValue = static_cast<float>(absoluteValue - deadZone) /
+                                  static_cast<float>((std::numeric_limits<SHORT>::max)() - deadZone);
     return sign * std::clamp(normalizedValue, 0.0f, 1.0f);
 }
 
@@ -212,7 +224,7 @@ float Input::NormalizeTrigger(BYTE value) const {
 
     // トリガー閾値を越えた分だけを 0.0 から 1.0 に正規化する。
     return static_cast<float>(value - XINPUT_GAMEPAD_TRIGGER_THRESHOLD) /
-           static_cast<float>(255 - XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
+           static_cast<float>((std::numeric_limits<BYTE>::max)() - XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
 }
 
 // エディタのパネルと、実際に見えているモニターの範囲を除外する。

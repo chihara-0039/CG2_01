@@ -1,4 +1,5 @@
 #include "GameplayUIManager.h"
+#include "MathConstants.h"
 #include "WinApp.h"
 #include <cmath>
 
@@ -195,7 +196,7 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
 #endif
 
     // 矢印を少し上下に揺らして、クリック可能なガイドだと分かりやすくする。
-    cameraGuideTime_ += 1.0f / 60.0f;
+    cameraGuideTime_ += SimulationTime::kFixedDeltaSeconds;
     const float floatPower = 6.0f;
     const float floatSpeed = 3.0f;
     const float floatingOffsetY = std::sin(cameraGuideTime_ * floatSpeed) * floatPower;
