@@ -11,5 +11,6 @@
     <Link><SubSystem>Console</SubSystem></Link>
   </ItemDefinitionGroup>
   <ItemGroup><ClCompile Include="CodeQualityTests.cpp"/><ClCompile Include="..\Engine\Math\MyMath.cpp"/><ClCompile Include="..\Game\Stage\StageMap.cpp"/><ClCompile Include="..\Game\Stage\StageCellBehavior.cpp"/></ItemGroup>
+  <Import Project="..\Build\WarningPolicy.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

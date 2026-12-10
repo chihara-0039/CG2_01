@@ -249,6 +249,7 @@
   <ItemGroup>
     <None Include="Shaders\CompileShaders.cmd" />
   </ItemGroup>
+  <Import Project="..\..\Build\WarningPolicy.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
   <Target Name="ATGEnsureShaders" BeforeTargets="PrepareForBuild">
