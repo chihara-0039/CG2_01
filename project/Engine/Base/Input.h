@@ -1,6 +1,10 @@
 ﻿#pragma once
 #include <Windows.h>
 #include <wrl.h>
+// 使用するDirectInput 8を明示し、SDKの既定値に依存しない。
+#ifndef DIRECTINPUT_VERSION
+#define DIRECTINPUT_VERSION 0x0800
+#endif
 #include <dinput.h> // DirectInput のヘッダー
 #include <Xinput.h>
 #include <initializer_list>
