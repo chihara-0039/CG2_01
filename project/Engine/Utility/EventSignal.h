@@ -72,5 +72,6 @@ template <class Event> class EventSignal {
     }
 
   private:
+    // 通知中のスナップショットと共有し、Connectionはweak_ptrで寿命を延ばさず参照する。
     std::shared_ptr<Storage> storage_ = std::make_shared<Storage>();
 };

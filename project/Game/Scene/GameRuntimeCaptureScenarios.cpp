@@ -93,6 +93,7 @@ void GameRuntime::ConfigureRotationCapture() {
             startIntro_->Cancel(camera.get());
             startIntroPending_ = false;
             bool ok = true;
+            // Rendererに残る通知先と検証側が共有する。関数終了後もカウンターを有効に保つ。
             const auto effectCalls = std::make_shared<int>(0);
             stageRenderer_->SetTurnFeedback(
                 [this, effectCalls](const Vector3 &position, const Vector3 &motion, float strength, bool emitStones) {

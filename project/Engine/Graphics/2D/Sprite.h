@@ -95,7 +95,7 @@ class Sprite {
     Vector2 lastPosition_{};
     float lastRotation_ = 0.0f;
 
-    // DirectXリソース。
+    // ComPtrがGPU資源を所有する。永続Mapの各ポインタは資源解放後に使用しない。
     Microsoft::WRL::ComPtr<ID3D12Resource> storageResource_;
     VertexData *vertexData_ = nullptr;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
