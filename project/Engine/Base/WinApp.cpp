@@ -16,12 +16,12 @@ namespace {
 // 開発構成では常に表示し、ReleaseだけAlt中・非アクティブ時以外は隠す。
 void SetGameCursor(HWND hwnd) {
 #if defined(NDEBUG) && !defined(DEVELOPMENT)
-    constexpr bool release = true;
+    constexpr bool kRelease = true;
 #else
-    constexpr bool release = false;
+    constexpr bool kRelease = false;
 #endif
     const bool visible =
-        MouseLookPolicy::Visible(release, GetForegroundWindow() == hwnd, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
+        MouseLookPolicy::Visible(kRelease, GetForegroundWindow() == hwnd, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
     SetCursor(visible ? LoadCursor(nullptr, IDC_ARROW) : nullptr);
 }
 
@@ -181,14 +181,15 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
         UINT message;
         LRESULT (*execute)(HWND, WPARAM, LPARAM);
     };
-    static constexpr std::array<Handler, 1> handlers{{
-        {WM_CLOSE, [](HWND, WPARAM, LPARAM) -> LRESULT {
-            SetCursor(LoadCursor(nullptr, IDC_ARROW));
-            PostQuitMessage(0);
-            return 0;
-        }},
+    static constexpr std::array<Handler, 1> kHandlers{{
+        {WM_CLOSE,
+         [](HWND, WPARAM, LPARAM) -> LRESULT {
+             SetCursor(LoadCursor(nullptr, IDC_ARROW));
+             PostQuitMessage(0);
+             return 0;
+         }},
     }};
-    for (const auto &handler : handlers) {
+    for (const auto &handler : kHandlers) {
         if (handler.message == msg) {
             return handler.execute(hwnd, wparam, lparam);
         }

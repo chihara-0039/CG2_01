@@ -11,7 +11,7 @@
     float emissive : EMISSIVE0;
 };
 
-static const uint MAX_POINT_LIGHTS = 8;
+static const uint kMaxPointLights = 8;
 
 struct PointLight {
     float3 position;
@@ -28,7 +28,7 @@ struct DirectionalLight {
     float intensity;
     float3 cameraPosition;
     float paddingLight;
-    PointLight pointLights[MAX_POINT_LIGHTS];
+    PointLight pointLights[kMaxPointLights];
     uint pointLightCount;
     float3 pointLightPadding;
     float4 fogSettings;
@@ -97,8 +97,8 @@ float CalculateSoftShadow(float4 lightSpacePosition, float3 normal, float3 light
     uint shadowHeight;
     gShadowMap.GetDimensions(shadowWidth, shadowHeight);
     float2 texelSize = rcp(float2(shadowWidth, shadowHeight));
-    float NdotL = saturate(dot(normal, lightDirection));
-    float bias = max(0.00035f, 0.0016f * (1.0f - NdotL));
+    float nDotL = saturate(dot(normal, lightDirection));
+    float bias = max(0.00035f, 0.0016f * (1.0f - nDotL));
     float visibility = 0.0f;
     [unroll] for (int y = -1; y <= 1; ++y) {
         [unroll] for (int x = -1; x <= 1; ++x) {
@@ -124,8 +124,8 @@ PixelShaderOutput main(VertexShaderOutput input) {
     float3 normal = normalize(input.normal);
     float3 lightDir = normalize(-gDirectionalLight.direction);
     float shadowFactor = CalculateSoftShadow(input.lightSpacePosition, normal, lightDir);
-    float NdotL = dot(normal, lightDir);
-    float wrappedDiffuse = saturate((NdotL + 0.22f) / 1.22f);
+    float nDotL = dot(normal, lightDir);
+    float wrappedDiffuse = saturate((nDotL + 0.22f) / 1.22f);
     float hemisphere = normal.y * 0.5f + 0.5f;
     float3 ambientColor = lerp(float3(0.20f, 0.16f, 0.13f), float3(0.30f, 0.43f, 0.62f), hemisphere);
 
@@ -135,7 +135,7 @@ PixelShaderOutput main(VertexShaderOutput input) {
                                                       gDirectionalLight.intensity * 0.82f;
 
     // Multiple Point Light Contributions
-    const uint pointLightCount = min(gDirectionalLight.pointLightCount, MAX_POINT_LIGHTS);
+    const uint pointLightCount = min(gDirectionalLight.pointLightCount, kMaxPointLights);
     for (uint lightIndex = 0; lightIndex < pointLightCount; ++lightIndex) {
         PointLight pointLight = gDirectionalLight.pointLights[lightIndex];
         float3 plDir = pointLight.position - input.worldPosition;

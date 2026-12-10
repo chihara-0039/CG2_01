@@ -8,8 +8,8 @@
 };
 
 struct TransformationMatrix {
-    float4x4 WVP;
-    float4x4 World;
+    float4x4 wvp;
+    float4x4 world;
     float4x4 lightViewProjection;
 };
 
@@ -41,12 +41,12 @@ VertexShaderOutput main(VertexShaderInput input) {
     float3 deformedNormal = normalize(mul(input.normal, (float3x3)skinningMatrix));
 
     // Standard transformations
-    output.position = mul(deformedPosition, gTransformationMatrix.WVP);
+    output.position = mul(deformedPosition, gTransformationMatrix.wvp);
     output.texcoord = input.texcoord;
     output.color = input.color;
-    output.normal = normalize(mul(deformedNormal, (float3x3)gTransformationMatrix.World));
+    output.normal = normalize(mul(deformedNormal, (float3x3)gTransformationMatrix.world));
 
-    float4 worldPos = mul(deformedPosition, gTransformationMatrix.World);
+    float4 worldPos = mul(deformedPosition, gTransformationMatrix.world);
     output.lightSpacePosition = mul(worldPos, gTransformationMatrix.lightViewProjection);
     output.worldPosition = worldPos.xyz;
 

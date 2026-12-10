@@ -63,10 +63,10 @@ void StageRenderer::Initialize(Engine::Object3dCommon *object3dCommon) {
     dioramaBridge_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
                                                   "bridge.obj", object3dCommon_->GetTextureManager());
     // 全素材で同じアトラスを共有し、ブロックごとの画像読込を増やさない。
-    for (size_t index = 0; index < TerrainMaterials::Catalog.size(); ++index) {
+    for (size_t index = 0; index < TerrainMaterials::kCatalog.size(); ++index) {
         terrainMaterialModels_[index] =
             Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/TerrainPalette",
-                                         TerrainMaterials::Catalog[index].file, object3dCommon_->GetTextureManager());
+                                         TerrainMaterials::kCatalog[index].file, object3dCommon_->GetTextureManager());
     }
     // 壁モデル。通常壁、Pブロック、ON/OFFブロックなど複数用途で使い回す。
     wallModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
@@ -269,10 +269,11 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
          keyModel_.get(), keyBlockModel_.get(), checkpointModel_.get(), spikeModel_.get(), onOffSwichModel_.get(),
          onBlockModel_.get(), offBlockModel_.get(), collectibleKeyModel_.get()}};
     using Tint = decltype(&StageRenderer::ApplyPartTint);
-    static constexpr std::array<Tint, 5> tints{{nullptr, &StageRenderer::ApplyPartTint, &StageRenderer::ApplyBubbleTint,
-                                                &StageRenderer::ApplySwitchTint, &StageRenderer::ApplyKeyTint}};
+    static constexpr std::array<Tint, 5> kTints{{nullptr, &StageRenderer::ApplyPartTint,
+                                                 &StageRenderer::ApplyBubbleTint, &StageRenderer::ApplySwitchTint,
+                                                 &StageRenderer::ApplyKeyTint}};
     using Register = void (*)(StageRenderer &, Engine::Object3d *, const Engine::Vector3 &, const Int3 &);
-    static constexpr std::array<Register, 9> registrations{{
+    static constexpr std::array<Register, 9> kRegistrations{{
         nullptr,
         [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &) {
             r.wallObjects_.push_back(o);
@@ -362,10 +363,10 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                 if (definition->color) {
                     object->SetColor(*definition->color);
                 }
-                if (const auto tint = tints[static_cast<size_t>(definition->tint)]) {
+                if (const auto tint = kTints[static_cast<size_t>(definition->tint)]) {
                     std::invoke(tint, *this, stageMap, *cell, *object);
                 }
-                if (const auto record = registrations[static_cast<size_t>(definition->track)]) {
+                if (const auto record = kRegistrations[static_cast<size_t>(definition->track)]) {
                     record(*this, object, scale, {x, y, z});
                 }
             }
@@ -389,9 +390,9 @@ void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Engi
         int variant;
         Engine::Vector4 color;
     };
-    static constexpr std::array<VariantColor, 2> colors{
+    static constexpr std::array<VariantColor, 2> kColors{
         {{BlockType::Wall, 6, {1, .4f, .4f, 1}}, {BlockType::Ladder, 7, {.4f, 1, .4f, 1}}}};
-    for (const auto &entry : colors) {
+    for (const auto &entry : kColors) {
         if (entry.type == cell.type && entry.variant == cell.variant) {
             object.SetColor(entry.color);
             return;
@@ -408,10 +409,10 @@ void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, En
         }
         return;
     }
-    static constexpr std::array<std::pair<BlockType, Engine::Vector4>, 2> colors{
+    static constexpr std::array<std::pair<BlockType, Engine::Vector4>, 2> kColors{
         {{BlockType::Wall, {1, .5f, .5f, .95f}}, {BlockType::Ladder, {.5f, 1, .5f, .95f}}}};
     Engine::Vector4 color{1, 1, 1, .95f};
-    for (const auto &[type, value] : colors) {
+    for (const auto &[type, value] : kColors) {
         if (type == UnpackBubbleType(cell.variant)) {
             color = value;
             break;
@@ -433,8 +434,8 @@ void StageRenderer::ApplyKeyTint(const StageMap &, const MapCell &cell, Engine::
         Engine::Vector4 color;
         float emissive;
     };
-    static constexpr std::array<Appearance, 2> colors{{{{.60f, .80f, 1, 1}, .02f}, {{1, .78f, .25f, 1}, .12f}}};
-    const auto &appearance = colors[cell.variant == 1];
+    static constexpr std::array<Appearance, 2> kColors{{{{.60f, .80f, 1, 1}, .02f}, {{1, .78f, .25f, 1}, .12f}}};
+    const auto &appearance = kColors[cell.variant == 1];
     object.SetColor(appearance.color);
     object.SetMetallic(.3f);
     object.SetEmissive(appearance.emissive);
@@ -849,7 +850,7 @@ ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Engine::Model *model, 
 void StageRenderer::Clear() {
     turningObjects_.clear();
     turnEmitters_.clear();
-    turnEffectPhase_ = TurnFeedbackPhaseCount;
+    turnEffectPhase_ = kTurnFeedbackPhaseCount;
     turnEffectsTime_ = 0;
     turnMotion_.Reset();
     goalObjects_.clear();
@@ -1176,7 +1177,7 @@ void StageRenderer::RebuildTransparencyGroups() {
     objectToInstanceMap_.clear();
 
     // オブジェクトをモデルごとにグループ化するラムダ関数
-    auto AddToGroups = [&](std::vector<RenderGroup> &groups, Engine::Object3d *obj, size_t index) {
+    auto addToGroups = [&](std::vector<RenderGroup> &groups, Engine::Object3d *obj, size_t index) {
         Engine::Model *model = obj->GetModel();
 
         // 既存のグループを検索
@@ -1220,7 +1221,7 @@ void StageRenderer::RebuildTransparencyGroups() {
     };
 
     // MovingFloorオブジェクトかどうかを判定するラムダ関数
-    auto IsMovingFloorObject = [&](Engine::Object3d *obj) {
+    auto isMovingFloorObject = [&](Engine::Object3d *obj) {
         for (const auto &instance : movingFloorInstances_) {
             if (instance.object == obj) {
                 return true;
@@ -1237,9 +1238,9 @@ void StageRenderer::RebuildTransparencyGroups() {
         }
 
         // ★最重要：MovingFloorは絶対に通常描画
-        if (IsMovingFloorObject(obj)) {
+        if (isMovingFloorObject(obj)) {
             obj->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-            AddToGroups(renderGroups_, obj, i);
+            addToGroups(renderGroups_, obj, i);
             continue;
         }
 
@@ -1248,14 +1249,14 @@ void StageRenderer::RebuildTransparencyGroups() {
 
         // 透明度が0.99未満なら透明描画グループに追加、そうでなければ通常描画グループに追加
         if (mat.color.w < 0.99f) {
-            AddToGroups(transparentRenderGroups_, obj, i);
+            addToGroups(transparentRenderGroups_, obj, i);
         } else {
-            AddToGroups(renderGroups_, obj, i);
+            addToGroups(renderGroups_, obj, i);
         }
     }
 
     // 同じモデルでも不透明・半透明は別バッファにし、再構築時には確保済みの容量を使う。
-    auto BuildGroupData = [&](std::vector<RenderGroup> &groups, bool transparent) {
+    auto buildGroupData = [&](std::vector<RenderGroup> &groups, bool transparent) {
         for (auto &group : groups) {
             UINT numInstances = static_cast<UINT>(group.instances.size());
             group.instanceData.resize(numInstances);
@@ -1291,8 +1292,8 @@ void StageRenderer::RebuildTransparencyGroups() {
         }
     };
 
-    BuildGroupData(renderGroups_, false);
-    BuildGroupData(transparentRenderGroups_, true);
+    buildGroupData(renderGroups_, false);
+    buildGroupData(transparentRenderGroups_, true);
 }
 
 // 壁の透明化処理を更新する
@@ -1422,7 +1423,7 @@ void StageRenderer::UpdateTurnFeedback(float deltaTime) {
         float strength;
     };
     const float duration = turnMotion_.TotalDuration();
-    const std::array<Burst, TurnFeedbackPhaseCount> bursts{
+    const std::array<Burst, kTurnFeedbackPhaseCount> bursts{
         {{0, 1.1f}, {duration * .26f, .6f}, {duration * .55f, .6f}, {duration, 1.5f}}};
     if (std::isfinite(deltaTime) && deltaTime > 0) {
         turnEffectsTime_ += deltaTime;
@@ -1438,22 +1439,22 @@ void StageRenderer::EmitTurnFeedback(float strength) {
     if (!turnFeedback_) {
         return;
     }
-    constexpr float quarterTurn = Engine::Math::kHalfPi;
-    constexpr float outwardSpeed = .8f;
-    constexpr float inheritedRotation = .06f;
+    constexpr float kQuarterTurn = Engine::Math::kHalfPi;
+    constexpr float kOutwardSpeed = .8f;
+    constexpr float kInheritedRotation = .06f;
     const float duration = turnMotion_.TotalDuration();
     const float progress = std::clamp(turnEffectsTime_ / duration, 0.f, 1.f);
     const float direction = turnReverse_ ? -1.f : 1.f;
-    const float angularSpeed = direction * quarterTurn * 6 * progress * (1 - progress) / duration;
+    const float angularSpeed = direction * kQuarterTurn * 6 * progress * (1 - progress) / duration;
     for (const auto &emitter : turnEmitters_) {
         const Engine::Transform target{{1, 1, 1}, {0, 0, 0}, emitter.position};
         const auto position = turnMotion_.Sample(target, turnPivot_).translate;
         const float offsetX = position.x - turnPivot_.x;
         const float offsetZ = position.z - turnPivot_.z;
         const float radius = (std::max)(1.f, std::hypot(offsetX, offsetZ));
-        const Engine::Vector3 velocity{offsetX / radius * outwardSpeed - offsetZ * angularSpeed * inheritedRotation,
+        const Engine::Vector3 velocity{offsetX / radius * kOutwardSpeed - offsetZ * angularSpeed * kInheritedRotation,
                                        -.2f,
-                                       offsetZ / radius * outwardSpeed + offsetX * angularSpeed * inheritedRotation};
+                                       offsetZ / radius * kOutwardSpeed + offsetX * angularSpeed * kInheritedRotation};
         turnFeedback_(position, velocity, strength, emitter.emitStones);
     }
 }

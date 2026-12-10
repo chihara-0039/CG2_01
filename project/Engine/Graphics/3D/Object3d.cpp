@@ -11,9 +11,9 @@ void Object3d::InitializeValues(Object3dCommon *object3dCommon) {
     assert(object3dCommon);
     object3dCommon_ = object3dCommon;
     instanceTransform_ = {};
-    instanceTransform_.WVP = Math::MakeIdentity4x4();
-    instanceTransform_.World = Math::MakeIdentity4x4();
-    instanceTransform_.WorldInverseTranspose = Math::MakeIdentity4x4();
+    instanceTransform_.wvp = Math::MakeIdentity4x4();
+    instanceTransform_.world = Math::MakeIdentity4x4();
+    instanceTransform_.worldInverseTranspose = Math::MakeIdentity4x4();
     instanceMaterial_ = {};
     instanceMaterial_.color = {1, 1, 1, 1};
     instanceMaterial_.enableLighting = 1;
@@ -82,9 +82,9 @@ void Object3d::UpdateWithWorldMatrix(const Matrix4x4 &worldMatrix, const Matrix4
     Matrix4x4 worldInverseTransposeMatrix = Math::Inverse(Math::Transpose(worldMatrix));
 
     // 3. 定数バッファ(GPUに送るデータ)への書き込み
-    transformationData_->WVP = wvpMatrix;
-    transformationData_->World = worldMatrix;
-    transformationData_->WorldInverseTranspose = worldInverseTransposeMatrix;
+    transformationData_->wvp = wvpMatrix;
+    transformationData_->world = worldMatrix;
+    transformationData_->worldInverseTranspose = worldInverseTransposeMatrix;
 
     // ★ ここが重要：ピクセルシェーダーでの影判定に使うため、ライト行列を転送します
     transformationData_->lightViewProjection = lightVP;

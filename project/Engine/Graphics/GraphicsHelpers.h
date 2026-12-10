@@ -30,8 +30,8 @@ inline D3D12_RESOURCE_DESC BufferDescription(UINT64 bytes, D3D12_RESOURCE_FLAGS 
 }
 // 定数バッファに必要な256バイト境界へ切り上げる。
 constexpr UINT64 ConstantBufferSize(UINT64 bytes) {
-    constexpr UINT64 alignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
-    return (bytes + alignment - 1) & ~(alignment - 1);
+    constexpr UINT64 kAlignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
+    return (bytes + kAlignment - 1) & ~(kAlignment - 1);
 }
 // 対象と遷移前後の状態を明示し、バリアの初期化漏れを防ぐ。
 inline D3D12_RESOURCE_BARRIER TransitionBarrier(ID3D12Resource *resource, D3D12_RESOURCE_STATES before,

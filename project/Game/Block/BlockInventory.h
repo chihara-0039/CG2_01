@@ -26,5 +26,5 @@ class BlockInventory {
 
   private:
     static int Slot(BlockType type, int customId);
-    std::array<int, InventoryBlocks::Catalog.size() + InventoryBlocks::CustomSlots> counts_{};
+    std::array<int, InventoryBlocks::kCatalog.size() + InventoryBlocks::kCustomSlots> counts_{};
 };

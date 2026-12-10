@@ -34,13 +34,13 @@ void GameRuntime::LoadStormPresetNames() {
 
 // 嵐の設定を、名前付きプリセットとして保存する。
 bool GameRuntime::SaveStormPreset(const std::string &name) {
-    if (name.empty() || !particleManager) {
+    if (name.empty() || !particleManager_) {
         stormPresetStatus_ = "Storm preset: invalid name";
         return false;
     }
 
     EffectPresetStore::StormPreset preset;
-    preset.settings = particleManager->GetStormSettings();
+    preset.settings = particleManager_->GetStormSettings();
     preset.includeInShowcase = stormPresetIncludeInShowcase_;
 
     const EffectPresetStore store;
@@ -61,12 +61,12 @@ bool GameRuntime::SaveStormPreset(const std::string &name) {
 
 // 指定した嵐の設定を読み、各パラメーターへ反映する。
 bool GameRuntime::LoadStormPreset(const std::string &name) {
-    if (!particleManager) {
+    if (!particleManager_) {
         return false;
     }
 
     EffectPresetStore::StormPreset preset;
-    preset.settings = particleManager->GetStormSettings();
+    preset.settings = particleManager_->GetStormSettings();
     preset.includeInShowcase = stormPresetIncludeInShowcase_;
 
     const EffectPresetStore store;
@@ -74,7 +74,7 @@ bool GameRuntime::LoadStormPreset(const std::string &name) {
         return false;
     }
 
-    particleManager->SetStormSettings(preset.settings);
+    particleManager_->SetStormSettings(preset.settings);
     stormPresetIncludeInShowcase_ = preset.includeInShowcase;
     CopyPresetName(stormPresetNameBuffer_, name);
     return true;
@@ -143,8 +143,8 @@ bool GameRuntime::LoadEffectPreset(const std::string &name) {
 
     if (currentMode_ == AppMode::EffectPreview) {
         effectPreviewStormMode_ = false;
-        if (particleManager) {
-            particleManager->SetStormActive(false);
+        if (particleManager_) {
+            particleManager_->SetStormActive(false);
         }
     }
 
@@ -162,7 +162,7 @@ bool GameRuntime::IsCurrentEffectStorm() const {
 
 // 現在の設定から、確認用のエフェクトを一度発生させる。
 void GameRuntime::EmitEffectPreviewBurst() {
-    if (!particleManager) {
+    if (!particleManager_) {
         return;
     }
 
@@ -202,34 +202,34 @@ void GameRuntime::EmitEffectPreviewBurst() {
         burstSettings.slashSpread += 0.18f * burstT;
         burstSettings.sparkSpeed *= 1.0f + 0.20f * burstT;
         burstSettings.ringPower *= 1.0f + 0.18f * burstT;
-        particleManager->EmitHitEffect(burstPosition, burstSettings);
+        particleManager_->EmitHitEffect(burstPosition, burstSettings);
     }
 }
 
 // エフェクト確認中の入力・自動発生・表示状態を更新する。
 void GameRuntime::UpdateEffectPreview() {
     debugFlags_.showParticles = true;
-    if (particleManager) {
-        particleManager->SetDrawGPUParticleSphere(effectPreviewStormMode_ ? false
-                                                                          : effectPreviewShowGPUParticleSphere_);
-        if (effectPreviewStormMode_ && !particleManager->IsStormActive()) {
-            particleManager->SetStormActive(true, {effectPreviewPosition_.x, 0.0f, effectPreviewPosition_.z});
-        } else if (!effectPreviewStormMode_ && particleManager->IsStormActive()) {
-            particleManager->SetStormActive(false);
+    if (particleManager_) {
+        particleManager_->SetDrawGPUParticleSphere(effectPreviewStormMode_ ? false
+                                                                           : effectPreviewShowGPUParticleSphere_);
+        if (effectPreviewStormMode_ && !particleManager_->IsStormActive()) {
+            particleManager_->SetStormActive(true, {effectPreviewPosition_.x, 0.0f, effectPreviewPosition_.z});
+        } else if (!effectPreviewStormMode_ && particleManager_->IsStormActive()) {
+            particleManager_->SetStormActive(false);
         }
     }
 
-    if (input->TriggerKey(DIK_SPACE) && particleManager) {
+    if (input_->TriggerKey(DIK_SPACE) && particleManager_) {
         if (effectPreviewStormMode_) {
-            particleManager->SetStormActive(false);
-            particleManager->ClearParticles();
-            particleManager->SetStormActive(true, {effectPreviewPosition_.x, 0.0f, effectPreviewPosition_.z});
+            particleManager_->SetStormActive(false);
+            particleManager_->ClearParticles();
+            particleManager_->SetStormActive(true, {effectPreviewPosition_.x, 0.0f, effectPreviewPosition_.z});
         } else {
             EmitEffectPreviewBurst();
         }
     }
 
-    if (!effectPreviewStormMode_ && effectPreviewAutoPlay_ && particleManager) {
+    if (!effectPreviewStormMode_ && effectPreviewAutoPlay_ && particleManager_) {
         constexpr float kDeltaTime = Engine::SimulationTime::kFixedDeltaSeconds;
         effectPreviewTimer_ += kDeltaTime;
         if (effectPreviewTimer_ >= effectPreviewInterval_) {
@@ -245,17 +245,17 @@ void GameRuntime::UpdateEffectPreview() {
 void GameRuntime::UpdateEffectShowcase() {
     debugFlags_.showParticles = true;
     debugFlags_.showSkybox = false;
-    if (particleManager) {
-        particleManager->SetDrawGPUParticleSphere(false);
+    if (particleManager_) {
+        particleManager_->SetDrawGPUParticleSphere(false);
     }
 
     const bool returnToStageSelect = effectShowcaseController_.Update(
-        *input, particleManager.get(), effectPreviewPosition_,
+        *input_, particleManager_.get(), effectPreviewPosition_,
         [this](const std::string &name) { LoadStormPreset(name); },
         [this](const std::string &name) { LoadEffectPreset(name); }, [this]() { EmitEffectPreviewBurst(); },
         [this]() { LoadEffectPresetNames(); });
     if (returnToStageSelect) {
-        stageSelect_->Initialize(object3dCommon.get(), input.get());
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get());
         RequestSceneChange(SceneType::StageSelect);
     }
 }
@@ -266,8 +266,8 @@ void GameRuntime::UpdatePostEffectShowcase() {
     debugFlags_.showParticles = false;
     debugFlags_.showSkybox = false;
 
-    if (postEffectShowcaseController_.Update(*input, particleManager.get(), postProcess_)) {
-        stageSelect_->Initialize(object3dCommon.get(), input.get());
+    if (postEffectShowcaseController_.Update(*input_, particleManager_.get(), postProcess_)) {
+        stageSelect_->Initialize(object3dCommon_.get(), input_.get());
         RequestSceneChange(SceneType::StageSelect);
     }
 }

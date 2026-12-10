@@ -365,125 +365,133 @@ bool StageMap::ParseFromFile(const std::string &filename) {
         std::string_view keyword;
         bool (*read)(ParseContext &, std::stringstream &);
     };
-    static constexpr std::array<Parser, 6> parsers{{
-        {"ROTATION", [](ParseContext &context, std::stringstream &lineSS) {
-            RotationRegion r;
-            if (!(lineSS >> r.x >> r.z >> r.size >> r.control.x >> r.control.y >> r.control.z)) {
-                return false;
-            }
-            lineSS >> std::ws;
-            if (!lineSS.eof() && !(lineSS >> r.alternate.x >> r.alternate.y >> r.alternate.z)) {
-                return false;
-            }
-            if (!context.map.AddRotationRegion(r)) {
-                return false;
-            }
-            return true;
-        }},
-        {"VISUAL_STYLE", [](ParseContext &context, std::stringstream &lineSS) {
-            std::string style;
-            lineSS >> style;
-            if (style == "Auto" || style == "Classic" || style == "Miniature") {
-                context.map.visualStyle_ = style;
-            } else {
-                return false;
-            }
-            return true;
-        }},
-        {"PART", [](ParseContext &context, std::stringstream &lineSS) {
-            // カスタムブロックのスロット情報。色や名前など、UI と描画に使う設定を復元する。
-            int id, baseTypeVal;
-            float r, g, b;
-            if (!(lineSS >> id >> baseTypeVal >> r >> g >> b) || id < 1 || id > StageGrid::kCustomPartCount ||
-                baseTypeVal < 0 || baseTypeVal >= static_cast<int>(BlockCatalog::Definitions.size()) ||
-                !std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) {
-                return false;
-            }
-            std::string name;
-            std::getline(lineSS, name);
-            // 先頭のスペースを除去
-            if (!name.empty() && name[0] == ' ') {
-                name = name.substr(1);
-            }
+    static constexpr std::array<Parser, 6> kParsers{{
+        {"ROTATION",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             RotationRegion r;
+             if (!(lineSS >> r.x >> r.z >> r.size >> r.control.x >> r.control.y >> r.control.z)) {
+                 return false;
+             }
+             lineSS >> std::ws;
+             if (!lineSS.eof() && !(lineSS >> r.alternate.x >> r.alternate.y >> r.alternate.z)) {
+                 return false;
+             }
+             if (!context.map.AddRotationRegion(r)) {
+                 return false;
+             }
+             return true;
+         }},
+        {"VISUAL_STYLE",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             std::string style;
+             lineSS >> style;
+             if (style == "Auto" || style == "Classic" || style == "Miniature") {
+                 context.map.visualStyle_ = style;
+             } else {
+                 return false;
+             }
+             return true;
+         }},
+        {"PART",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             // カスタムブロックのスロット情報。色や名前など、UI と描画に使う設定を復元する。
+             int id, baseTypeVal;
+             float r, g, b;
+             if (!(lineSS >> id >> baseTypeVal >> r >> g >> b) || id < 1 || id > StageGrid::kCustomPartCount ||
+                 baseTypeVal < 0 || baseTypeVal >= static_cast<int>(BlockCatalog::kDefinitions.size()) ||
+                 !std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) {
+                 return false;
+             }
+             std::string name;
+             std::getline(lineSS, name);
+             // 先頭のスペースを除去
+             if (!name.empty() && name[0] == ' ') {
+                 name = name.substr(1);
+             }
 
-            // パーツスロットの範囲内であれば復元する
-            if (id >= 1 && id <= (int)context.map.customParts_.size()) {
-                auto &part = context.map.customParts_[id - 1];
-                part.id = id;
-                part.baseType = static_cast<BlockType>(baseTypeVal);
-                part.colorR = r;
-                part.colorG = g;
-                part.colorB = b;
-                part.name = name;
-            }
-            return true;
-        }},
-        {"PARTCELL", [](ParseContext &context, std::stringstream &lineSS) {
-            // カスタムブロックの内部セル情報。3x3x3 のどこに何のブロックがあるかを復元する。
-            int id, lx, ly, lz, typeVal;
-            // 互換性重視のパース設計：
-            if (!(lineSS >> id >> lx >> ly >> lz >> typeVal) || id < 1 || id > StageGrid::kCustomPartCount || lx < 0 ||
-                lx > StageGrid::kCustomPartLastIndex || ly < 0 || ly > StageGrid::kCustomPartLastIndex || lz < 0 ||
-                lz > StageGrid::kCustomPartLastIndex || typeVal < 0 ||
-                typeVal >= static_cast<int>(BlockCatalog::Definitions.size())) {
-                return false;
-            }
-            {
-                // 座標が 0～2 の範囲内であることを確認してから配置する
-                if (id >= 1 && id <= (int)context.map.customParts_.size()) {
-                    auto &part = context.map.customParts_[id - 1];
+             // パーツスロットの範囲内であれば復元する
+             if (id >= 1 && id <= (int)context.map.customParts_.size()) {
+                 auto &part = context.map.customParts_[id - 1];
+                 part.id = id;
+                 part.baseType = static_cast<BlockType>(baseTypeVal);
+                 part.colorR = r;
+                 part.colorG = g;
+                 part.colorB = b;
+                 part.name = name;
+             }
+             return true;
+         }},
+        {"PARTCELL",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             // カスタムブロックの内部セル情報。3x3x3 のどこに何のブロックがあるかを復元する。
+             int id, lx, ly, lz, typeVal;
+             // 互換性重視のパース設計：
+             if (!(lineSS >> id >> lx >> ly >> lz >> typeVal) || id < 1 || id > StageGrid::kCustomPartCount || lx < 0 ||
+                 lx > StageGrid::kCustomPartLastIndex || ly < 0 || ly > StageGrid::kCustomPartLastIndex || lz < 0 ||
+                 lz > StageGrid::kCustomPartLastIndex || typeVal < 0 ||
+                 typeVal >= static_cast<int>(BlockCatalog::kDefinitions.size())) {
+                 return false;
+             }
+             {
+                 // 座標が 0～2 の範囲内であることを確認してから配置する
+                 if (id >= 1 && id <= (int)context.map.customParts_.size()) {
+                     auto &part = context.map.customParts_[id - 1];
 
-                    // ファイルにアセンブリセル情報があるスロットのみ、初回出現時に元のプリセット形状をクリアして適用
-                    if (!context.partCleared[id - 1]) {
-                        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
-                            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
-                                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
-                                    part.cells[y][z][x].type = BlockType::None;
-                                }
-                            }
-                        }
-                        context.partCleared[id - 1] = true;
-                    }
+                     // ファイルにアセンブリセル情報があるスロットのみ、初回出現時に元のプリセット形状をクリアして適用
+                     if (!context.partCleared[id - 1]) {
+                         for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+                             for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                                 for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
+                                     part.cells[y][z][x].type = BlockType::None;
+                                 }
+                             }
+                         }
+                         context.partCleared[id - 1] = true;
+                     }
 
-                    // 座標が 0～2 の範囲内であることを確認してから配置する
-                    if (lx >= 0 && lx < StageGrid::kCustomPartSize && ly >= 0 && ly < StageGrid::kCustomPartSize &&
-                        lz >= 0 && lz < StageGrid::kCustomPartSize) {
-                        part.cells[ly][lz][lx].type = static_cast<BlockType>(typeVal);
-                    }
-                }
-            }
-            // ステージの見た目を再現するため、天候プリセット名とライト設定も復元する。
-            return true;
-        }},
-        {"PRESET", [](ParseContext &context, std::stringstream &lineSS) {
-            // 天候プリセット名は空白を含められるようにダブルクォート付きで保存している。
-            std::string presetName;
-            std::getline(lineSS, presetName);
-            // " " を取り除く
-            size_t start = presetName.find('\"');
-            size_t end = presetName.rfind('\"');
-            if (start != std::string::npos && end != std::string::npos && start < end) {
-                context.map.weatherPresetName_ = presetName.substr(start + 1, end - start - 1);
-            } else {
-                return false;
-            }
-            // 天候プリセット名を復元したら、ステージの見た目を再現するために ApplyWeatherPreset を呼ぶ。
-            return true;
-        }},
-        {"ENVIRONMENT", [](ParseContext &context, std::stringstream &lineSS) {
-            // 背景色、ライト強度、ライト色、ライト方向を復元する。
-            lineSS >> context.map.clearColor_.x >> context.map.clearColor_.y >> context.map.clearColor_.z >> context.map.clearColor_.w >> context.map.lightIntensity_ >>
-                context.map.lightColor_.x >> context.map.lightColor_.y >> context.map.lightColor_.z >> context.map.lightDirection_.x >> context.map.lightDirection_.y >>
-                context.map.lightDirection_.z;
-            if (!lineSS || !std::isfinite(context.map.clearColor_.x) || !std::isfinite(context.map.clearColor_.y) ||
-                !std::isfinite(context.map.clearColor_.z) || !std::isfinite(context.map.clearColor_.w) || !std::isfinite(context.map.lightIntensity_) ||
-                !std::isfinite(context.map.lightColor_.x) || !std::isfinite(context.map.lightColor_.y) || !std::isfinite(context.map.lightColor_.z) ||
-                !std::isfinite(context.map.lightDirection_.x) || !std::isfinite(context.map.lightDirection_.y) ||
-                !std::isfinite(context.map.lightDirection_.z)) {
-                return false;
-            }
-            return true;
-        }},
+                     // 座標が 0～2 の範囲内であることを確認してから配置する
+                     if (lx >= 0 && lx < StageGrid::kCustomPartSize && ly >= 0 && ly < StageGrid::kCustomPartSize &&
+                         lz >= 0 && lz < StageGrid::kCustomPartSize) {
+                         part.cells[ly][lz][lx].type = static_cast<BlockType>(typeVal);
+                     }
+                 }
+             }
+             // ステージの見た目を再現するため、天候プリセット名とライト設定も復元する。
+             return true;
+         }},
+        {"PRESET",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             // 天候プリセット名は空白を含められるようにダブルクォート付きで保存している。
+             std::string presetName;
+             std::getline(lineSS, presetName);
+             // " " を取り除く
+             size_t start = presetName.find('\"');
+             size_t end = presetName.rfind('\"');
+             if (start != std::string::npos && end != std::string::npos && start < end) {
+                 context.map.weatherPresetName_ = presetName.substr(start + 1, end - start - 1);
+             } else {
+                 return false;
+             }
+             // 天候プリセット名を復元したら、ステージの見た目を再現するために ApplyWeatherPreset を呼ぶ。
+             return true;
+         }},
+        {"ENVIRONMENT",
+         [](ParseContext &context, std::stringstream &lineSS) {
+             // 背景色、ライト強度、ライト色、ライト方向を復元する。
+             lineSS >> context.map.clearColor_.x >> context.map.clearColor_.y >> context.map.clearColor_.z >>
+                 context.map.clearColor_.w >> context.map.lightIntensity_ >> context.map.lightColor_.x >>
+                 context.map.lightColor_.y >> context.map.lightColor_.z >> context.map.lightDirection_.x >>
+                 context.map.lightDirection_.y >> context.map.lightDirection_.z;
+             if (!lineSS || !std::isfinite(context.map.clearColor_.x) || !std::isfinite(context.map.clearColor_.y) ||
+                 !std::isfinite(context.map.clearColor_.z) || !std::isfinite(context.map.clearColor_.w) ||
+                 !std::isfinite(context.map.lightIntensity_) || !std::isfinite(context.map.lightColor_.x) ||
+                 !std::isfinite(context.map.lightColor_.y) || !std::isfinite(context.map.lightColor_.z) ||
+                 !std::isfinite(context.map.lightDirection_.x) || !std::isfinite(context.map.lightDirection_.y) ||
+                 !std::isfinite(context.map.lightDirection_.z)) {
+                 return false;
+             }
+             return true;
+         }},
     }};
 
     std::string line;
@@ -500,8 +508,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             continue;
         }
 
-        const auto parser = std::find_if(parsers.begin(), parsers.end(), [&](const auto &entry) { return entry.keyword == token; });
-        if (parser != parsers.end()) {
+        const auto parser =
+            std::find_if(kParsers.begin(), kParsers.end(), [&](const auto &entry) { return entry.keyword == token; });
+        if (parser != kParsers.end()) {
             if (!parser->read(context, lineSS)) {
                 return false;
             }
@@ -521,7 +530,7 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             // 互換性重視の完璧なパース設計：
             // 残りパラメータが 5個（y z typeVal rotX rotY）以上あればパース成功
             if (!(lineSS >> y >> z >> typeVal >> rotX >> rotY) || !GetCell(x, y, z) || typeVal < 0 ||
-                typeVal >= static_cast<int>(BlockCatalog::Definitions.size()) || !std::isfinite(rotX) ||
+                typeVal >= static_cast<int>(BlockCatalog::kDefinitions.size()) || !std::isfinite(rotX) ||
                 !std::isfinite(rotY)) {
                 return false;
             }
@@ -743,10 +752,10 @@ void StageMap::ResetPSwitchStateNoRebuild() {
     isPSwitchActive_ = false;
     for (auto &cell : cells_) {
         struct Reset { BlockType type; bool solid; bool reveal; };
-        static constexpr std::array<Reset, 3> resets{{
-            {BlockType::PSwitch, false, true}, {BlockType::PBlock, true, true}, {BlockType::PBlockAppears, false, false}
-        }};
-        for (const auto &reset : resets) {
+        static constexpr std::array<Reset, 3> kResets{{{BlockType::PSwitch, false, true},
+                                                       {BlockType::PBlock, true, true},
+                                                       {BlockType::PBlockAppears, false, false}}};
+        for (const auto &reset : kResets) {
             if (cell.type == reset.type) {
                 cell.isSolid = reset.solid;
                 if (reset.reveal) {

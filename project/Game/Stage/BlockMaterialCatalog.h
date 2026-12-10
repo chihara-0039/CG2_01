@@ -13,7 +13,7 @@ struct Entry {
     Material material;
 };
 // 見た目だけが異なるブロックを、同じマテリアル設定手順へ渡す。
-inline constexpr std::array<Entry, 13> Entries{{
+inline constexpr std::array<Entry, 13> kEntries{{
     {BlockType::Wall, {.4f, 0, 0}},
     {BlockType::TransparentBlock, {.4f, 0, 0, .35f}},
     {BlockType::Ladder, {.5f, .2f, 0}},
@@ -31,17 +31,17 @@ inline constexpr std::array<Entry, 13> Entries{{
 
 // 疎な定義をコンパイル時にID順の表へ広げ、オブジェクト生成時は直接参照する。
 constexpr auto BuildCatalog() {
-    std::array<Material, BlockCatalog::Definitions.size()> result{};
-    for (const auto &entry : Entries) {
+    std::array<Material, BlockCatalog::kDefinitions.size()> result{};
+    for (const auto &entry : kEntries) {
         result[static_cast<size_t>(entry.type)] = entry.material;
     }
     return result;
 }
-inline constexpr auto Catalog = BuildCatalog();
-inline constexpr Material Default{};
+inline constexpr auto kCatalog = BuildCatalog();
+inline constexpr Material kDefault{};
 
 constexpr const Material &Get(BlockType type) {
     const auto index = static_cast<size_t>(type);
-    return index < Catalog.size() ? Catalog[index] : Default;
+    return index < kCatalog.size() ? kCatalog[index] : kDefault;
 }
 } // namespace BlockMaterials

@@ -40,8 +40,8 @@ void SetEditorSceneViewport(ID3D12GraphicsCommandList *commandList, bool stageEd
 
 void GameRuntime::DrawCollisionDebugBoxes() {
 #ifdef USE_IMGUI
-    if (!debugFlags_.showCollisionBoxes || !camera || !player_ ||
-        (currentMode_ != AppMode::GamePlay && currentMode_ != AppMode::GamePlay_BlockPlace &&
+    if (!debugFlags_.showCollisionBoxes || !camera_ || !player_ ||
+        (currentMode_ != AppMode::GamePlay && currentMode_ != AppMode::GamePlayBlockPlace &&
          currentMode_ != AppMode::StageEditor && currentMode_ != AppMode::SkinningEditor)) {
         return;
     }
@@ -52,7 +52,7 @@ void GameRuntime::DrawCollisionDebugBoxes() {
     }
 
     const Engine::Matrix4x4 viewProjection =
-        Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+        Engine::Math::Multiply(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
 
 #ifdef NDEBUG
     const float viewportLeft = 0.0f;
@@ -100,9 +100,9 @@ void GameRuntime::DrawCollisionDebugBoxes() {
             }
         }
 
-        constexpr int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
-                                      {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-        for (const auto &edge : edges) {
+        constexpr int kEdges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
+                                       {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        for (const auto &edge : kEdges) {
             drawList->AddLine(projected[edge[0]], projected[edge[1]], color, 2.0f);
         }
     };
@@ -134,16 +134,16 @@ void GameRuntime::DrawCollisionDebugBoxes() {
             IM_COL32(255, 80, 220, 255));
     }
 
-    constexpr int debugRange = 12;
+    constexpr int kDebugRange = 12;
     const int centerX = static_cast<int>(std::floor(playerPosition.x + 0.5f));
     const int centerY = static_cast<int>(std::floor(playerPosition.y));
     const int centerZ = static_cast<int>(std::floor(playerPosition.z + 0.5f));
-    const int minX = (std::max)(0, centerX - debugRange);
-    const int maxX = (std::min)(stageMap_.GetWidth() - 1, centerX + debugRange);
-    const int minY = (std::max)(0, centerY - debugRange);
-    const int maxY = (std::min)(stageMap_.GetHeight() - 1, centerY + debugRange);
-    const int minZ = (std::max)(0, centerZ - debugRange);
-    const int maxZ = (std::min)(stageMap_.GetDepth() - 1, centerZ + debugRange);
+    const int minX = (std::max)(0, centerX - kDebugRange);
+    const int maxX = (std::min)(stageMap_.GetWidth() - 1, centerX + kDebugRange);
+    const int minY = (std::max)(0, centerY - kDebugRange);
+    const int maxY = (std::min)(stageMap_.GetHeight() - 1, centerY + kDebugRange);
+    const int minZ = (std::max)(0, centerZ - kDebugRange);
+    const int maxZ = (std::min)(stageMap_.GetDepth() - 1, centerZ + kDebugRange);
 
     for (int y = minY; y <= maxY; ++y) {
         for (int z = minZ; z <= maxZ; ++z) {
@@ -174,11 +174,11 @@ void GameRuntime::DrawCollisionDebugBoxes() {
 
 // ゲーム全体の表示対象を選び、描画コマンドを記録する。
 void GameRuntime::Draw() {
-    auto commandList = dxCommon->GetCommandList();
+    auto commandList = dxCommon_->GetCommandList();
 
     Engine::Vector4 skyTint = {1.0f, 1.0f, 1.0f, 1.0f};
     const bool usesStageWeather = currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlay ||
-                                  currentMode_ == AppMode::GameClear || currentMode_ == AppMode::GamePlay_BlockPlace;
+                                  currentMode_ == AppMode::GameClear || currentMode_ == AppMode::GamePlayBlockPlace;
     if (currentMode_ == AppMode::Title && titleDayNightActive_) {
         skyTint = gameplaySkyTint_;
     } else if (usesStageWeather) {
@@ -205,17 +205,17 @@ void GameRuntime::Draw() {
     const Engine::Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
 
     shadowMap_->PreDraw(commandList);
-    commandList->SetGraphicsRootSignature(object3dCommon->GetRootSignature());
-    commandList->SetPipelineState(object3dCommon->GetShadowPipelineState());
+    commandList->SetGraphicsRootSignature(object3dCommon_->GetRootSignature());
+    commandList->SetPipelineState(object3dCommon_->GetShadowPipelineState());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    for (auto &obj : objectList) {
+    for (auto &obj : objectList_) {
         if (obj) {
             obj->DrawShadow(lightVP);
         }
     }
     if (player_ &&
-        (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace ||
+        (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace ||
          currentMode_ == AppMode::DebugView) &&
         (!startIntro_ || startIntro_->IsPlayerVisible())) {
         player_->DrawShadow(lightVP);
@@ -232,14 +232,14 @@ void GameRuntime::Draw() {
     shadowMap_->PostDraw(commandList);
 
     if (postProcessInitialized_ && postProcess_.IsEnabled()) {
-        postProcess_.BeginRender(commandList, dxCommon.get());
+        postProcess_.BeginRender(commandList, dxCommon_.get());
         RenderScene();
         postProcess_.EndRender(commandList);
-        dxCommon->PreDraw(false);
+        dxCommon_->PreDraw(false);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
         SetEditorSceneViewport(commandList, currentMode_ == AppMode::StageEditor);
 #endif
-        postProcess_.DrawToBackBuffer(commandList, camera->GetProjectionMatrix());
+        postProcess_.DrawToBackBuffer(commandList, camera_->GetProjectionMatrix());
     } else {
 #if defined(NDEBUG) || !defined(USE_IMGUI)
         D3D12_VIEWPORT viewport = {
@@ -255,16 +255,16 @@ void GameRuntime::Draw() {
 #endif
         commandList->RSSetViewports(1, &viewport);
         commandList->RSSetScissorRects(1, &scissor);
-        dxCommon->PreDraw();
+        dxCommon_->PreDraw();
         RenderScene();
     }
 
     if (currentMode_ == AppMode::GameClear && sceneManager_) {
         // 画面効果の描画時はDSVが外れているため、本の前後判定用に接続し直す。
-        dxCommon->BindBackBufferWithDepth();
-        const auto dsv = dxCommon->GetDsvHeap()->GetCPUDescriptorHandleForHeapStart();
+        dxCommon_->BindBackBufferWithDepth();
+        const auto dsv = dxCommon_->GetDsvHeap()->GetCPUDescriptorHandleForHeapStart();
         commandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
-        object3dCommon->PreDrawBook();
+        object3dCommon_->PreDrawBook();
         commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
         sceneManager_->Draw(*this);
     }
@@ -273,16 +273,16 @@ void GameRuntime::Draw() {
     DrawCollisionDebugBoxes();
     DrawCaptureOverlay();
     if (currentMode_ == AppMode::GamePlay && startIntro_ && startIntro_->IsActive()) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         startIntro_->Draw();
     }
     if (currentMode_ == AppMode::GamePlay && gameOver_ && gameOver_->IsActive()) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         gameOver_->Draw();
     }
     // すべての3D描画・HUDより後に描き、シーン全体を自然に暗転させる。
     if (sceneFadeSprite_ && sceneFade_.Alpha() > 0.0f) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         sceneFadeSprite_->Draw();
         if (useRecoveryTransition_ && recoveryTransition_) {
             recoveryTransition_->Draw();
@@ -290,23 +290,23 @@ void GameRuntime::Draw() {
     }
 
 #ifdef USE_IMGUI
-    dxCommon->EndImGui();
+    dxCommon_->EndImGui();
 #endif
-    dxCommon->PostDraw();
+    dxCommon_->PostDraw();
 }
 
 // 背景・地形・影・プレイヤーなど、現在のシーンの3D描画を記録する。
 void GameRuntime::RenderScene() {
-    auto commandList = dxCommon->GetCommandList();
+    auto commandList = dxCommon_->GetCommandList();
 
     if (!debugFlags_.show3DObjects && currentMode_ != AppMode::EffectPreview &&
         currentMode_ != AppMode::EffectShowcase && currentMode_ != AppMode::PostEffectShowcase) {
         return;
     }
 
-    ID3D12DescriptorHeap *heaps[] = {textureManager->GetSrvHeap()};
+    ID3D12DescriptorHeap *heaps[] = {textureManager_->GetSrvHeap()};
     commandList->SetDescriptorHeaps(1, heaps);
-    object3dCommon->PreDraw();
+    object3dCommon_->PreDraw();
     commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
 
     if (currentMode_ == AppMode::EffectPreview || currentMode_ == AppMode::EffectShowcase) {
@@ -314,9 +314,9 @@ void GameRuntime::RenderScene() {
             terrainObject_->Draw();
         }
         if (debugFlags_.showParticles && !IsWindowInactive()) {
-            ID3D12DescriptorHeap *particleHeaps[] = {textureManager->GetSrvHeap()};
+            ID3D12DescriptorHeap *particleHeaps[] = {textureManager_->GetSrvHeap()};
             commandList->SetDescriptorHeaps(1, particleHeaps);
-            particleManager->Draw();
+            particleManager_->Draw();
         }
         return;
     }
@@ -341,22 +341,22 @@ void GameRuntime::RenderScene() {
         if (terrainObject_ && debugFlags_.showTerrain) {
             terrainObject_->Draw();
         }
-        skinningEditor_.Draw(object3dCommon.get(), camera.get());
+        skinningEditor_.Draw(object3dCommon_.get(), camera_.get());
     } else {
         const bool isGameMode = currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlay ||
-                                currentMode_ == AppMode::GamePlay_BlockPlace || currentMode_ == AppMode::EffectPreview;
+                                currentMode_ == AppMode::GamePlayBlockPlace || currentMode_ == AppMode::EffectPreview;
 
         const bool showNativeStage = !(currentMode_ == AppMode::StageEditor && blenderStageActive_);
         if (isGameMode && stageRenderer_ && showNativeStage) {
             stageRenderer_->Draw();
             stageRenderer_->DrawTransparent();
-            object3dCommon->PreDraw();
+            object3dCommon_->PreDraw();
             commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
         }
 
         DrawRuntimeLevelObjects();
         if (currentMode_ == AppMode::GamePlay && startIntro_) {
-            startIntro_->DrawLaunchCloud(camera->GetViewMatrix(), camera->GetProjectionMatrix(),
+            startIntro_->DrawLaunchCloud(camera_->GetViewMatrix(), camera_->GetProjectionMatrix(),
                                          lightCamera_->GetViewProjectionMatrix());
         }
 
@@ -365,28 +365,28 @@ void GameRuntime::RenderScene() {
                 (!useFirstPersonCamera_ || (startIntro_ && startIntro_->BlocksInput()) ||
                  (gameOver_ && gameOver_->IsActive()))) {
                 if (ShouldShowPlayerOcclusion()) {
-                    object3dCommon->PreDrawPlayerHighlight();
+                    object3dCommon_->PreDrawPlayerHighlight();
                     player_->DrawHighlight();
-                    object3dCommon->PreDraw();
+                    object3dCommon_->PreDraw();
                     commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
                 }
                 // Draw visible fragments last, so the player never occludes their own highlight.
                 player_->Draw();
                 if (isGoalReached_ && starGetPresentation_.Active()) {
-                    object3dCommon->PreDraw();
+                    object3dCommon_->PreDraw();
                     commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
-                    starGetPresentation_.Draw(*camera, lightCamera_->GetViewProjectionMatrix());
+                    starGetPresentation_.Draw(*camera_, lightCamera_->GetViewProjectionMatrix());
                 }
             }
 
             if (!isGoalReached_ && !dioramaCapture_ && currentMode_ == AppMode::GamePlay && gameplayUIManager_ &&
                 !(gameOver_ && gameOver_->IsActive()) && !(startIntro_ && startIntro_->BlocksInput())) {
-                gameplayUIManager_->Draw3DPrompts(true, player_.get(), object3dCommon.get(), commandList,
+                gameplayUIManager_->Draw3DPrompts(true, player_.get(), object3dCommon_.get(), commandList,
                                                   shadowMap_->GetSrvHandle());
             }
         }
 
-        if (showNativeStage && (currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlay_BlockPlace) &&
+        if (showNativeStage && (currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlayBlockPlace) &&
             mapCursor_) {
             mapCursor_->Draw();
         }
@@ -396,7 +396,7 @@ void GameRuntime::RenderScene() {
                 terrainObject_->Draw();
             }
             if (debugFlags_.show3DObjects) {
-                for (auto &obj : objectList) {
+                for (auto &obj : objectList_) {
                     if (obj) {
                         obj->Draw();
                     }
@@ -413,28 +413,28 @@ void GameRuntime::RenderScene() {
 
     // 天体を雲の奥へ描き、半透明雲による遮蔽を反映する。
     if (sceneManager_) {
-        object3dCommon->PreDraw();
+        object3dCommon_->PreDraw();
         commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
         sceneManager_->DrawBackground(*this);
     }
 
     if (debugFlags_.showParticles && !IsWindowInactive()) {
-        ID3D12DescriptorHeap *particleHeaps[] = {textureManager->GetSrvHeap()};
+        ID3D12DescriptorHeap *particleHeaps[] = {textureManager_->GetSrvHeap()};
         commandList->SetDescriptorHeaps(1, particleHeaps);
-        particleManager->Draw();
+        particleManager_->Draw();
     }
 
     // The 3D journal is composited with its own depth after post effects.
     if (sceneManager_ && currentMode_ != AppMode::GameClear) {
-        object3dCommon->PreDraw();
+        object3dCommon_->PreDraw();
         commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
         sceneManager_->Draw(*this);
     }
 
     if (debugFlags_.showSprite && currentMode_ == AppMode::DebugView) {
-        spriteCommon->PreDraw();
-        if (sprite) {
-            sprite->Draw();
+        spriteCommon_->PreDraw();
+        if (sprite_) {
+            sprite_->Draw();
         }
     }
 }
@@ -452,7 +452,7 @@ void GameRuntime::RenderUi() {
 
     if (currentMode_ == AppMode::GamePlay && isGoalReached_) {
         if (starGetSprite_) {
-            spriteCommon->PreDraw();
+            spriteCommon_->PreDraw();
             starGetSprite_->Draw();
         }
         return;
@@ -465,8 +465,8 @@ void GameRuntime::RenderUi() {
         return;
     }
     if (isGamePaused_) {
-        spriteCommon->PreDraw();
-        const bool pad = input && input->IsUsingGamePad();
+        spriteCommon_->PreDraw();
+        const bool pad = input_ && input_->IsUsingGamePad();
         if (pad && pauseXboxSprite_) {
             pauseXboxSprite_->Draw();
         } else if (pauseKeyboardSprite_) {
@@ -476,23 +476,23 @@ void GameRuntime::RenderUi() {
     }
     if (showControlHelp_ && gameplayUIManager_ && !fogTrial_) {
         gameplayUIManager_->DrawSprites(currentMode_ == AppMode::GamePlay ||
-                                            currentMode_ == AppMode::GamePlay_BlockPlace,
+                                            currentMode_ == AppMode::GamePlayBlockPlace,
                                         gameplayCameraController_.IsFollowPlayerMode());
     }
 
-    if (blockInventoryUI_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
+    if (blockInventoryUI_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace)) {
         blockInventoryUI_->Draw();
     }
 
     const bool isInventoryOpen = blockInventoryUI_ && blockInventoryUI_->IsActive();
-    if ((currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace) && !isInventoryOpen &&
+    if ((currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace) && !isInventoryOpen &&
         !isGamePaused_ && !showControlHelp_ && keyProgressSprite_) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         keyProgressSprite_->Draw();
     }
-    const bool isUsingGamePad = input && input->IsUsingGamePad();
+    const bool isUsingGamePad = input_ && input_->IsUsingGamePad();
     if (currentMode_ == AppMode::StageSelect) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         if (isUsingGamePad && stageSelectGuideXboxSprite_) {
             stageSelectGuideXboxSprite_->Draw();
         } else if (stageSelectGuideSprite_) {
@@ -503,15 +503,15 @@ void GameRuntime::RenderUi() {
         }
     }
     if (currentMode_ == AppMode::GamePlay && !isInventoryOpen && !fogTrial_) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         if (isUsingGamePad && controllerTutorialSprite_) {
             controllerTutorialSprite_->Draw();
         } else if (tutorialSprite_) {
             tutorialSprite_->Draw();
         }
     }
-    if (!isInventoryOpen && currentMode_ == AppMode::GamePlay_BlockPlace) {
-        spriteCommon->PreDraw();
+    if (!isInventoryOpen && currentMode_ == AppMode::GamePlayBlockPlace) {
+        spriteCommon_->PreDraw();
         if (isUsingGamePad && controllerPlacementTutorialSprite_) {
             controllerPlacementTutorialSprite_->Draw();
         } else if (placementTutorialSprite_) {
@@ -520,11 +520,11 @@ void GameRuntime::RenderUi() {
     }
     if (currentMode_ == AppMode::GamePlay && !isInventoryOpen && !isGamePaused_ && !isGoalReached_ &&
         hasGoalGuideTarget_ && goalDirectionSprite_ && !fogTrial_) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         goalDirectionSprite_->Draw();
     }
     if (currentMode_ == AppMode::GameClear && gameClearCelebrationStarted_) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         if (isUsingGamePad && clearGuideXboxSprite_) {
             clearGuideXboxSprite_->Draw();
         } else if (clearGuideSprite_) {
@@ -532,12 +532,12 @@ void GameRuntime::RenderUi() {
         }
     }
     if (currentMode_ == AppMode::GamePlay && isGoalReached_ && starGetSprite_) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         starGetSprite_->Draw();
     }
     // The title uses the same paper control strip as the other screens.
     if (currentMode_ == AppMode::Title) {
-        spriteCommon->PreDraw();
+        spriteCommon_->PreDraw();
         if (isUsingGamePad && menuExitXboxSprite_) {
             menuExitXboxSprite_->Draw();
         } else if (menuExitKeyboardSprite_) {
@@ -551,31 +551,31 @@ void GameRuntime::DrawSkyboxForFrame() {
     if (fogTrial_ && currentMode_ == AppMode::GamePlay) {
         return;
     }
-    auto commandList = dxCommon->GetCommandList();
+    auto commandList = dxCommon_->GetCommandList();
     if (debugFlags_.showSkybox && showSkyboxCubemap_ && skybox_) {
         skybox_->Draw();
-        object3dCommon->PreDraw();
+        object3dCommon_->PreDraw();
         commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
     } else if (debugFlags_.showSkybox && skydomeObject_) {
-        object3dCommon->PreDrawSkydome();
-        skydomeObject_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+        object3dCommon_->PreDrawSkydome();
+        skydomeObject_->SetCamera(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
         skydomeObject_->Draw();
-        object3dCommon->PreDraw();
+        object3dCommon_->PreDraw();
         commandList->SetGraphicsRootDescriptorTable(4, shadowMap_->GetSrvHandle());
     }
 }
 
 bool GameRuntime::ShouldShowPlayerOcclusion() const {
     return currentMode_ == AppMode::GamePlay && !isGoalReached_ && !isGamePaused_ && !useFirstPersonCamera_ &&
-           player_ && camera && !(startIntro_ && startIntro_->BlocksInput()) && !(gameOver_ && gameOver_->IsActive());
+           player_ && camera_ && !(startIntro_ && startIntro_->BlocksInput()) && !(gameOver_ && gameOver_->IsActive());
 }
 
 // カメラからプレイヤーまでを検査し、遮っている地形があるか調べる。
 bool GameRuntime::IsPlayerHiddenByWall() const {
-    if (!player_ || !camera) {
+    if (!player_ || !camera_) {
         return false;
     }
-    const auto origin = camera->GetPosition();
+    const auto origin = camera_->GetPosition();
     for (float height : {0.15f, 0.8f, 1.4f}) {
         auto target = player_->GetPosition();
         target.y += height;
@@ -612,7 +612,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     if (!ShouldShowPlayerOcclusion() || !IsPlayerHiddenByWall()) {
         return;
     }
-    const auto vp = Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+    const auto vp = Engine::Math::Multiply(camera_->GetViewMatrix(), camera_->GetProjectionMatrix());
     float left = 0, top = 0, width = static_cast<float>(Engine::WinApp::kWindowWidth),
           height = static_cast<float>(Engine::WinApp::kWindowHeight);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
@@ -650,8 +650,8 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
         maxY = (std::max)(maxY, point.y);
     }
     if (!playerOcclusionMarker_) {
-        playerOcclusionMarker_ =
-            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/player-location.png"));
+        playerOcclusionMarker_ = Engine::Sprite::Create(
+            spriteCommon_.get(), textureManager_->LoadTexture("Resources/UI/player-location.png"));
     }
     const float uiScaleX = static_cast<float>(Engine::WinApp::kClientWidth) / Engine::WinApp::kWindowWidth;
     const float uiScaleY = static_cast<float>(Engine::WinApp::kClientHeight) / Engine::WinApp::kWindowHeight;
@@ -659,7 +659,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     playerOcclusionMarker_->SetSize(
         {(std::max)(maxX - minX, 16.0f) * uiScaleX, (std::max)(maxY - minY, 8.0f) * uiScaleY});
     playerOcclusionMarker_->Update();
-    auto *commandList = dxCommon->GetCommandList();
+    auto *commandList = dxCommon_->GetCommandList();
     const D3D12_VIEWPORT full{
         0, 0, static_cast<float>(Engine::WinApp::kWindowWidth), static_cast<float>(Engine::WinApp::kWindowHeight),
         0, 1};
@@ -667,7 +667,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
                           static_cast<LONG>(top + height)};
     commandList->RSSetViewports(1, &full);
     commandList->RSSetScissorRects(1, &clip);
-    spriteCommon->PreDraw();
+    spriteCommon_->PreDraw();
     playerOcclusionMarker_->Draw();
     const D3D12_VIEWPORT scene{left, top, width, height, 0, 1};
     commandList->RSSetViewports(1, &scene);

@@ -232,7 +232,7 @@ int main() {
             }
         }
     }
-    assert(materialVariants.size() == TerrainMaterials::Catalog.size());
+    assert(materialVariants.size() == TerrainMaterials::kCatalog.size());
     materials.SaveToFile("generated/explorer-review/material-roundtrip.txt");
     StageMap materialReloaded;
     assert(materialReloaded.LoadFromFile("generated/explorer-review/material-roundtrip.txt"));

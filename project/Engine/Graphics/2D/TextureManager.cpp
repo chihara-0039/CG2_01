@@ -21,11 +21,11 @@ static std::wstring ConvertString(const std::string &str) {
     }
 
     // UTF-8からUTF-16への変換
-    int size_needed = MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), NULL, 0);
+    int sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), NULL, 0);
     // 変換後のワイド文字列を格納するためのバッファを確保
-    std::wstring wstrTo(size_needed, 0);
+    std::wstring wstrTo(sizeNeeded, 0);
     // 変換を実行
-    MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), &wstrTo[0], size_needed);
+    MultiByteToWideChar(CP_UTF8, 0, &str[0], (int)str.size(), &wstrTo[0], sizeNeeded);
     // 変換後のワイド文字列を返す
     return wstrTo;
 }

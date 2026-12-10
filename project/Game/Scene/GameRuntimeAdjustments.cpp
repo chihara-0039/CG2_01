@@ -22,17 +22,17 @@ void GameRuntime::UpdateExternalAdjustments() {
 void GameRuntime::ApplyAdjustments() {
     stageMap_.ApplyCellTuning(adjustments_.StageCells());
     backupMap_.ApplyCellTuning(adjustments_.StageCells());
-    if (camera) {
-        camera->ApplyEditorTuning(adjustments_.EditorCamera());
+    if (camera_) {
+        camera_->ApplyEditorTuning(adjustments_.EditorCamera());
     }
     if (player_) {
         player_->ApplyTuning(adjustments_.Player());
     }
     gameplayCameraController_.ApplyTuning(adjustments_.Camera(), adjustments_.CameraPresets(), adjustments_.DefaultCamera());
-    if (particleManager) {
-        particleManager->SetAppearance(adjustments_.Particles());
-        particleManager->SetMotionTuning(adjustments_.ParticleMotion());
-        particleManager->SetEmissionTuning(adjustments_.ParticleEmission());
+    if (particleManager_) {
+        particleManager_->SetAppearance(adjustments_.Particles());
+        particleManager_->SetMotionTuning(adjustments_.ParticleMotion());
+        particleManager_->SetEmissionTuning(adjustments_.ParticleEmission());
     }
     if (stageRenderer_) {
         stageRenderer_->ApplyTurnTuning(adjustments_.Rotation());
@@ -41,7 +41,7 @@ void GameRuntime::ApplyAdjustments() {
 
 // 通常の起動では走らない、ファイルから実機能までの結合テスト。
 void GameRuntime::VerifyExternalAdjustments() {
-    const bool success = VerifyAdjustmentRuntime(adjustments_, *player_, gameplayCameraController_, *camera,
+    const bool success = VerifyAdjustmentRuntime(adjustments_, *player_, gameplayCameraController_, *camera_,
                                                  [this]() { ApplyAdjustments(); });
     PostQuitMessage(success ? 0 : 3);
 }
@@ -71,7 +71,7 @@ void GameRuntime::DrawAdjustmentEditor() {
     ImGui::TextWrapped(
         "数値を変えると実行中のゲームへ反映します。外部ファイルの変更も約1秒で検出します。Altを押しながら操作してください。");
     ImGui::TextWrapped("移動は60Hz基準。回転時間は次の回転から、開始画角は次のステージ開始から反映します。");
-    ImGui::Text("%s%s", GameAdjustments::File, adjustments_.Store().IsDirty() ? "  * 未保存" : "");
+    ImGui::Text("%s%s", GameAdjustments::kFile, adjustments_.Store().IsDirty() ? "  * 未保存" : "");
     if (ImGui::Button("保存")) {
         adjustments_.Save();
     }
@@ -115,8 +115,8 @@ void GameRuntime::DrawAdjustmentEditor() {
         ImGui::EndPopup();
     }
     if (ImGui::Button("開始画角を現在のプレイ画面へ適用") && player_ &&
-        (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
-        gameplayCameraController_.ReapplyPreset(camera.get(), player_.get(), stageMap_);
+        (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace)) {
+        gameplayCameraController_.ReapplyPreset(camera_.get(), player_.get(), stageMap_);
     }
     ImGui::TextWrapped("%s", adjustments_.Store().Status().c_str());
     static ImGuiTextFilter filter;

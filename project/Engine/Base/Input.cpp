@@ -233,11 +233,11 @@ RECT Input::CameraMouseRegion() const {
     RECT client{};
     GetClientRect(winApp_->GetHwnd(), &client);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    constexpr bool editor = true;
+    constexpr bool kEditor = true;
 #else
-    constexpr bool editor = false;
+    constexpr bool kEditor = false;
 #endif
-    const auto region = MouseLookPolicy::Region(client.right, client.bottom, editor);
+    const auto region = MouseLookPolicy::Region(client.right, client.bottom, kEditor);
     RECT result{region.left, region.top, region.right, region.bottom};
     MONITORINFO monitor{sizeof(MONITORINFO)};
     if (GetMonitorInfoW(MonitorFromWindow(winApp_->GetHwnd(), MONITOR_DEFAULTTONEAREST), &monitor)) {

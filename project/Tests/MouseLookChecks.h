@@ -81,14 +81,15 @@ inline bool VerifyMouseLook(Engine::WinApp &window, Player &player, const std::s
     ImGui::GetIO().WantCaptureMouse = oldCapture;
 #endif
 #if defined(NDEBUG) && !defined(DEVELOPMENT)
-    constexpr bool release = true;
+    constexpr bool kRelease = true;
 #else
-    constexpr bool release = false;
+    constexpr bool kRelease = false;
 #endif
     SendMessageW(window.GetHwnd(), WM_SETCURSOR, reinterpret_cast<WPARAM>(window.GetHwnd()),
                  MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
-    const bool cursor = (GetCursor() != nullptr) == Engine::MouseLookPolicy::Visible(
-                                                        release, foreground, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
+    const bool cursor =
+        (GetCursor() != nullptr) ==
+        Engine::MouseLookPolicy::Visible(kRelease, foreground, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
     UINT count = 0;
     GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
     std::vector<RAWINPUTDEVICE> devices(count);

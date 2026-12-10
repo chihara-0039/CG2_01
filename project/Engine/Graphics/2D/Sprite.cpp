@@ -59,7 +59,7 @@ void Sprite::Update() {
     Matrix4x4 wvpMatrix = Math::Multiply(worldMatrix, Math::Multiply(viewMatrix, projectionMatrix));
 
     // シェーダーに転送
-    transformationMatrixData_->WVP = wvpMatrix;
+    transformationMatrixData_->wvp = wvpMatrix;
 }
 
 // 2Dスプライトの表示対象を選び、描画コマンドを記録する。
@@ -107,21 +107,21 @@ void Sprite::SetTexture(uint32_t textureHandle) {
 
 // 頂点・色・変換の保存領域を一括取得し、各定数を256バイト境界へそろえる。
 void Sprite::CreateBuffers() {
-    constexpr size_t alignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
-    static_assert(sizeof(VertexData) * 6 <= alignment);
-    static_assert(sizeof(Material) <= alignment);
-    static_assert(sizeof(TransformationMatrix) <= alignment);
+    constexpr size_t kAlignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
+    static_assert(sizeof(VertexData) * 6 <= kAlignment);
+    static_assert(sizeof(Material) <= kAlignment);
+    static_assert(sizeof(TransformationMatrix) <= kAlignment);
     const auto storage = spriteCommon_->AllocateSpriteStorage();
     storageResource_ = storage.resource;
     vertexData_ = reinterpret_cast<VertexData *>(storage.cpu);
     vertexBufferView_.BufferLocation = storage.gpu;
     vertexBufferView_.SizeInBytes = sizeof(VertexData) * 6;
     vertexBufferView_.StrideInBytes = sizeof(VertexData);
-    materialData_ = reinterpret_cast<Material *>(storage.cpu + alignment);
-    materialAddress_ = storage.gpu + alignment;
+    materialData_ = reinterpret_cast<Material *>(storage.cpu + kAlignment);
+    materialAddress_ = storage.gpu + kAlignment;
     materialData_->color = {1, 1, 1, 1};
-    transformationMatrixData_ = reinterpret_cast<TransformationMatrix *>(storage.cpu + alignment * 2);
-    transformationAddress_ = storage.gpu + alignment * 2;
+    transformationMatrixData_ = reinterpret_cast<TransformationMatrix *>(storage.cpu + kAlignment * 2);
+    transformationAddress_ = storage.gpu + kAlignment * 2;
 }
 
 // 常時マップされた専用領域に、UVと頂点位置を書き込む。

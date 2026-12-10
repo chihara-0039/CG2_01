@@ -407,8 +407,8 @@ void StageEditorController::DrawFilesPanel(StageMap &stageMap, StageRenderer *st
         // 保存されているステージファイルの一覧をリストボックス表示
         if (ImGui::BeginListBox("##StageList", ImVec2(-FLT_MIN, 100))) {
             for (int n = 0; n < (int)stageFiles_.size(); n++) {
-                const bool is_selected = (selectedStageIndex_ == n);
-                if (ImGui::Selectable(stageFiles_[n].c_str(), is_selected)) {
+                const bool isSelected = (selectedStageIndex_ == n);
+                if (ImGui::Selectable(stageFiles_[n].c_str(), isSelected)) {
                     selectedStageIndex_ = n;
                 }
             }
@@ -1038,9 +1038,9 @@ void StageEditorController::DrawBlockSettings(StageMap &stageMap) {
             // コンボボックスを描画し、選択が変更された場合の処理
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ImGui::Combo("##中に入れる物", &currentItem, itemsPtr.data(), static_cast<int>(itemsPtr.size()))) {
-                static constexpr std::array<BlockType, 2> standard{{BlockType::Wall, BlockType::Ladder}};
-                if (currentItem >= 0 && currentItem < static_cast<int>(standard.size())) {
-                    bubbleInsideBlockType_ = standard[currentItem];
+                static constexpr std::array<BlockType, 2> kStandard{{BlockType::Wall, BlockType::Ladder}};
+                if (currentItem >= 0 && currentItem < static_cast<int>(kStandard.size())) {
+                    bubbleInsideBlockType_ = kStandard[currentItem];
                     bubbleInsideCustomSlot_ = 0;
                 } else {
                     // カスタムパーツの選択肢を反映
@@ -1348,7 +1348,7 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
         int variant = selectedBlockType_ == BlockType::Key && collectibleKey_ ? 1 : 0;
         if ((selectedBlockType_ == BlockType::Ground || selectedBlockType_ == BlockType::Wall) &&
             bubbleInsideCustomSlot_ == 0 && terrainMaterialSelection_ > 0) {
-            variant = TerrainMaterials::FirstVariant + terrainMaterialSelection_ - 1;
+            variant = TerrainMaterials::kFirstVariant + terrainMaterialSelection_ - 1;
         }
         if (selectedBlockType_ == BlockType::BubblePickup) {
             // シャボン玉の場合：中身のベースタイプとカスタムIDをパックして variant に仕込む

@@ -11,7 +11,7 @@ struct Definition {
     unsigned int constantSlot; // 0は追加定数なし。1〜5はルートシグネチャの定数スロット。
     bool usesDepth;
 };
-inline constexpr std::array<Definition, 13> Catalog{{
+inline constexpr std::array<Definition, 13> kCatalog{{
     {"Normal", L"Resources/shaders/hlsl/CopyImage.PS.hlsl", 0, false},
     {"Grayscale", L"Resources/shaders/hlsl/Grayscale.PS.hlsl", 0, false},
     {"Sepia", L"Resources/shaders/hlsl/Sepia.PS.hlsl", 0, false},
@@ -29,7 +29,7 @@ inline constexpr std::array<Definition, 13> Catalog{{
 
 // 追加する定数スロットを誤記した場合、GPUへ送る前にコンパイルで検出する。
 constexpr bool ValidBindings() {
-    for (const auto &effect : Catalog) {
+    for (const auto &effect : kCatalog) {
         if (effect.constantSlot >= 6) {
             return false;
         }
@@ -40,10 +40,10 @@ static_assert(ValidBindings());
 
 // 外部入力が不正でも、従来と同じ通常コピーへ戻す。
 constexpr size_t Index(int mode) {
-    return mode >= 0 && static_cast<size_t>(mode) < Catalog.size() ? static_cast<size_t>(mode) : 0;
+    return mode >= 0 && static_cast<size_t>(mode) < kCatalog.size() ? static_cast<size_t>(mode) : 0;
 }
 constexpr const Definition &Get(int mode) {
-    return Catalog[Index(mode)];
+    return kCatalog[Index(mode)];
 }
 } // namespace PostEffects
 

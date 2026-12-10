@@ -137,13 +137,13 @@ void EffectShowcaseController::DrawImGui() const {
     const float headerWidth = io.DisplaySize.x - hierarchyWidth - inspectorWidth - 48.0f;
     const float headerY = 58.0f;
 #endif
-    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
-                                       ImGuiWindowFlags_NoNav;
+    constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
+                                        ImGuiWindowFlags_NoNav;
     ImGui::SetNextWindowPos(ImVec2(headerX, headerY), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(headerWidth, 94.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.72f);
-    ImGui::Begin("Effect Showcase Header", nullptr, flags);
+    ImGui::Begin("Effect Showcase Header", nullptr, kFlags);
     ImGui::SetWindowFontScale(1.45f);
     ImGui::TextColored(ImVec4(0.42f, 0.86f, 1.0f, 1.0f), "EFFECT SHOWCASE");
     ImGui::SetWindowFontScale(1.15f);
@@ -153,7 +153,7 @@ void EffectShowcaseController::DrawImGui() const {
     ImGui::SetNextWindowPos(ImVec2(24.0f, io.DisplaySize.y - 120.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - 48.0f, 96.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.72f);
-    ImGui::Begin("Effect Showcase Controls", nullptr, flags);
+    ImGui::Begin("Effect Showcase Controls", nullptr, kFlags);
     ImGui::Text("LEFT / RIGHT : Select    SPACE : Replay    A : Auto [%s]    TAB : Back", autoPlay_ ? "ON" : "OFF");
     ImGui::TextUnformatted("MMB : Orbit    Shift + MMB : Pan    Wheel : Zoom");
     ImGui::End();

@@ -14,15 +14,17 @@ struct Definition {
     bool solidWhenOn;
 };
 inline constexpr const char *kPlacementHint = "カーソルを動かして、EnterまたはSpaceで置きます。";
-inline constexpr std::array<Definition, 27> Definitions{{
+inline constexpr std::array<Definition, 27> kDefinitions{{
     {BlockType::None, "None", "なし", kPlacementHint, false, false},
     {BlockType::Ground, "Ground", "地面", "足元になる地面です。素材も変更できます。", true, true},
     {BlockType::Wall, "Wall", "石・壁", "壁や高い足場を作れます。素材も変更できます。", true, true},
     {BlockType::Ladder, "Ladder", "はしご", "上下の道をつなぎます。Rで向きを変えられます。", false, false},
     {BlockType::Star, "Star", "飾りの星", kPlacementHint, true, true},
-    {BlockType::BubblePickup, "BubblePickup", "シャボン玉", "配置用の道具を入れます。中身は下で選べます。", false, false},
+    {BlockType::BubblePickup, "BubblePickup", "シャボン玉", "配置用の道具を入れます。中身は下で選べます。", false,
+     false},
     {BlockType::Goal, "Goal", "ゴールの星", "鍵を集めたプレイヤーが触れるとクリアします。", false, false},
-    {BlockType::PlayerStart, "PlayerStart", "スタート地点", "テストプレイを始める場所です。地面の上に置きます。", false, false},
+    {BlockType::PlayerStart, "PlayerStart", "スタート地点", "テストプレイを始める場所です。地面の上に置きます。", false,
+     false},
     {BlockType::Door, "Door", "ワープ扉", "同じ番号の扉とつながります。2つ置いて使います。", false, false},
     {BlockType::PSwitch, "PSwitch", "Pスイッチ", kPlacementHint, false, false},
     {BlockType::PBlock, "PBlock", "連動ブロック", kPlacementHint, true, true},
@@ -43,23 +45,24 @@ inline constexpr std::array<Definition, 27> Definitions{{
     {BlockType::OffBlock, "OffBlock", "OFFの足場", kPlacementHint, true, false},
     {BlockType::TransparentBlock, "TransparentBrock", "透明な壁", kPlacementHint, true, true},
 }};
-inline constexpr Definition Unknown{static_cast<BlockType>(0xFFFFFFFFu), "Unknown", "ブロック", kPlacementHint, false, false};
+inline constexpr Definition kUnknown{
+    static_cast<BlockType>(0xFFFFFFFFu), "Unknown", "ブロック", kPlacementHint, false, false};
 
 // 保存IDと表の並びが食い違った場合は、実行する前にコンパイルで検出する。
 constexpr bool Ordered() {
-    for (size_t i = 0; i < Definitions.size(); ++i) {
-        if (static_cast<size_t>(Definitions[i].type) != i) {
+    for (size_t i = 0; i < kDefinitions.size(); ++i) {
+        if (static_cast<size_t>(kDefinitions[i].type) != i) {
             return false;
         }
     }
     return true;
 }
-static_assert(Ordered() && Definitions.back().type == BlockType::TransparentBlock);
+static_assert(Ordered() && kDefinitions.back().type == BlockType::TransparentBlock);
 
 // 不正なIDにも安全な既定値を返し、配列範囲外へアクセスしない。
 constexpr const Definition &Get(BlockType type) {
     const auto index = static_cast<size_t>(type);
-    return index < Definitions.size() ? Definitions[index] : Unknown;
+    return index < kDefinitions.size() ? kDefinitions[index] : kUnknown;
 }
 } // namespace BlockCatalog
 

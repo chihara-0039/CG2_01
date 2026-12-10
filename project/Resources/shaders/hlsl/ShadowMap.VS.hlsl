@@ -7,8 +7,8 @@ struct VertexShaderOutput {
 };
 
 struct TransformationMatrix {
-    float4x4 WVP;
-    float4x4 World;
+    float4x4 wvp;
+    float4x4 world;
     float4x4 lightViewProjection;
 };
 
@@ -26,7 +26,7 @@ struct ShaderVertexOutput {
 VertexShaderOutput main(VertexShaderInput input) {
     VertexShaderOutput output;
     // ★重要：WVPではなく「World行列 × ライト行列」を直接計算して使う
-    float4x4 lightWVP = mul(gTransformationMatrix.World, gTransformationMatrix.lightViewProjection);
+    float4x4 lightWVP = mul(gTransformationMatrix.world, gTransformationMatrix.lightViewProjection);
     output.position = mul(input.position, lightWVP);
     return output;
 }

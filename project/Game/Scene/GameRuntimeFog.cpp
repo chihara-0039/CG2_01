@@ -19,7 +19,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM,
 // 探索霧の比較に使うステージ・カメラ・記録状態を準備する。
 void GameRuntime::BeginFogTrial() {
     if (startIntro_) {
-        startIntro_->Cancel(camera.get());
+        startIntro_->Cancel(camera_.get());
     }
     sceneFade_.Reset();
     startIntroPending_ = false;
@@ -76,10 +76,10 @@ void GameRuntime::BeginFogTrial() {
     RefreshGoalGuideTarget();
     gameplayCameraController_.ConfigureExploration();
     sceneManager_->ChangeScene(SceneType::GamePlay, *this);
-    weatherRuntimeController_.StopStorm(*particleManager);
-    particleManager->SetWeatherEmitterActive(false);
-    particleManager->SetAmbientCloudEmitterActive(false);
-    particleManager->ClearParticles();
+    weatherRuntimeController_.StopStorm(*particleManager_);
+    particleManager_->SetWeatherEmitterActive(false);
+    particleManager_->SetAmbientCloudEmitterActive(false);
+    particleManager_->ClearParticles();
     fogUpdatedAt_ = std::chrono::steady_clock::now();
 }
 
@@ -97,17 +97,16 @@ void GameRuntime::UpdateExplorationFog() {
     // キャンペーン撮影の長さはUpdateCaptureToolsで管理し、旧撮影の上限を重ねない。
     if (comparisonActive_ && comparisonRecordingStarted_ && CaptureEnvironment("CG2_CAMPAIGN_SHOT").empty() &&
         std::chrono::duration<float>(now - comparisonStarted_).count() >= captureDuration + 1.5f) {
-        if (dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (!dxCommon->Recorder().IsBusy()) {
+        if (!dxCommon_->Recorder().IsBusy()) {
             PostQuitMessage(0);
         }
     }
-    const bool active =
-        fogTrial_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace);
+    const bool active = fogTrial_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace);
     if (!active) {
-        object3dCommon->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
+        object3dCommon_->SetExplorationFog({0, 0, 0, 0}, {}, {}, {});
         return;
     }
     if (comparisonActive_) {
@@ -150,10 +149,10 @@ void GameRuntime::UpdateExplorationFog() {
             pitch = .54f;
         }
         player_->SetPosition(p);
-        camera->SetPosition({p.x - std::sin(yaw) * distance, p.y + height, p.z - std::cos(yaw) * distance});
-        camera->SetRotation({pitch, yaw, 0});
-        camera->SetFov(.9f);
-        camera->Update();
+        camera_->SetPosition({p.x - std::sin(yaw) * distance, p.y + height, p.z - std::cos(yaw) * distance});
+        camera_->SetRotation({pitch, yaw, 0});
+        camera_->SetFov(.9f);
+        camera_->Update();
         if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
             Engine::FrameRecorder::Options options;
             options.name = comparisonMode_ == 0 ? "baseline" : comparisonMode_ == 1 ? "bubble" : "scan";
@@ -165,7 +164,7 @@ void GameRuntime::UpdateExplorationFog() {
                 options.directory = output;
             }
             options.gifSeconds = static_cast<int>(captureDuration);
-            if (!dxCommon->Recorder().Start(options)) {
+            if (!dxCommon_->Recorder().Start(options)) {
                 PostQuitMessage(2);
                 return;
             }
@@ -175,10 +174,10 @@ void GameRuntime::UpdateExplorationFog() {
             fogExplorer_.TryScan();
             comparisonScanned_ = true;
         }
-        if (elapsed >= captureDuration + 1.5f && comparisonRecordingStarted_ && dxCommon->Recorder().IsRecording()) {
-            dxCommon->Recorder().Stop();
+        if (elapsed >= captureDuration + 1.5f && comparisonRecordingStarted_ && dxCommon_->Recorder().IsRecording()) {
+            dxCommon_->Recorder().Stop();
         }
-        if (elapsed >= captureDuration + 1.5f && comparisonRecordingStarted_ && !dxCommon->Recorder().IsBusy()) {
+        if (elapsed >= captureDuration + 1.5f && comparisonRecordingStarted_ && !dxCommon_->Recorder().IsBusy()) {
             PostQuitMessage(0);
         }
     }
@@ -186,13 +185,13 @@ void GameRuntime::UpdateExplorationFog() {
                         isGamePaused_ || (blockInventoryUI_ && blockInventoryUI_->IsActive()) ||
                         sceneFade_.CurrentPhase() != SceneFadePhase::None || isGoalReached_ ||
                         (!comparisonActive_ && IsWindowInactive());
-    if (!paused && input->TriggerKey(DIK_G)) {
+    if (!paused && input_->TriggerKey(DIK_G)) {
         fogExplorer_.TryScan();
     }
-    fogExplorer_.Update(dt, player_->GetPosition(), camera->GetRotation().y, paused);
+    fogExplorer_.Update(dt, player_->GetPosition(), camera_->GetRotation().y, paused);
     const auto p = fogExplorer_.Origin(), d = fogExplorer_.Direction();
-    object3dCommon->SetExplorationFog({1, 4, 28, .94f}, {p.x, p.y, p.z, static_cast<float>(fogExplorer_.Mode())},
-                                      {d.x, 0, d.z, 28}, {fogExplorer_.Strength(), fogExplorer_.Radius(), 0, 0});
+    object3dCommon_->SetExplorationFog({1, 4, 28, .94f}, {p.x, p.y, p.z, static_cast<float>(fogExplorer_.Mode())},
+                                       {d.x, 0, d.z, 28}, {fogExplorer_.Strength(), fogExplorer_.Radius(), 0, 0});
     scanMeter_->SetSize({280 * (1 - fogExplorer_.Cooldown() / 6), 7});
     scanMeter_->Update();
 }
@@ -202,8 +201,8 @@ void GameRuntime::DrawCaptureOverlay() {
     if (dioramaCapture_) {
         return;
     }
-    spriteCommon->PreDraw();
-    if (buildTrial_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
+    spriteCommon_->PreDraw();
+    if (buildTrial_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlayBlockPlace)) {
         buildLabels_[buildStatus_]->Draw();
         buildCounts_[blockInventory_.GetBlockCount(BlockType::Wall, 1) > 0 ? 1 : 0]->Draw();
         return;
@@ -213,7 +212,7 @@ void GameRuntime::DrawCaptureOverlay() {
         fogLabels_[fogExplorer_.Mode()]->Draw();
         scanMeter_->Draw();
     }
-    if (dxCommon->Recorder().IsRecording()) {
+    if (dxCommon_->Recorder().IsRecording()) {
         fogLabels_[4]->Draw();
     }
 }

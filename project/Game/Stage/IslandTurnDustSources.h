@@ -4,8 +4,8 @@
 #include <vector>
 #include <cmath>
 namespace IslandTurnDustSources {
-inline constexpr size_t MaxEdgeSources = 16;
-inline constexpr size_t MaxSurfaceSources = 48;
+inline constexpr size_t kMaxEdgeSources = 16;
+inline constexpr size_t kMaxSurfaceSources = 48;
 
 // 候補全体から等間隔に採用し、偏りと発生数の増加を抑える。
 inline std::vector<Engine::Vector3> SampleEvenly(const std::vector<Engine::Vector3> &candidates, size_t maximum) {
@@ -69,12 +69,12 @@ inline std::vector<Engine::Vector3> FindEdges(const StageMap &map, const Rotatio
             }
         }
     }
-    return SampleEvenly(candidates, MaxEdgeSources);
+    return SampleEvenly(candidates, kMaxEdgeSources);
 }
 // 地形全体の露出面を拾い、床・柱・アーチの高さにも砂埃を分散する。
 inline std::vector<Engine::Vector3> FindSurfaces(const StageMap &map, const RotationRegion &region) {
     std::vector<Engine::Vector3> candidates;
-    constexpr int directions[][3] = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+    constexpr int kDirections[][3] = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
     for (int z = region.z; z < region.z + region.size; ++z) {
         for (int x = region.x; x < region.x + region.size; ++x) {
             for (int y = 0; y < map.GetHeight(); ++y) {
@@ -82,7 +82,7 @@ inline std::vector<Engine::Vector3> FindSurfaces(const StageMap &map, const Rota
                 if (!cell || !cell->isSolid) {
                     continue;
                 }
-                for (const auto &direction : directions) {
+                for (const auto &direction : kDirections) {
                     const auto *neighbor = map.GetCell(x + direction[0], y + direction[1], z + direction[2]);
                     if (!neighbor || !neighbor->isSolid) {
                         candidates.push_back(
@@ -92,6 +92,6 @@ inline std::vector<Engine::Vector3> FindSurfaces(const StageMap &map, const Rota
             }
         }
     }
-    return SampleEvenly(candidates, MaxSurfaceSources);
+    return SampleEvenly(candidates, kMaxSurfaceSources);
 }
 }

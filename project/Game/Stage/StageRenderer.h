@@ -78,7 +78,7 @@ class StageRenderer {
     };
     std::vector<TurningObject> turningObjects_;
     IslandTurnMotion turnMotion_;
-    static constexpr size_t TurnFeedbackPhaseCount = 4;
+    static constexpr size_t kTurnFeedbackPhaseCount = 4;
     // 発生位置と落石の有無を一組で保持する。配列の並び順には依存しない。
     struct TurnEmitter {
         Engine::Vector3 position;
@@ -97,7 +97,7 @@ class StageRenderer {
     std::chrono::steady_clock::time_point turnUpdated_{};
     Engine::Object3dCommon *object3dCommon_ = nullptr;
 
-    std::array<std::unique_ptr<Engine::Model>, TerrainMaterials::Catalog.size()> terrainMaterialModels_;
+    std::array<std::unique_ptr<Engine::Model>, TerrainMaterials::kCatalog.size()> terrainMaterialModels_;
     std::unique_ptr<Engine::Model> groundModel_;
     std::unique_ptr<Engine::Model> dioramaGrass_, dioramaStone_, dioramaBridge_, dioramaCloud_;
     std::unique_ptr<Engine::Model> wallModel_;

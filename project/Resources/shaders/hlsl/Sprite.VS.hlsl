@@ -1,5 +1,5 @@
 struct TransformationMatrix {
-    float4x4 WVP;
+    float4x4 wvp;
 };
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b0);
 
@@ -16,7 +16,7 @@ struct VertexShaderOutput {
 // 2D頂点へ変換を適用し、画面位置とUVを求める。
 VertexShaderOutput main(VertexShaderInput input) {
     VertexShaderOutput output;
-    output.position = mul(input.position, gTransformationMatrix.WVP);
+    output.position = mul(input.position, gTransformationMatrix.wvp);
     output.texcoord = input.texcoord;
     return output;
 }

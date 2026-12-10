@@ -14,9 +14,9 @@
 
 namespace Engine {
 namespace {
-static_assert(GltfScalars::Catalog[0].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE);
-static_assert(GltfScalars::Catalog[1].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT);
-static_assert(GltfScalars::Catalog[2].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT);
+static_assert(GltfScalars::kCatalog[0].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE);
+static_assert(GltfScalars::kCatalog[1].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT);
+static_assert(GltfScalars::kCatalog[2].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT);
 
 // スキンモデルと通常ノードのアニメーションに、同じ項目定義と左手系変換を適用する。
 void ApplyAnimationProperty(JointKeyframe &keyframe, const std::string_view &path, const float *values,
@@ -26,16 +26,17 @@ void ApplyAnimationProperty(JointKeyframe &keyframe, const std::string_view &pat
         size_t components;
         void (*apply)(JointKeyframe &, const float *);
     };
-    static constexpr std::array<Property, 3> properties{{
-        {"translation", 3, [](JointKeyframe &k, const float *v) { k.translation = {v[0],v[1],-v[2]}; }},
-        {"rotation", 4, [](JointKeyframe &k, const float *v) {
-            k.rotationQuat = {-v[0],-v[1],v[2],v[3]};
-            k.rotation = Math::ToEuler(k.rotationQuat);
-            k.isQuaternion = true;
-        }},
-        {"scale", 3, [](JointKeyframe &k, const float *v) { k.scale = {v[0],v[1],v[2]}; }},
+    static constexpr std::array<Property, 3> kProperties{{
+        {"translation", 3, [](JointKeyframe &k, const float *v) { k.translation = {v[0], v[1], -v[2]}; }},
+        {"rotation", 4,
+         [](JointKeyframe &k, const float *v) {
+             k.rotationQuat = {-v[0], -v[1], v[2], v[3]};
+             k.rotation = Math::ToEuler(k.rotationQuat);
+             k.isQuaternion = true;
+         }},
+        {"scale", 3, [](JointKeyframe &k, const float *v) { k.scale = {v[0], v[1], v[2]}; }},
     }};
-    for (const auto &property : properties) {
+    for (const auto &property : kProperties) {
         if (property.path == path) {
             if (values && sample < valueCount) {
                 property.apply(keyframe, values + sample * property.components);

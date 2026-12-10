@@ -1,0 +1,36 @@
+Checks: '-*,readability-identifier-naming'
+HeaderFilterRegex: '.*[\\/]project[\\/](Engine|Game|Sound|Tests|src)[\\/].*'
+# C++共通規則: 型・関数・列挙値はPascalCase、変数・引数・構造体フィールドはlowerCamelCase。
+# private/protectedとstaticのメンバー変数は末尾_、constexprと非ローカル定数はkPascalCase。
+# ローカルconstはlowerCamelCase。SDKの識別子・外部ライブラリ・文字列の保存キーは変更しない。
+# main/Windows入口/外部ImGui宣言と、SDKが指定する_CRT_SECURE_NO_WARNINGSは固定名。
+# HLSLも型・補助関数・変数を同じ表記に揃える。main、セマンティクス、registerはAPI指定を優先。
+CheckOptions:
+  readability-identifier-naming.NamespaceCase: CamelCase
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.FunctionIgnoredRegexp: '^(main|WinMain|wWinMain|ImGui_ImplWin32_WndProcHandler)$'
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.ProtectedMemberCase: camelBack
+  readability-identifier-naming.ProtectedMemberSuffix: '_'
+  readability-identifier-naming.ClassMemberCase: camelBack
+  readability-identifier-naming.ClassMemberSuffix: '_'
+  readability-identifier-naming.LocalConstantCase: camelBack
+  readability-identifier-naming.ConstexprVariableCase: CamelCase
+  readability-identifier-naming.ConstexprVariablePrefix: 'k'
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: 'k'
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: 'k'
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^_CRT_SECURE_NO_WARNINGS$'

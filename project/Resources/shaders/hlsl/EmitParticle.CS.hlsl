@@ -26,28 +26,28 @@ struct PerFrame {
 };
 
 // 3次元の種から、粒子ごとの擬似乱数を作る。
-float32_t rand3dTo1d(float32_t3 value) {
+float32_t Rand3dTo1d(float32_t3 value) {
     float32_t3 dotDir = float32_t3(12.9898f, 78.233f, 37.719f);
     float32_t smallValue = sin(dot(value, dotDir));
     float32_t random = frac(smallValue * 143758.5453f);
     return random;
 }
 
-float32_t3 rand3dTo3d(float32_t3 value) {
-    return float32_t3(rand3dTo1d(value), rand3dTo1d(value + float32_t3(31.34f, 11.17f, 47.53f)),
-                      rand3dTo1d(value + float32_t3(59.11f, 83.31f, 19.97f)));
+float32_t3 Rand3dTo3d(float32_t3 value) {
+    return float32_t3(Rand3dTo1d(value), Rand3dTo1d(value + float32_t3(31.34f, 11.17f, 47.53f)),
+                      Rand3dTo1d(value + float32_t3(59.11f, 83.31f, 19.97f)));
 }
 
 class RandomGenerator {
     float32_t3 seed;
 
     float32_t Generate1d() {
-        seed = rand3dTo3d(seed);
-        return rand3dTo1d(seed);
+        seed = Rand3dTo3d(seed);
+        return Rand3dTo1d(seed);
     }
 
     float32_t3 Generate3d() {
-        seed = rand3dTo3d(seed);
+        seed = Rand3dTo3d(seed);
         return seed;
     }
 };

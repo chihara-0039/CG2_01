@@ -22,8 +22,8 @@ inline void VerifyKingdomEditorData() {
     const auto regions = map.GetRotationRegions();
     assert(regions[0].size == 33 && regions[1].size == 25 && regions[2].size == 21);
     for (const auto &region : regions) {
-        assert(IslandTurnDustSources::FindEdges(map, region).size() <= IslandTurnDustSources::MaxEdgeSources);
-        assert(IslandTurnDustSources::FindSurfaces(map, region).size() <= IslandTurnDustSources::MaxSurfaceSources);
+        assert(IslandTurnDustSources::FindEdges(map, region).size() <= IslandTurnDustSources::kMaxEdgeSources);
+        assert(IslandTurnDustSources::FindSurfaces(map, region).size() <= IslandTurnDustSources::kMaxSurfaceSources);
         const Engine::Vector3 control{static_cast<float>(region.control.x), region.control.y - .5f,
                                       region.control.z - 1.f};
         for (int quarter = 0; quarter < 4; ++quarter) {

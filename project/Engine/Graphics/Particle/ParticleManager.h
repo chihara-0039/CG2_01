@@ -30,7 +30,7 @@ class ParticleManager {
 
     // インスタンシング用データ構造（シェーダーに送る）
     struct InstanceData {
-        Matrix4x4 WVP;
+        Matrix4x4 wvp;
         Vector4 color;
         Vector4 lightColor = {1.0f, 1.0f, 1.0f, 1.0f};
         Vector2 lightDirection = {0.0f, -1.0f};

@@ -8,8 +8,8 @@ struct VertexShaderOutput {
 };
 
 struct TransformationMatrix {
-    float4x4 WVP;
-    float4x4 World;
+    float4x4 wvp;
+    float4x4 world;
     float4x4 lightViewProjection;
 };
 
@@ -25,13 +25,13 @@ struct VertexSgaderInput {
 // モデル頂点をカメラと光源の空間へ変換し、法線とUVを渡す。
 VertexShaderOutput main(VertexSgaderInput input) {
     VertexShaderOutput output;
-    output.position = mul(input.position, gTransformationMatrix.WVP);
+    output.position = mul(input.position, gTransformationMatrix.wvp);
     output.texcoord = input.texcoord;
     output.color = input.color;
-    output.normal = normalize(mul((float3x3)gTransformationMatrix.World, input.normal));
+    output.normal = normalize(mul((float3x3)gTransformationMatrix.world, input.normal));
 
     // その世界座標を「ライト視点の行列」で変換してピクセルシェーダーに送る
-    float4 worldPos = mul(input.position, gTransformationMatrix.World);
+    float4 worldPos = mul(input.position, gTransformationMatrix.world);
 
     output.lightSpacePosition = mul(worldPos, gTransformationMatrix.lightViewProjection);
     output.worldPosition = worldPos.xyz;

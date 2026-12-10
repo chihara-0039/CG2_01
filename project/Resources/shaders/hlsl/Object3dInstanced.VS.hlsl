@@ -19,16 +19,16 @@ struct VertexShaderOutput {
 };
 
 struct InstanceData {
-    float4x4 World;
-    float4 Color;
-    float Shininess;
-    float Metallic;
-    float Emissive;
+    float4x4 world;
+    float4 color;
+    float shininess;
+    float metallic;
+    float emissive;
     float3 padding;
 };
 
 struct ViewProjectionMatrix {
-    float4x4 ViewProjection;
+    float4x4 viewProjection;
     float4x4 lightViewProjection;
 };
 
@@ -38,10 +38,10 @@ StructuredBuffer<InstanceData> gInstances : register(t2); // SRV register t2
 VertexShaderOutput main(VertexShaderInput input, uint instanceId : SV_InstanceID) {
     VertexShaderOutput output;
 
-    float4x4 worldMatrix = gInstances[instanceId].World;
+    float4x4 worldMatrix = gInstances[instanceId].world;
 
     float4 worldPos = mul(input.position, worldMatrix);
-    output.position = mul(worldPos, gViewProjection.ViewProjection);
+    output.position = mul(worldPos, gViewProjection.viewProjection);
     output.texcoord = input.texcoord;
     output.normal = normalize(mul((float3x3)worldMatrix, input.normal));
 
@@ -49,10 +49,10 @@ VertexShaderOutput main(VertexShaderInput input, uint instanceId : SV_InstanceID
     output.worldPosition = worldPos.xyz;
 
     // マテリアルパラメータをパス
-    output.color = gInstances[instanceId].Color;
-    output.shininess = gInstances[instanceId].Shininess;
-    output.metallic = gInstances[instanceId].Metallic;
-    output.emissive = gInstances[instanceId].Emissive;
+    output.color = gInstances[instanceId].color;
+    output.shininess = gInstances[instanceId].shininess;
+    output.metallic = gInstances[instanceId].metallic;
+    output.emissive = gInstances[instanceId].emissive;
 
     return output;
 }

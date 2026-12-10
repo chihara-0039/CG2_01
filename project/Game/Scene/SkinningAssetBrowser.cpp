@@ -23,7 +23,7 @@ using EditorAssetPaths::GetDisplayFileName;
 using EditorAssetPaths::SplitModelPath;
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 // 拡張子などから、モデル資産の種類を判定する。
 const char *GetModelAssetKind(int index, int objStartIndex, int gltfStartIndex) {
     if (index == 0) {

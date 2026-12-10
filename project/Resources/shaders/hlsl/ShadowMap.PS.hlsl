@@ -3,7 +3,7 @@ float4 main() : SV_TARGET {
 
 // 1. 変換行列を受け取る定数バッファ
 struct TransformationMatrix {
-    float32_t4x4 WVP; // World-View-Projection 行列
+    float32_t4x4 wvp; // World-View-Projection 行列
 };
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b0);
 
@@ -22,7 +22,7 @@ VertexShaderOutput main(VertexShaderInput input) {
     VertexShaderOutput output;
 
     // ライト視点の行列で座標変換するだけ！
-    output.position = mul(input.position, gTransformationMatrix.WVP);
+    output.position = mul(input.position, gTransformationMatrix.wvp);
 
     return output;
 }

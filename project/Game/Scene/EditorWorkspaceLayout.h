@@ -8,12 +8,12 @@ struct EditorWorkspaceLayout {
     float viewportX, viewportY, viewportWidth, viewportHeight, sidePanelHeight;
     // 画面の縦横比とステージの奥行きを考慮し、全体が収まる距離を求める。
     float FrameDistance(float width, float height, float depth) const {
-        constexpr float pitch = .65f, fieldOfView = .65f;
-        const float tangent = std::tan(fieldOfView * .5f);
+        constexpr float kPitch = .65f, kFieldOfView = .65f;
+        const float tangent = std::tan(kFieldOfView * .5f);
         const float halfHeight = height * .5f, halfDepth = depth * .5f;
         const float horizontal = width * .5f / (tangent * viewportWidth / viewportHeight);
-        const float vertical = (halfHeight * std::cos(pitch) + halfDepth * std::sin(pitch)) / tangent;
-        const float nearDepth = halfHeight * std::sin(pitch) + halfDepth * std::cos(pitch);
+        const float vertical = (halfHeight * std::cos(kPitch) + halfDepth * std::sin(kPitch)) / tangent;
+        const float nearDepth = halfHeight * std::sin(kPitch) + halfDepth * std::cos(kPitch);
         return (std::max)(28.f, ((std::max)(horizontal, vertical) + nearDepth + 3.f) * 1.08f);
     }
     // 保存・配置のパネルを残したまま、中央をできるだけ広く使う。

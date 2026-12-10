@@ -5,8 +5,8 @@
 #include <random>
 
 namespace {
-constexpr std::array<const char *, 4> approvedCourses = {"rotationHarbor.txt", "rotationKingdom.txt",
-                                                         "rainwaterSanctuary.txt", "snowlightSummit.txt"};
+constexpr std::array<const char *, 4> kApprovedCourses = {"rotationHarbor.txt", "rotationKingdom.txt",
+                                                          "rainwaterSanctuary.txt", "snowlightSummit.txt"};
 }
 // ステージ選択を準備し、初期値と必要なリソースを設定する。
 void StageSelect::Initialize(Engine::Object3dCommon *common, Engine::Input *input, int startIndex, bool loadPreview) {
@@ -20,7 +20,7 @@ void StageSelect::Initialize(Engine::Object3dCommon *common, Engine::Input *inpu
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
-        if (std::find(approvedCourses.begin(), approvedCourses.end(), line) != approvedCourses.end()) {
+        if (std::find(kApprovedCourses.begin(), kApprovedCourses.end(), line) != kApprovedCourses.end()) {
             stageFiles_.push_back(line);
         }
     }
@@ -45,7 +45,7 @@ void StageSelect::Initialize(Engine::Object3dCommon *common, Engine::Input *inpu
     previewModels_.clear();
     for (const auto &name : stageFiles_) {
         const auto index =
-            std::distance(approvedCourses.begin(), std::find(approvedCourses.begin(), approvedCourses.end(), name));
+            std::distance(kApprovedCourses.begin(), std::find(kApprovedCourses.begin(), kApprovedCourses.end(), name));
         previewModels_.push_back(Engine::Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/StagePreviews",
                                                               "course-" + std::to_string(index) + ".obj",
                                                               common->GetTextureManager()));

@@ -18,7 +18,7 @@
 // 空セル・開始位置以外の全種類が、重複なく登録され、対応する更新先を持つか確認する。
 inline void VerifyCellVisualDefinitions() {
     std::set<BlockType> types;
-    for (const auto &definition : CellVisuals::Definitions) {
+    for (const auto &definition : CellVisuals::kDefinitions) {
         assert(types.insert(definition.type).second && definition.scale > 0);
         assert(static_cast<size_t>(definition.model) < static_cast<size_t>(CellVisuals::ModelSource::Count));
         assert(static_cast<size_t>(definition.tint) < 5 && static_cast<size_t>(definition.track) < 9);
@@ -42,7 +42,7 @@ inline void VerifyCellVisualDefinitions() {
 // コースの各リソースを実ファイルと照合し、選択順に依存しないカメラ設定も検証する。
 inline void VerifyCourseAndEntryDefinitions() {
     std::set<std::string_view> keys;
-    for (const auto &course : RotationCourses::Catalog) {
+    for (const auto &course : RotationCourses::kCatalog) {
         assert(keys.insert(course.key).second);
         assert(std::filesystem::exists(std::filesystem::path("project/Resources/Stages") / course.file));
         for (const auto file : {course.guide.objective, course.guide.keyboard, course.guide.gamepad}) {
@@ -75,9 +75,9 @@ inline void VerifyEngineDataRegistrations() {
     const auto &forward = Engine::LightningDirections::Get(1), &axis = Engine::LightningDirections::Get(2);
     assert(Engine::LightningDirections::Get(0).radial && Engine::LightningDirections::Get(-1).radial);
     assert(std::abs(Engine::LightningDirections::DirectedAngle(forward, slash, custom, 1) -
-                    (slash + Engine::LightningDirections::Pi * .5f)) < .00001f);
+                    (slash + Engine::LightningDirections::kPi * .5f)) < .00001f);
     assert(std::abs(Engine::LightningDirections::DirectedAngle(axis, slash, custom, 1) -
-                    (slash + Engine::LightningDirections::Pi * 1.5f)) < .00001f);
+                    (slash + Engine::LightningDirections::kPi * 1.5f)) < .00001f);
     assert(Engine::LightningDirections::DirectedAngle(Engine::LightningDirections::Get(3), slash, custom, 0) == custom);
     using Batch = Engine::ParticleRendering::Batch;
     assert(Engine::ParticleRendering::Get(Engine::Particle::Type::Accent, 0) == Batch::AlphaPlane);

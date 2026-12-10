@@ -21,7 +21,7 @@
 #include "EditorAssetPaths.h"
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 }
 
 // ==========================================================

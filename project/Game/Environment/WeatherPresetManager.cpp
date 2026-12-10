@@ -4,7 +4,7 @@
 #include <filesystem>
 #include "json.hpp"
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 // 天候プリセットをファイルから読み、利用可能な設定を復元する。
 void WeatherPresetManager::LoadPresets() {
@@ -18,7 +18,7 @@ void WeatherPresetManager::LoadPresets() {
 
     std::ifstream file(filepath_);
     if (file.is_open()) {
-        json j;
+        Json j;
         try {
             file >> j;
             if (j.is_array()) {
@@ -92,7 +92,7 @@ void WeatherPresetManager::LoadPresets() {
                     presets_.push_back(preset);
                 }
             }
-        } catch (json::parse_error &e) {
+        } catch (Json::parse_error &e) {
             std::cerr << "JSON Parse error: " << e.what() << std::endl;
             CreateDefaultPresetsIfEmpty();
         }
@@ -107,9 +107,9 @@ void WeatherPresetManager::SavePresets() {
         std::filesystem::create_directories(dir);
     }
 
-    json j = json::array();
+    Json j = Json::array();
     for (const auto &preset : presets_) {
-        json item;
+        Json item;
         item["name"] = preset.name;
         item["clearColor_r"] = preset.clearColor.x;
         item["clearColor_g"] = preset.clearColor.y;

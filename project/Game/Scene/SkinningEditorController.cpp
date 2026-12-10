@@ -24,7 +24,7 @@ using EditorAssetPaths::GetDisplayFileName;
 using EditorAssetPaths::SplitModelPath;
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 bool IsObjAssetIndex(int index, int objStartIndex, int gltfStartIndex) {
     return index >= objStartIndex && index < gltfStartIndex;
 }
@@ -79,11 +79,11 @@ std::string ResolveLevelModelPath(const std::string &fileName) {
 
     return fileName;
 }
-json Vector3ToJson(const Engine::Vector3 &value) {
-    return json::array({value.x, value.y, value.z});
+Json Vector3ToJson(const Engine::Vector3 &value) {
+    return Json::array({value.x, value.y, value.z});
 }
 // JSONの数値配列を、エディタ用の3次元ベクトルへ変換する。
-Engine::Vector3 JsonToVector3(const json &value, const Engine::Vector3 &fallback) {
+Engine::Vector3 JsonToVector3(const Json &value, const Engine::Vector3 &fallback) {
     if (!value.is_array() || value.size() < 3) {
         return fallback;
     }
@@ -513,12 +513,12 @@ bool SkinningEditorController::SaveSceneObjects(const std::string &filePath) {
 
         // JSON には「復元に必要な軽い情報」だけを書く。
         // GPUリソースや Object3d は実行時リソースなので保存せず、Load 時に assetPath から再生成する。
-        json root;
+        Json root;
         root["name"] = path.stem().string();
         root["version"] = 2;
-        root["objects"] = json::array();
+        root["objects"] = Json::array();
         for (const SceneObject &sceneObject : sceneObjects_) {
-            json item;
+            Json item;
             item["type"] = "MESH";
             item["name"] = sceneObject.name;
             item["file_name"] = sceneObject.assetPath;
@@ -572,7 +572,7 @@ bool SkinningEditorController::LoadSceneObjects(const std::string &filePath) {
             return false;
         }
 
-        json root;
+        Json root;
         file >> root;
         // 課題用のversion 2、またはBlender出力JSONは共通ローダーで復元する。
         if (root.contains("name") && root.contains("objects") && root.at("objects").is_array() &&
@@ -580,13 +580,13 @@ bool SkinningEditorController::LoadSceneObjects(const std::string &filePath) {
             file.close();
             return LoadLevelDataIntoScene(filePath);
         }
-        const json &objects = root.value("objects", json::array());
+        const Json &objects = root.value("objects", Json::array());
         // ロードは現在の配置を置き換える動作にする。
         // 既存オブジェクトと混ぜると、保存内容と画面状態が一致しづらいため。
         sceneObjects_.clear();
         selectedSceneObjectIndex_ = -1;
 
-        for (const json &item : objects) {
+        for (const Json &item : objects) {
             const std::string assetPath = item.value("assetPath", "");
             std::string directory;
             std::string fileName;
@@ -598,19 +598,19 @@ bool SkinningEditorController::LoadSceneObjects(const std::string &filePath) {
                                                                     : GetDisplayFileName(assetPath, assetPath));
             sceneObject.assetPath = assetPath;
             sceneObject.disabled = item.value("disabled", false);
-            sceneObject.transform.translate = JsonToVector3(item.value("position", json::array()), {0.0f, 0.0f, 0.0f});
-            sceneObject.transform.rotate = JsonToVector3(item.value("rotation", json::array()), {0.0f, 0.0f, 0.0f});
-            sceneObject.transform.scale = JsonToVector3(item.value("scale", json::array()), {1.0f, 1.0f, 1.0f});
+            sceneObject.transform.translate = JsonToVector3(item.value("position", Json::array()), {0.0f, 0.0f, 0.0f});
+            sceneObject.transform.rotate = JsonToVector3(item.value("rotation", Json::array()), {0.0f, 0.0f, 0.0f});
+            sceneObject.transform.scale = JsonToVector3(item.value("scale", Json::array()), {1.0f, 1.0f, 1.0f});
             if (item.contains("collider") && item.at("collider").is_object()) {
-                const json &collider = item.at("collider");
+                const Json &collider = item.at("collider");
                 sceneObject.collider.enabled = true;
                 sceneObject.collider.type = collider.value("type", "BOX");
                 sceneObject.collider.center =
-                    JsonToVector3(collider.value("center", json::array()), {0.0f, 0.0f, 0.0f});
-                sceneObject.collider.size = JsonToVector3(collider.value("size", json::array()), {2.0f, 2.0f, 2.0f});
+                    JsonToVector3(collider.value("center", Json::array()), {0.0f, 0.0f, 0.0f});
+                sceneObject.collider.size = JsonToVector3(collider.value("size", Json::array()), {2.0f, 2.0f, 2.0f});
             }
             if (item.contains("spawn_point") && item.at("spawn_point").is_object()) {
-                const json &spawnPoint = item.at("spawn_point");
+                const Json &spawnPoint = item.at("spawn_point");
                 sceneObject.spawnPoint.enabled = spawnPoint.value("enabled", true);
                 sceneObject.spawnPoint.type = spawnPoint.value("type", "Player");
             }
@@ -937,7 +937,7 @@ void SkinningEditorController::LoadWeaponAttachmentSettings() {
     }
 
     try {
-        const json settings = json::parse(input);
+        const Json settings = Json::parse(input);
         const auto readVector3 = [&settings](const char *key, Engine::Vector3 &value) {
             if (!settings.contains(key) || !settings[key].is_array() || settings[key].size() != 3) {
                 return;
@@ -963,7 +963,7 @@ void SkinningEditorController::SaveWeaponAttachmentSettings() const {
     std::error_code directoryError;
     std::filesystem::create_directories(settingsPath.parent_path(), directoryError);
 
-    json settings;
+    Json settings;
     settings["position"] = {weaponAttachmentTransform_.translate.x, weaponAttachmentTransform_.translate.y,
                             weaponAttachmentTransform_.translate.z};
     settings["rotation"] = {weaponAttachmentTransform_.rotate.x, weaponAttachmentTransform_.rotate.y,

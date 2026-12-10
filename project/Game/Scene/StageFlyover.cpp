@@ -27,19 +27,19 @@ StageFlyover::Pose StageFlyover::Evaluate(float seconds, const Engine::Vector3 &
     // ステージ中心の周りを必ず360度回ってから着地へ進む。
     const float sweep = Smooth(seconds / kOrbitDuration);
     const float yaw = destination.rotation.y - .60f + Engine::Math::kTwoPi * sweep;
-    constexpr float pitch = .65f;
+    constexpr float kPitch = .65f;
     // 大ステージを球ごと収めようとして引き続けず、画角を広げて距離を抑える。
     const float tourFov = .90f + .15f * std::clamp((radius - 18.0f) / 12.0f, 0.0f, 1.0f);
     const float framedRadius = (std::min)(radius, 22.0f);
     const float distance = (std::min)(framedRadius / std::sin(tourFov * .5f) * 1.10f, 50.0f);
-    const Engine::Vector3 orbit = {center.x - std::sin(yaw) * std::cos(pitch) * distance,
-                                   center.y + std::sin(pitch) * distance,
-                                   center.z - std::cos(yaw) * std::cos(pitch) * distance};
+    const Engine::Vector3 orbit = {center.x - std::sin(yaw) * std::cos(kPitch) * distance,
+                                   center.y + std::sin(kPitch) * distance,
+                                   center.z - std::cos(yaw) * std::cos(kPitch) * distance};
     // 周回の途中でスポーンへ寄せない。一周完了後の別フェーズで移動する。
     const float landing = Smooth((seconds - kOrbitDuration) / kLandingDuration);
     return {{Mix(orbit.x, destination.position.x, landing), Mix(orbit.y, destination.position.y, landing),
              Mix(orbit.z, destination.position.z, landing)},
-            {MixAngle(pitch, destination.rotation.x, landing), MixAngle(yaw, destination.rotation.y, landing),
+            {MixAngle(kPitch, destination.rotation.x, landing), MixAngle(yaw, destination.rotation.y, landing),
              MixAngle(0, destination.rotation.z, landing)},
             Mix(tourFov, destination.fov, landing)};
 }
@@ -51,14 +51,14 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Engine::Vector3 
     seconds = (std::max)(seconds, 0.0f);
     const float t = std::clamp(seconds / kFlightDuration, 0.0f, 1.0f);
     // 主人公そのものが舞台中心を一周する。周回を終えてから開始地点へ降りる。
-    constexpr float twoPi = Engine::Math::kTwoPi;
+    constexpr float kTwoPi = Engine::Math::kTwoPi;
     const float orbitTime = std::clamp(seconds / kOrbitDuration, 0.0f, 1.0f);
     const float orbitProgress = orbitTime * orbitTime * (2 - orbitTime);
     const float landing = Smooth((seconds - kOrbitDuration) / kLandingDuration);
     const float dx = spawn.x - center.x, dz = spawn.z - center.z;
     const float spawnRadius = std::sqrt(dx * dx + dz * dz);
     const float startAngle = spawnRadius > .1f ? std::atan2(dx, dz) : destination.rotation.y + Engine::Math::kPi;
-    const float angle = startAngle + twoPi * orbitProgress;
+    const float angle = startAngle + kTwoPi * orbitProgress;
     const float baseRadius = (std::max)(spawnRadius + 5, std::clamp(radius, 10.0f, 36.0f));
     const float ringRadius = baseRadius * (1 + .10f * std::sin(orbitProgress * Engine::Math::kPi));
     const float cruiseHeight = (std::max)(spawn.y + 10, center.y + (std::min)(radius, 32.0f) + 4);
@@ -75,7 +75,7 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Engine::Vector3 
         const Engine::Vector3 entry{center.x + std::sin(startAngle) * baseRadius, cruiseHeight,
                                     center.z + std::cos(startAngle) * baseRadius};
         const float radial = -baseRadius * .1f * Engine::Math::kPi / kOrbitDuration;
-        const float angular = twoPi / kOrbitDuration;
+        const float angular = kTwoPi / kOrbitDuration;
         const Engine::Vector3 velocity{std::cos(startAngle) * baseRadius * angular + std::sin(startAngle) * radial,
                                        -4 / kOrbitDuration,
                                        -std::sin(startAngle) * baseRadius * angular + std::cos(startAngle) * radial};
@@ -109,11 +109,11 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Engine::Vector3 
     const float span =
         std::sqrt((torso.x - center.x) * (torso.x - center.x) + (torso.y - center.y) * (torso.y - center.y) +
                   (torso.z - center.z) * (torso.z - center.z));
-    constexpr float tourFov = 1.0f;
-    const float tourDistance = (radius * .7f + span * .6f + 3) / std::sin(tourFov * .5f);
+    constexpr float kTourFov = 1.0f;
+    const float tourDistance = (radius * .7f + span * .6f + 3) / std::sin(kTourFov * .5f);
     const float cameraYaw = MixAngle(angle + .65f, std::atan2(-endForward.x, -endForward.z), landing);
     const float elevation = Mix(.5f, std::asin(std::clamp(-endForward.y, -1.0f, 1.0f)), landing);
-    const float fov = Mix(tourFov, destination.fov, landing);
+    const float fov = Mix(kTourFov, destination.fov, landing);
     const Engine::Vector3 unit{std::sin(cameraYaw) * std::cos(elevation), std::sin(elevation),
                                std::cos(cameraYaw) * std::cos(elevation)};
     const Engine::Vector3 a{torso.x - target.x, torso.y - target.y, torso.z - target.z};

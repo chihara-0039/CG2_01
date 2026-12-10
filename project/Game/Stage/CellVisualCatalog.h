@@ -22,7 +22,7 @@ struct Definition {
     Track track = Track::None;
     std::optional<Engine::Vector4> color;
 };
-inline constexpr std::array<Definition, 25> Definitions{{
+inline constexpr std::array<Definition, 25> kDefinitions{{
     {.type = BlockType::Ground, .model = ModelSource::Terrain},
     {.type = BlockType::Wall, .model = ModelSource::Terrain, .tint = Tint::Part, .track = Track::Wall},
     {.type = BlockType::Ladder, .model = ModelSource::Ladder, .rotate = true, .tint = Tint::Part},
@@ -76,15 +76,15 @@ inline constexpr std::array<Definition, 25> Definitions{{
 
 // 登録をID順の参照表へ展開し、大型ステージでもセルごとの検索を行わない。
 constexpr auto BuildIndex() {
-    std::array<const Definition *, BlockCatalog::Definitions.size()> result{};
-    for (const auto &definition : Definitions) {
+    std::array<const Definition *, BlockCatalog::kDefinitions.size()> result{};
+    for (const auto &definition : kDefinitions) {
         result[static_cast<size_t>(definition.type)] = &definition;
     }
     return result;
 }
-inline constexpr auto Index = BuildIndex();
+inline constexpr auto kIndex = BuildIndex();
 constexpr const Definition *Get(BlockType type) {
     const auto index = static_cast<size_t>(type);
-    return index < Index.size() ? Index[index] : nullptr;
+    return index < kIndex.size() ? kIndex[index] : nullptr;
 }
 } // namespace CellVisuals
