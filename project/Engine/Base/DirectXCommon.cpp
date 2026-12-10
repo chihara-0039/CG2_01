@@ -1,4 +1,5 @@
 ﻿#include "DirectXCommon.h"
+#include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "WinApp.h"
 #include "LifecycleTrace.h"
@@ -805,15 +806,20 @@ void DirectXCommon::InitializeFixFPS() {
 // フレームの残り時間を待ち、60Hzの更新間隔を保つ。
 void DirectXCommon::UpdateFixFPS() {
     using namespace std::chrono;
+    constexpr auto kEarlyWakeMargin = microseconds(400);
+    constexpr float kLegacyEarlyCheckFrequency = 65.f;
+    constexpr int64_t kWindowsTimerTicksPerSecond = 10000000;
     if (!legacyFramePacing_) {
         // 60Hzのゲーム進行は保ち、1us sleepのタイマー丸めとVSyncとの二重待ちを避ける。
-        const auto period = duration_cast<steady_clock::duration>(duration<double>(1.0 / 60.0));
+        const auto period =
+            duration_cast<steady_clock::duration>(duration<double>(1.0 / SimulationTime::kFramesPerSecond));
         const auto deadline = reference_ + period;
         const auto now = steady_clock::now();
-        const auto sleepTime = deadline - now - microseconds(400);
+        const auto sleepTime = deadline - now - kEarlyWakeMargin;
         if (sleepTime > microseconds(0) && frameTimer_) {
             LARGE_INTEGER due{};
-            due.QuadPart = -duration_cast<duration<int64_t, std::ratio<1, 10000000>>>(sleepTime).count();
+            due.QuadPart =
+                -duration_cast<duration<int64_t, std::ratio<1, kWindowsTimerTicksPerSecond>>>(sleepTime).count();
             if (SetWaitableTimer(frameTimer_, &due, 0, nullptr, nullptr, FALSE)) {
                 WaitForSingleObject(frameTimer_, INFINITE);
             }
@@ -827,8 +833,10 @@ void DirectXCommon::UpdateFixFPS() {
         reference_ = finished > deadline + period ? finished : deadline;
         return;
     }
-    const microseconds kMinTime(static_cast<int64_t>(1000000.0f / 60.0f));
-    const microseconds kMinCheckTime(static_cast<int64_t>(1000000.0f / 65.0f));
+    const microseconds kMinTime(
+        static_cast<int64_t>(static_cast<float>(std::micro::den) / SimulationTime::kFramesPerSecond));
+    const microseconds kMinCheckTime(
+        static_cast<int64_t>(static_cast<float>(std::micro::den) / kLegacyEarlyCheckFrequency));
 
     steady_clock::time_point now = steady_clock::now();
     microseconds elapsed = duration_cast<microseconds>(now - reference_);

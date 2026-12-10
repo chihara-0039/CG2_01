@@ -1,4 +1,5 @@
 #pragma once
+#include "MathConstants.h"
 #include "StageMap.h"
 #include <vector>
 #include <cmath>
@@ -33,38 +34,38 @@ inline Plan Make(const StageMap &map, const Int3 &origin, BlockType type, int cu
         plan.reason = Reason::EmptyPart;
         return plan;
     }
-    int turns = static_cast<int>(std::round(rotationY / 1.5707963f)) % 4;
+    int turns = static_cast<int>(std::round(rotationY / Math::kHalfPi)) % StageGrid::kQuarterTurnsPerRevolution;
     if (turns < 0) {
-        turns += 4;
+        turns += StageGrid::kQuarterTurnsPerRevolution;
     }
-    const auto *part = customId >= 1 && customId <= 5 ? map.GetCustomPart(customId) : nullptr;
-    if (customId >= 1 && customId <= 5) {
+    const auto *part = customId >= 1 && customId <= StageGrid::kCustomPartCount ? map.GetCustomPart(customId) : nullptr;
+    if (customId >= 1 && customId <= StageGrid::kCustomPartCount) {
         if (!part || part->IsEmpty()) {
             plan.reason = Reason::EmptyPart;
             return plan;
         }
-        for (int y = 0; y < 3; ++y) {
-            for (int z = 0; z < 3; ++z) {
-                for (int x = 0; x < 3; ++x) {
+        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                     const auto t = part->cells[y][z][x].type;
                     if (t == BlockType::None) {
                         continue;
                     }
                     int rx = x, rz = z;
                     if (turns == 1) {
-                        rx = 2 - z;
+                        rx = StageGrid::kCustomPartLastIndex - z;
                         rz = x;
                     }
                     if (turns == 2) {
-                        rx = 2 - x;
-                        rz = 2 - z;
+                        rx = StageGrid::kCustomPartLastIndex - x;
+                        rz = StageGrid::kCustomPartLastIndex - z;
                     }
                     if (turns == 3) {
                         rx = z;
-                        rz = 2 - x;
+                        rz = StageGrid::kCustomPartLastIndex - x;
                     }
                     plan.cells.push_back(
-                        {{origin.x + rx, origin.y + y, origin.z + rz}, t, customId, turns * 1.5707963f});
+                        {{origin.x + rx, origin.y + y, origin.z + rz}, t, customId, turns * Math::kHalfPi});
                 }
             }
         }

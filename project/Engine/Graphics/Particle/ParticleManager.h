@@ -11,6 +11,8 @@
 #include "Particle.h"
 #include "ContactSurface.h"
 #include "ParticleAppearanceCatalog.h"
+#include "ParticleMotionTuning.h"
+#include "ParticleEmissionTuning.h"
 #include "ParticleDrawOrder.h"
 #include "IParticleCollisionWorld.h"
 #include "DirectXCommon.h"
@@ -19,6 +21,8 @@
 // マネージャークラス
 class ParticleManager {
   public: // サブクラスなど
+    void SetEmissionTuning(const ParticleEmissionTuning &tuning) { emission_ = tuning; }
+    void SetMotionTuning(const ParticleMotionTuning &tuning) { motionTuning_ = tuning; }
     void SetAppearance(const ParticleAppearance::Settings &settings) { appearance_ = settings; }
     // 定数：最大パーティクル数
     static const uint32_t kMaxParticles = 4096; // 天候のために増やす
@@ -115,6 +119,8 @@ class ParticleManager {
 
   private:
     ParticleAppearance::Settings appearance_;
+    ParticleMotionTuning motionTuning_;
+    ParticleEmissionTuning emission_;
     // 描画用の管理情報と粒リストは、マネージャー内の操作だけで変更する。
     struct ParticleGroup {
         uint32_t textureHandle = 0;

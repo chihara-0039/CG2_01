@@ -1,4 +1,5 @@
 ﻿#include "LevelDataLoader.h"
+#include "MathConstants.h"
 
 #include "json.hpp"
 
@@ -12,7 +13,7 @@
 namespace {
 using json = nlohmann::json;
 
-constexpr float kDegreesToRadians = 3.1415926535f / 180.0f;
+constexpr float kDegreesToRadians = Math::kPi / 180.0f;
 
 // JSON配列を3成分のベクトルへ変換し、足りない要素を補う。
 Vector3 ReadVector3Array(const json &value, const Vector3 &fallback) {

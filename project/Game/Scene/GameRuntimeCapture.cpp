@@ -1,4 +1,5 @@
 #include "../../Tests/InputTestPlayback.h"
+#include "MathConstants.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
 #include "CaptureEnvironment.h"
@@ -118,7 +119,7 @@ void GameRuntime::InitializeCaptureTools() {
         }
         if (CaptureEnvironment("CG2_CINEMATIC_SHOT") == "headlamp") {
             player_->SetPosition({3.0f, 0.5f, 1.0f});
-            player_->SetRotation({0, 3.14159265f, 0});
+            player_->SetRotation({0, Math::kPi, 0});
             stageMap_.SetLightIntensity(0.12f);
             gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
         }
@@ -402,10 +403,10 @@ void GameRuntime::UpdateCaptureTools() {
         if (campaignShot == "rain-orbit") {
             // 同じワールドの雨粒を上下・左右から見て、雨筋が画面の上へ固定されないことを撮る。
             const auto p = player_->GetPosition();
-            const float angle = 3.14159265f + elapsed * .6f;
+            const float angle = Math::kPi + elapsed * .6f;
             const float height = 4 + 2 * std::sin(elapsed * .7f);
             camera->SetPosition({p.x + std::sin(angle) * 8, p.y + height, p.z + std::cos(angle) * 8});
-            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + 3.14159265f, 0});
+            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + Math::kPi, 0});
             camera->SetFov(.85f);
             camera->Update();
         }
@@ -564,7 +565,7 @@ void GameRuntime::UpdateCaptureTools() {
         const float elapsed =
             std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
         if (cinematic == "headlamp") {
-            player_->SetRotation({0, 3.14159265f + std::sin(elapsed * 0.8f) * 0.65f, 0});
+            player_->SetRotation({0, Math::kPi + std::sin(elapsed * 0.8f) * 0.65f, 0});
         }
         if (cinematic == "occlusion" && elapsed > 4.0f) {
             static bool movedToClear = false;

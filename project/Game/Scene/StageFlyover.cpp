@@ -1,4 +1,5 @@
 #include "StageFlyover.h"
+#include "MathConstants.h"
 #include <algorithm>
 #include <cmath>
 
@@ -11,7 +12,7 @@ float Mix(float a, float b, float t) {
     return a + (b - a) * t;
 }
 float MixAngle(float a, float b, float t) {
-    return a + std::remainder(b - a, 6.28318530718f) * t;
+    return a + std::remainder(b - a, Math::kTwoPi) * t;
 }
 }
 
@@ -24,7 +25,7 @@ StageFlyover::Pose StageFlyover::Evaluate(float seconds, const Vector3 &center, 
     radius = (std::max)(radius, 3.0f);
     // ステージ中心の周りを必ず360度回ってから着地へ進む。
     const float sweep = Smooth(seconds / kOrbitDuration);
-    const float yaw = destination.rotation.y - .60f + 6.28318530718f * sweep;
+    const float yaw = destination.rotation.y - .60f + Math::kTwoPi * sweep;
     constexpr float pitch = .65f;
     // 大ステージを球ごと収めようとして引き続けず、画角を広げて距離を抑える。
     const float tourFov = .90f + .15f * std::clamp((radius - 18.0f) / 12.0f, 0.0f, 1.0f);
@@ -47,16 +48,16 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Vector3 &center,
     seconds = (std::max)(seconds, 0.0f);
     const float t = std::clamp(seconds / kFlightDuration, 0.0f, 1.0f);
     // 主人公そのものが舞台中心を一周する。周回を終えてから開始地点へ降りる。
-    constexpr float twoPi = 6.28318530718f;
+    constexpr float twoPi = Math::kTwoPi;
     const float orbitTime = std::clamp(seconds / kOrbitDuration, 0.0f, 1.0f);
     const float orbitProgress = orbitTime * orbitTime * (2 - orbitTime);
     const float landing = Smooth((seconds - kOrbitDuration) / kLandingDuration);
     const float dx = spawn.x - center.x, dz = spawn.z - center.z;
     const float spawnRadius = std::sqrt(dx * dx + dz * dz);
-    const float startAngle = spawnRadius > .1f ? std::atan2(dx, dz) : destination.rotation.y + 3.14159265359f;
+    const float startAngle = spawnRadius > .1f ? std::atan2(dx, dz) : destination.rotation.y + Math::kPi;
     const float angle = startAngle + twoPi * orbitProgress;
     const float baseRadius = (std::max)(spawnRadius + 5, std::clamp(radius, 10.0f, 36.0f));
-    const float ringRadius = baseRadius * (1 + .10f * std::sin(orbitProgress * 3.14159265359f));
+    const float ringRadius = baseRadius * (1 + .10f * std::sin(orbitProgress * Math::kPi));
     const float cruiseHeight = (std::max)(spawn.y + 10, center.y + (std::min)(radius, 32.0f) + 4);
     const float height = cruiseHeight + 4 * (1 - orbitProgress);
     const Vector3 orbit{center.x + std::sin(angle) * ringRadius, height, center.z + std::cos(angle) * ringRadius};
@@ -69,7 +70,7 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Vector3 &center,
         const float h00 = 2 * q3 - 3 * q2 + 1, h10 = q3 - 2 * q2 + q, h01 = -2 * q3 + 3 * q2, h11 = q3 - q2;
         const Vector3 entry{center.x + std::sin(startAngle) * baseRadius, cruiseHeight,
                             center.z + std::cos(startAngle) * baseRadius};
-        const float radial = -baseRadius * .1f * 3.14159265359f / kOrbitDuration;
+        const float radial = -baseRadius * .1f * Math::kPi / kOrbitDuration;
         const float angular = twoPi / kOrbitDuration;
         const Vector3 velocity{std::cos(startAngle) * baseRadius * angular + std::sin(startAngle) * radial,
                                -4 / kOrbitDuration,
@@ -111,7 +112,7 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Vector3 &center,
     const Vector3 unit{std::sin(cameraYaw) * std::cos(elevation), std::sin(elevation),
                        std::cos(cameraYaw) * std::cos(elevation)};
     const Vector3 a{torso.x - target.x, torso.y - target.y, torso.z - target.z};
-    const float aimYaw = cameraYaw + 3.14159265359f;
+    const float aimYaw = cameraYaw + Math::kPi;
     const float side = a.x * std::cos(aimYaw) - a.z * std::sin(aimYaw);
     const float up = a.x * std::sin(aimYaw) * std::sin(elevation) + a.y * std::cos(elevation) +
                      a.z * std::cos(aimYaw) * std::sin(elevation);
@@ -136,7 +137,7 @@ StageArrival::Frame StageArrival::Evaluate(float seconds, const Vector3 &center,
     // モデルの正面は-Z。進入方向へ向け、胴体を寝かせて飛行姿勢にする。
     // 終盤でバンクも解き、入力解禁前に元の立ち姿へ正確に戻す。
     const float upright = landing;
-    const Vector3 flightRotation{-.95f, yaw + 3.14159265359f, -.48f * std::sin(orbitProgress * 3.14159265359f)};
+    const Vector3 flightRotation{-.95f, yaw + Math::kPi, -.48f * std::sin(orbitProgress * Math::kPi)};
     const Vector3 playerRotation = t >= 1 ? spawnRotation
                                           : Vector3{Mix(flightRotation.x, spawnRotation.x, upright),
                                                     MixAngle(flightRotation.y, spawnRotation.y, upright),

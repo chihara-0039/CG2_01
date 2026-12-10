@@ -1332,6 +1332,1216 @@
         "maximum": 60.0,
         "minimum": 1.0,
         "unit": "frame"
+      },
+      "dashBlendSeconds": {
+        "default": 0.04,
+        "integer": false,
+        "label": "ダッシュの姿勢補間時間",
+        "maximum": 0.3,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "defaultBlendSeconds": {
+        "default": 0.14,
+        "integer": false,
+        "label": "通常の姿勢補間時間",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "directionThreshold": {
+        "default": 0.1,
+        "integer": false,
+        "label": "方向を採用する最低入力",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "0-1"
+      },
+      "doorExitLift": {
+        "default": 0.1,
+        "integer": false,
+        "label": "扉の出口で浮かせる高さ",
+        "maximum": 0.2,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "footProbeDepth": {
+        "default": 0.05,
+        "integer": false,
+        "label": "動く足場の探査深さ",
+        "maximum": 0.1,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "footProbeHalfHeight": {
+        "default": 0.05,
+        "integer": false,
+        "label": "足場探査の縦半径",
+        "maximum": 0.1,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "footProbeWidthScale": {
+        "default": 0.8,
+        "integer": false,
+        "label": "足場探査の幅倍率",
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "unit": "倍率"
+      },
+      "groundProbeDepth": {
+        "default": 0.1,
+        "integer": false,
+        "label": "足元セルの探査距離",
+        "maximum": 0.2,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "holdMotionFraction": {
+        "default": 0.25,
+        "integer": false,
+        "label": "静止ポーズの再生位置",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "horizontalCollisionStep": {
+        "default": 0.08,
+        "integer": false,
+        "label": "水平衝突の最大分割幅",
+        "maximum": 0.1,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "ladderGripHeight": {
+        "default": 1.2,
+        "integer": false,
+        "label": "梯子姿勢の基準高さ",
+        "maximum": 2.0,
+        "minimum": 0.5,
+        "unit": "m"
+      },
+      "ladderInputDeadZone": {
+        "default": 0.2,
+        "integer": false,
+        "label": "梯子操作の入力しきい値",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "0-1"
+      },
+      "movementThreshold": {
+        "default": 0.01,
+        "integer": false,
+        "label": "移動状態とみなす最低速度",
+        "maximum": 0.05,
+        "minimum": 0.001,
+        "unit": "m/frame"
+      },
+      "poundBlendSeconds": {
+        "default": 0.035,
+        "integer": false,
+        "label": "ヒップドロップの姿勢補間時間",
+        "maximum": 0.3,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "runStickThreshold": {
+        "default": 0.85,
+        "integer": false,
+        "label": "走行へ切り替えるスティック入力",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "0-1"
+      },
+      "runTriggerThreshold": {
+        "default": 0.35,
+        "integer": false,
+        "label": "走行・大跳びトリガー入力",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "unit": "0-1"
+      },
+      "verticalCollisionStep": {
+        "default": 0.06,
+        "integer": false,
+        "label": "落下衝突の最大分割幅",
+        "maximum": 0.1,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "visualScale": {
+        "default": 0.8,
+        "integer": false,
+        "label": "モデルの表示倍率",
+        "maximum": 1.5,
+        "minimum": 0.2,
+        "unit": "倍率"
+      },
+      "waistProbeHeight": {
+        "default": 0.8,
+        "integer": false,
+        "label": "梯子を検出する腰の高さ",
+        "maximum": 1.5,
+        "minimum": 0.2,
+        "unit": "m"
+      },
+      "wallJumpBlendSeconds": {
+        "default": 0.05,
+        "integer": false,
+        "label": "壁蹴りの姿勢補間時間",
+        "maximum": 0.3,
+        "minimum": 0.01,
+        "unit": "秒"
+      },
+      "wallProbeDistance": {
+        "default": 0.12,
+        "integer": false,
+        "label": "壁蹴りの探査距離",
+        "maximum": 0.2,
+        "minimum": 0.02,
+        "unit": "m"
+      }
+    },
+    "editor_camera": {
+      "minimumDistance": {
+        "default": 1.0,
+        "integer": false,
+        "label": "最小のカメラ距離",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "m"
+      },
+      "mouseOrbit": {
+        "default": 0.005,
+        "integer": false,
+        "label": "マウスの周回速度",
+        "maximum": 0.05,
+        "minimum": 0.0001,
+        "unit": "rad/pixel"
+      },
+      "mousePan": {
+        "default": 0.02,
+        "integer": false,
+        "label": "マウスの平行移動速度",
+        "maximum": 0.2,
+        "minimum": 0.0001,
+        "unit": "m/pixel"
+      },
+      "padOrbit": {
+        "default": 0.035,
+        "integer": false,
+        "label": "パッドの周回速度",
+        "maximum": 0.2,
+        "minimum": 0.001,
+        "unit": "rad/frame"
+      },
+      "padPan": {
+        "default": 0.08,
+        "integer": false,
+        "label": "パッドの平行移動速度",
+        "maximum": 1.0,
+        "minimum": 0.001,
+        "unit": "m/frame"
+      },
+      "padZoom": {
+        "default": 0.12,
+        "integer": false,
+        "label": "パッドのズーム速度",
+        "maximum": 1.0,
+        "minimum": 0.001,
+        "unit": "m/frame"
+      },
+      "wheelZoom": {
+        "default": 0.01,
+        "integer": false,
+        "label": "ホイールのズーム速度",
+        "maximum": 0.1,
+        "minimum": 0.0001,
+        "unit": "m/notch"
+      }
+    },
+    "particle_firework_burst": {
+      "fireworkCount": {
+        "default": 90.0,
+        "integer": true,
+        "label": "花火の基本粒数",
+        "maximum": 200.0,
+        "minimum": 16.0,
+        "unit": "個"
+      },
+      "fireworkCountSpread": {
+        "default": 51.0,
+        "integer": true,
+        "label": "花火の粒数ばらつき",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "unit": "個"
+      },
+      "fireworkFlashAlpha": {
+        "default": 0.9,
+        "integer": false,
+        "label": "花火の閃光の不透明度",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "fireworkFlashLife": {
+        "default": 0.42,
+        "integer": false,
+        "label": "花火の閃光の寿命",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "秒"
+      },
+      "fireworkFlashSize": {
+        "default": 0.35,
+        "integer": false,
+        "label": "花火の閃光の初期サイズ",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "unit": "m"
+      },
+      "fireworkHorizontalSpread": {
+        "default": 1.25,
+        "integer": false,
+        "label": "花火の横方向の広がり",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "fireworkScale": {
+        "default": 0.8,
+        "integer": false,
+        "label": "花火の基本大きさ",
+        "maximum": 2.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "fireworkScaleSpread": {
+        "default": 0.5,
+        "integer": false,
+        "label": "花火の大きさのばらつき",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "fireworkSparkSize": {
+        "default": 0.12,
+        "integer": false,
+        "label": "花火の火花の初期サイズ",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "m"
+      }
+    },
+    "particle_landing_dust": {
+      "landingCount": {
+        "default": 12.0,
+        "integer": true,
+        "label": "着地の煙の粒数",
+        "maximum": 32.0,
+        "minimum": 1.0,
+        "unit": "個"
+      },
+      "landingHeight": {
+        "default": 0.08,
+        "integer": false,
+        "label": "着地の煙の発生高さ",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "landingLife": {
+        "default": 0.55,
+        "integer": false,
+        "label": "着地の煙の寿命",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "秒"
+      },
+      "landingRadius": {
+        "default": 0.35,
+        "integer": false,
+        "label": "着地の煙の半径",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "unit": "m"
+      },
+      "landingRise": {
+        "default": 0.004,
+        "integer": false,
+        "label": "着地の煙の上昇速度",
+        "maximum": 0.05,
+        "minimum": 0.0,
+        "unit": "m/frame"
+      },
+      "landingSpeed": {
+        "default": 0.018,
+        "integer": false,
+        "label": "着地の煙の水平速度",
+        "maximum": 0.1,
+        "minimum": 0.001,
+        "unit": "m/frame"
+      },
+      "landingThickness": {
+        "default": 0.35,
+        "integer": false,
+        "label": "着地の煙の縦幅",
+        "maximum": 1.0,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "landingWidth": {
+        "default": 0.65,
+        "integer": false,
+        "label": "着地の煙の横幅",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "m"
+      }
+    },
+    "particle_motion": {
+      "accentBaseScale": {
+        "default": 0.65,
+        "integer": false,
+        "label": "演出粒の基本拡縮",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "accentGravity": {
+        "default": 0.25,
+        "integer": false,
+        "label": "演出粒の落下係数",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "m/s^2"
+      },
+      "accentPulseScale": {
+        "default": 0.5,
+        "integer": false,
+        "label": "演出粒の膨らみ",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "accentShrink": {
+        "default": 0.65,
+        "integer": false,
+        "label": "演出粒の縮小率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "accentSpin": {
+        "default": 0.7,
+        "integer": false,
+        "label": "演出粒の回転速度",
+        "maximum": 10.0,
+        "minimum": -10.0,
+        "unit": "rad/s"
+      },
+      "adventureBaseScale": {
+        "default": 0.65,
+        "integer": false,
+        "label": "回収・配置粒の基本拡縮",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "adventureGravity": {
+        "default": 0.35,
+        "integer": false,
+        "label": "回収・配置粒の落下係数",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "m/s^2"
+      },
+      "adventurePulseScale": {
+        "default": 0.8,
+        "integer": false,
+        "label": "回収・配置粒の膨らみ",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "adventureShrink": {
+        "default": 0.85,
+        "integer": false,
+        "label": "回収粒の消滅時縮小率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "adventureSpin": {
+        "default": 1.3,
+        "integer": false,
+        "label": "回収・配置粒の回転速度",
+        "maximum": 10.0,
+        "minimum": -10.0,
+        "unit": "rad/s"
+      },
+      "bubbleRingGrowth": {
+        "default": 1.8,
+        "integer": false,
+        "label": "泡リングの拡大幅",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "bubbleRingScale": {
+        "default": 0.6,
+        "integer": false,
+        "label": "泡リングの開始倍率",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "debrisBaseSpin": {
+        "default": 2.0,
+        "integer": false,
+        "label": "石片の基本回転速度",
+        "maximum": 10.0,
+        "minimum": 0.0,
+        "unit": "rad/s"
+      },
+      "debrisGravity": {
+        "default": 4.9,
+        "integer": false,
+        "label": "石片の落下係数",
+        "maximum": 20.0,
+        "minimum": 0.0,
+        "unit": "m/s^2"
+      },
+      "debrisMinimumScale": {
+        "default": 0.7,
+        "integer": false,
+        "label": "石片の終端拡縮",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "debrisRemainingScale": {
+        "default": 0.3,
+        "integer": false,
+        "label": "石片の寿命に応じた拡縮",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "debrisSpinSpread": {
+        "default": 4.5,
+        "integer": false,
+        "label": "石片の回転ばらつき",
+        "maximum": 15.0,
+        "minimum": 0.0,
+        "unit": "rad/s"
+      },
+      "dustBaseScale": {
+        "default": 0.65,
+        "integer": false,
+        "label": "土煙の初期拡縮",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "dustDrag": {
+        "default": 4.0,
+        "integer": false,
+        "label": "土煙の速度減衰",
+        "maximum": 20.0,
+        "minimum": 0.1,
+        "unit": "1/s"
+      },
+      "dustRise": {
+        "default": 0.12,
+        "integer": false,
+        "label": "土煙の浮上速度",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "dustScaleGrowth": {
+        "default": 1.65,
+        "integer": false,
+        "label": "土煙の拡大幅",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "dustSpin": {
+        "default": 0.35,
+        "integer": false,
+        "label": "土煙の回転速度",
+        "maximum": 5.0,
+        "minimum": -5.0,
+        "unit": "rad/s"
+      },
+      "fireworkGravity": {
+        "default": 0.0012,
+        "integer": false,
+        "label": "花火の落下加速",
+        "maximum": 0.02,
+        "minimum": 0.0,
+        "unit": "m/frame^2"
+      },
+      "fireworkMinimumSize": {
+        "default": 0.035,
+        "integer": false,
+        "label": "花火の終端サイズ",
+        "maximum": 0.2,
+        "minimum": 0.001,
+        "unit": "m"
+      },
+      "fireworkRemainingSize": {
+        "default": 0.075,
+        "integer": false,
+        "label": "花火の寿命に応じたサイズ",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "inwardRingScale": {
+        "default": 1.2,
+        "integer": false,
+        "label": "吸込リングの開始倍率",
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "unit": "倍率"
+      },
+      "outwardRingGrowth": {
+        "default": 1.6,
+        "integer": false,
+        "label": "展開リングの拡大幅",
+        "maximum": 5.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "outwardRingScale": {
+        "default": 0.2,
+        "integer": false,
+        "label": "展開リングの開始倍率",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "pillarBaseHeight": {
+        "default": 0.05,
+        "integer": false,
+        "label": "光柱の初期高さ倍率",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "pillarRiseFraction": {
+        "default": 0.35,
+        "integer": false,
+        "label": "光柱の立上がり時間割合",
+        "maximum": 1.0,
+        "minimum": 0.01,
+        "unit": "0-1"
+      }
+    },
+    "particle_snow_impact": {
+      "snowFlakeCount": {
+        "default": 4.0,
+        "integer": true,
+        "label": "跳ねる雪片の粒数",
+        "maximum": 12.0,
+        "minimum": 1.0,
+        "unit": "個"
+      },
+      "snowFlakeLift": {
+        "default": 0.035,
+        "integer": false,
+        "label": "雪片の発生高さ",
+        "maximum": 0.3,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "snowFlakeMinimumAlpha": {
+        "default": 0.5,
+        "integer": false,
+        "label": "雪片の最小不透明度",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "snowFlakeSize": {
+        "default": 0.035,
+        "integer": false,
+        "label": "雪片の大きさ",
+        "maximum": 0.2,
+        "minimum": 0.005,
+        "unit": "m"
+      },
+      "snowFlakeSpeed": {
+        "default": 0.006,
+        "integer": false,
+        "label": "雪片の初速度",
+        "maximum": 0.05,
+        "minimum": 0.001,
+        "unit": "m/frame"
+      },
+      "snowPuffAlpha": {
+        "default": 0.22,
+        "integer": false,
+        "label": "雪煙の不透明度",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "snowPuffHeight": {
+        "default": 0.055,
+        "integer": false,
+        "label": "雪煙の縦幅",
+        "maximum": 0.3,
+        "minimum": 0.005,
+        "unit": "m"
+      },
+      "snowPuffLife": {
+        "default": 0.42,
+        "integer": false,
+        "label": "雪煙の寿命",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "秒"
+      },
+      "snowPuffLift": {
+        "default": 0.025,
+        "integer": false,
+        "label": "雪煙の発生高さ",
+        "maximum": 0.3,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "snowPuffWidth": {
+        "default": 0.12,
+        "integer": false,
+        "label": "雪煙の横幅",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "m"
+      }
+    },
+    "particle_stone_debris": {
+      "turnDustFollow": {
+        "default": 0.6,
+        "integer": false,
+        "label": "回転の煙への移動速度の影響",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "turnDustHeight": {
+        "default": 0.2,
+        "integer": false,
+        "label": "回転の煙の発生高さ",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "turnDustLife": {
+        "default": 0.6,
+        "integer": false,
+        "label": "回転の煙の基本寿命",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "turnDustLifeSpread": {
+        "default": 0.4,
+        "integer": false,
+        "label": "回転の煙の寿命ばらつき",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "turnDustRise": {
+        "default": 0.4,
+        "integer": false,
+        "label": "回転の煙の基本浮上速度",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "turnDustRiseSpread": {
+        "default": 0.5,
+        "integer": false,
+        "label": "回転の煙の浮上速度ばらつき",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "turnDustShade": {
+        "default": 0.8,
+        "integer": false,
+        "label": "回転の煙の基本明るさ",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "turnDustShadeSpread": {
+        "default": 0.2,
+        "integer": false,
+        "label": "回転の煙の明るさばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "turnDustSize": {
+        "default": 0.38,
+        "integer": false,
+        "label": "回転の煙の基本サイズ",
+        "maximum": 1.0,
+        "minimum": 0.05,
+        "unit": "m"
+      },
+      "turnDustSizeSpread": {
+        "default": 0.22,
+        "integer": false,
+        "label": "回転の煙のサイズばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "turnDustSpread": {
+        "default": 0.3,
+        "integer": false,
+        "label": "回転の煙の発生ばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "turnDustStretch": {
+        "default": 1.3,
+        "integer": false,
+        "label": "回転の煙の横倍率",
+        "maximum": 3.0,
+        "minimum": 0.2,
+        "unit": "倍率"
+      },
+      "turnDustThreshold": {
+        "default": 0.9,
+        "integer": false,
+        "label": "回転の煙が増える強さ",
+        "maximum": 1.5,
+        "minimum": 0.5,
+        "unit": "倍率"
+      },
+      "turnStoneDrop": {
+        "default": 0.1,
+        "integer": false,
+        "label": "石片の発生位置を下げる幅",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "turnStoneFall": {
+        "default": 0.2,
+        "integer": false,
+        "label": "石片の基本落下速度",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "turnStoneFallSpread": {
+        "default": 0.6,
+        "integer": false,
+        "label": "石片の落下速度ばらつき",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "turnStoneLife": {
+        "default": 1.0,
+        "integer": false,
+        "label": "石片の基本寿命",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "turnStoneLifeSpread": {
+        "default": 0.5,
+        "integer": false,
+        "label": "石片の寿命ばらつき",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "turnStoneScatter": {
+        "default": 0.8,
+        "integer": false,
+        "label": "石片の水平散乱速度",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "turnStoneSize": {
+        "default": 0.11,
+        "integer": false,
+        "label": "石片の基本サイズ",
+        "maximum": 0.5,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "turnStoneSizeSpread": {
+        "default": 0.13,
+        "integer": false,
+        "label": "石片のサイズばらつき",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "turnStoneStretch": {
+        "default": 0.7,
+        "integer": false,
+        "label": "石片の基本縦倍率",
+        "maximum": 2.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "turnStoneStretchSpread": {
+        "default": 0.5,
+        "integer": false,
+        "label": "石片の縦倍率ばらつき",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "turnStoneThreshold": {
+        "default": 1.3,
+        "integer": false,
+        "label": "回転の石片が増える強さ",
+        "maximum": 1.5,
+        "minimum": 0.5,
+        "unit": "倍率"
+      }
+    },
+    "particle_storm_rain_splash": {
+      "rainDropCount": {
+        "default": 3.0,
+        "integer": true,
+        "label": "雨しぶきの粒数",
+        "maximum": 12.0,
+        "minimum": 1.0,
+        "unit": "個"
+      },
+      "rainSplashColorGain": {
+        "default": 1.25,
+        "integer": false,
+        "label": "雨しぶきの明るさ",
+        "maximum": 3.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "rainSplashHeight": {
+        "default": 0.055,
+        "integer": false,
+        "label": "雨しぶきの縦幅",
+        "maximum": 0.3,
+        "minimum": 0.005,
+        "unit": "m"
+      },
+      "rainSplashMinimumAlpha": {
+        "default": 0.32,
+        "integer": false,
+        "label": "雨しぶきの最小不透明度",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "0-1"
+      },
+      "rainSplashRise": {
+        "default": 0.018,
+        "integer": false,
+        "label": "雨しぶきの上昇速度",
+        "maximum": 0.1,
+        "minimum": 0.0,
+        "unit": "m/frame"
+      },
+      "rainSplashSpeedLift": {
+        "default": 0.45,
+        "integer": false,
+        "label": "雨しぶき速度の上方向倍率",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "rainSplashWidth": {
+        "default": 0.025,
+        "integer": false,
+        "label": "雨しぶきの横幅",
+        "maximum": 0.2,
+        "minimum": 0.005,
+        "unit": "m"
+      }
+    },
+    "particle_surface_contact": {
+      "contactBackSpeed": {
+        "default": 0.7,
+        "integer": false,
+        "label": "足元粒子の後方速度",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactChipRise": {
+        "default": 0.7,
+        "integer": false,
+        "label": "足元の欠片の基本浮上速度",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactChipRiseSpread": {
+        "default": 0.8,
+        "integer": false,
+        "label": "足元の欠片の浮上速度ばらつき",
+        "maximum": 3.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactCountBase": {
+        "default": 5.0,
+        "integer": true,
+        "label": "足元粒子の基本数",
+        "maximum": 16.0,
+        "minimum": 1.0,
+        "unit": "個"
+      },
+      "contactCountGain": {
+        "default": 6.0,
+        "integer": false,
+        "label": "強さに対する足元粒子の増加",
+        "maximum": 16.0,
+        "minimum": 0.0,
+        "unit": "個/倍率"
+      },
+      "contactHeight": {
+        "default": 0.14,
+        "integer": false,
+        "label": "足元粒子の発生高さ",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "contactHeightSpread": {
+        "default": 0.1,
+        "integer": false,
+        "label": "足元粒子の高さばらつき",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "contactLifeBase": {
+        "default": 0.38,
+        "integer": false,
+        "label": "足元粒子の基本寿命",
+        "maximum": 2.0,
+        "minimum": 0.05,
+        "unit": "秒"
+      },
+      "contactLifeSpread": {
+        "default": 0.3,
+        "integer": false,
+        "label": "足元粒子の寿命ばらつき",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "秒"
+      },
+      "contactRadialSpeed": {
+        "default": 0.65,
+        "integer": false,
+        "label": "足元粒子の放射速度",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactRadiusBase": {
+        "default": 0.06,
+        "integer": false,
+        "label": "足元粒子の基本半径",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "contactRadiusSpread": {
+        "default": 0.17,
+        "integer": false,
+        "label": "足元粒子の半径ばらつき",
+        "maximum": 0.5,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "contactRiseBase": {
+        "default": 0.25,
+        "integer": false,
+        "label": "足元粒子の基本浮上速度",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactRiseSpread": {
+        "default": 0.4,
+        "integer": false,
+        "label": "足元粒子の浮上速度ばらつき",
+        "maximum": 2.0,
+        "minimum": 0.0,
+        "unit": "m/s"
+      },
+      "contactShadeBase": {
+        "default": 0.85,
+        "integer": false,
+        "label": "足元粒子の基本明るさ",
+        "maximum": 1.0,
+        "minimum": 0.1,
+        "unit": "倍率"
+      },
+      "contactShadeSpread": {
+        "default": 0.15,
+        "integer": false,
+        "label": "足元粒子の明るさばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      },
+      "contactSizeBase": {
+        "default": 0.18,
+        "integer": false,
+        "label": "足元粒子の基本サイズ",
+        "maximum": 0.8,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "contactSizeSpread": {
+        "default": 0.16,
+        "integer": false,
+        "label": "足元粒子のサイズばらつき",
+        "maximum": 0.8,
+        "minimum": 0.0,
+        "unit": "m"
+      },
+      "contactWidthSpread": {
+        "default": 0.4,
+        "integer": false,
+        "label": "足元粒子の幅ばらつき",
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "unit": "倍率"
+      }
+    },
+    "stage_cells": {
+      "chaserArrivalDistance": {
+        "default": 0.05,
+        "integer": false,
+        "label": "追尾する敵の到着許容距離",
+        "maximum": 0.2,
+        "minimum": 0.01,
+        "unit": "m"
+      },
+      "chaserRange": {
+        "default": 8.0,
+        "integer": false,
+        "label": "追尾する敵の活動範囲",
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "unit": "m"
+      },
+      "chaserReturnSpeed": {
+        "default": 1.0,
+        "integer": false,
+        "label": "追尾する敵の帰還速度",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "m/s"
+      },
+      "chaserSpeed": {
+        "default": 1.2,
+        "integer": false,
+        "label": "追尾する敵の速度",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "m/s"
+      },
+      "crumbleSeconds": {
+        "default": 1.0,
+        "integer": false,
+        "label": "足場が崩れるまでの時間",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "flyerRange": {
+        "default": 2.5,
+        "integer": false,
+        "label": "飛ぶ敵の移動幅",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "m"
+      },
+      "flyerSpeed": {
+        "default": 1.5,
+        "integer": false,
+        "label": "飛ぶ敵の往復速度",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "rad/s"
+      },
+      "movingFloorSpeed": {
+        "default": 1.0,
+        "integer": false,
+        "label": "動く足場の往復速度",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "rad/s"
+      },
+      "respawnSeconds": {
+        "default": 3.0,
+        "integer": false,
+        "label": "崩れた足場の復活時間",
+        "maximum": 30.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "timedActiveSeconds": {
+        "default": 3.0,
+        "integer": false,
+        "label": "時間差ブロックの表示時間",
+        "maximum": 20.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "timedAppearDelay": {
+        "default": 1.2,
+        "integer": false,
+        "label": "時間差ブロックの出現間隔",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "timedRestSeconds": {
+        "default": 1.5,
+        "integer": false,
+        "label": "時間差ブロックの休止時間",
+        "maximum": 20.0,
+        "minimum": 0.1,
+        "unit": "秒"
+      },
+      "walkerRange": {
+        "default": 2.0,
+        "integer": false,
+        "label": "歩く敵の移動幅",
+        "maximum": 10.0,
+        "minimum": 0.1,
+        "unit": "m"
+      },
+      "walkerSpeed": {
+        "default": 2.0,
+        "integer": false,
+        "label": "歩く敵の往復速度",
+        "maximum": 5.0,
+        "minimum": 0.1,
+        "unit": "rad/s"
       }
     }
   },
@@ -1534,7 +2744,174 @@
       "wallJumpRise": 0.26,
       "wallJumpSpeed": 0.21,
       "wallKickCooldown": 14.0,
-      "wallKickFrames": 12.0
+      "wallKickFrames": 12.0,
+      "dashBlendSeconds": 0.04,
+      "defaultBlendSeconds": 0.14,
+      "directionThreshold": 0.1,
+      "doorExitLift": 0.1,
+      "footProbeDepth": 0.05,
+      "footProbeHalfHeight": 0.05,
+      "footProbeWidthScale": 0.8,
+      "groundProbeDepth": 0.1,
+      "holdMotionFraction": 0.25,
+      "horizontalCollisionStep": 0.08,
+      "ladderGripHeight": 1.2,
+      "ladderInputDeadZone": 0.2,
+      "movementThreshold": 0.01,
+      "poundBlendSeconds": 0.035,
+      "runStickThreshold": 0.85,
+      "runTriggerThreshold": 0.35,
+      "verticalCollisionStep": 0.06,
+      "visualScale": 0.8,
+      "waistProbeHeight": 0.8,
+      "wallJumpBlendSeconds": 0.05,
+      "wallProbeDistance": 0.12
+    },
+    "editor_camera": {
+      "minimumDistance": 1.0,
+      "mouseOrbit": 0.005,
+      "mousePan": 0.02,
+      "padOrbit": 0.035,
+      "padPan": 0.08,
+      "padZoom": 0.12,
+      "wheelZoom": 0.01
+    },
+    "particle_firework_burst": {
+      "fireworkCount": 90.0,
+      "fireworkCountSpread": 51.0,
+      "fireworkFlashAlpha": 0.9,
+      "fireworkFlashLife": 0.42,
+      "fireworkFlashSize": 0.35,
+      "fireworkHorizontalSpread": 1.25,
+      "fireworkScale": 0.8,
+      "fireworkScaleSpread": 0.5,
+      "fireworkSparkSize": 0.12
+    },
+    "particle_landing_dust": {
+      "landingCount": 12.0,
+      "landingHeight": 0.08,
+      "landingLife": 0.55,
+      "landingRadius": 0.35,
+      "landingRise": 0.004,
+      "landingSpeed": 0.018,
+      "landingThickness": 0.35,
+      "landingWidth": 0.65
+    },
+    "particle_motion": {
+      "accentBaseScale": 0.65,
+      "accentGravity": 0.25,
+      "accentPulseScale": 0.5,
+      "accentShrink": 0.65,
+      "accentSpin": 0.7,
+      "adventureBaseScale": 0.65,
+      "adventureGravity": 0.35,
+      "adventurePulseScale": 0.8,
+      "adventureShrink": 0.85,
+      "adventureSpin": 1.3,
+      "bubbleRingGrowth": 1.8,
+      "bubbleRingScale": 0.6,
+      "debrisBaseSpin": 2.0,
+      "debrisGravity": 4.9,
+      "debrisMinimumScale": 0.7,
+      "debrisRemainingScale": 0.3,
+      "debrisSpinSpread": 4.5,
+      "dustBaseScale": 0.65,
+      "dustDrag": 4.0,
+      "dustRise": 0.12,
+      "dustScaleGrowth": 1.65,
+      "dustSpin": 0.35,
+      "fireworkGravity": 0.0012,
+      "fireworkMinimumSize": 0.035,
+      "fireworkRemainingSize": 0.075,
+      "inwardRingScale": 1.2,
+      "outwardRingGrowth": 1.6,
+      "outwardRingScale": 0.2,
+      "pillarBaseHeight": 0.05,
+      "pillarRiseFraction": 0.35
+    },
+    "particle_snow_impact": {
+      "snowFlakeCount": 4.0,
+      "snowFlakeLift": 0.035,
+      "snowFlakeMinimumAlpha": 0.5,
+      "snowFlakeSize": 0.035,
+      "snowFlakeSpeed": 0.006,
+      "snowPuffAlpha": 0.22,
+      "snowPuffHeight": 0.055,
+      "snowPuffLife": 0.42,
+      "snowPuffLift": 0.025,
+      "snowPuffWidth": 0.12
+    },
+    "particle_stone_debris": {
+      "turnDustFollow": 0.6,
+      "turnDustHeight": 0.2,
+      "turnDustLife": 0.6,
+      "turnDustLifeSpread": 0.4,
+      "turnDustRise": 0.4,
+      "turnDustRiseSpread": 0.5,
+      "turnDustShade": 0.8,
+      "turnDustShadeSpread": 0.2,
+      "turnDustSize": 0.38,
+      "turnDustSizeSpread": 0.22,
+      "turnDustSpread": 0.3,
+      "turnDustStretch": 1.3,
+      "turnDustThreshold": 0.9,
+      "turnStoneDrop": 0.1,
+      "turnStoneFall": 0.2,
+      "turnStoneFallSpread": 0.6,
+      "turnStoneLife": 1.0,
+      "turnStoneLifeSpread": 0.5,
+      "turnStoneScatter": 0.8,
+      "turnStoneSize": 0.11,
+      "turnStoneSizeSpread": 0.13,
+      "turnStoneStretch": 0.7,
+      "turnStoneStretchSpread": 0.5,
+      "turnStoneThreshold": 1.3
+    },
+    "particle_storm_rain_splash": {
+      "rainDropCount": 3.0,
+      "rainSplashColorGain": 1.25,
+      "rainSplashHeight": 0.055,
+      "rainSplashMinimumAlpha": 0.32,
+      "rainSplashRise": 0.018,
+      "rainSplashSpeedLift": 0.45,
+      "rainSplashWidth": 0.025
+    },
+    "particle_surface_contact": {
+      "contactBackSpeed": 0.7,
+      "contactChipRise": 0.7,
+      "contactChipRiseSpread": 0.8,
+      "contactCountBase": 5.0,
+      "contactCountGain": 6.0,
+      "contactHeight": 0.14,
+      "contactHeightSpread": 0.1,
+      "contactLifeBase": 0.38,
+      "contactLifeSpread": 0.3,
+      "contactRadialSpeed": 0.65,
+      "contactRadiusBase": 0.06,
+      "contactRadiusSpread": 0.17,
+      "contactRiseBase": 0.25,
+      "contactRiseSpread": 0.4,
+      "contactShadeBase": 0.85,
+      "contactShadeSpread": 0.15,
+      "contactSizeBase": 0.18,
+      "contactSizeSpread": 0.16,
+      "contactWidthSpread": 0.4
+    },
+    "stage_cells": {
+      "chaserArrivalDistance": 0.05,
+      "chaserRange": 8.0,
+      "chaserReturnSpeed": 1.0,
+      "chaserSpeed": 1.2,
+      "crumbleSeconds": 1.0,
+      "flyerRange": 2.5,
+      "flyerSpeed": 1.5,
+      "movingFloorSpeed": 1.0,
+      "respawnSeconds": 3.0,
+      "timedActiveSeconds": 3.0,
+      "timedAppearDelay": 1.2,
+      "timedRestSeconds": 1.5,
+      "walkerRange": 2.0,
+      "walkerSpeed": 2.0
     }
   },
   "version": 1

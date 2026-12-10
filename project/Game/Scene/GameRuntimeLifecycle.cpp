@@ -1,4 +1,5 @@
 // アプリケーション資源の生成・破棄と、外部レベルの寿命を管理する。
+#include "MathConstants.h"
 #include "GameRuntime.h"
 #include "LifecycleTrace.h"
 #include "../Environment/WeatherPresetManager.h"
@@ -508,7 +509,7 @@ void GameRuntime::UpdateBlenderLevelFileWatch() {
             blenderLevelChangeStableTime_ = 0.0f;
         }
         blenderLevelReloadPending_ = true;
-        blenderLevelChangeStableTime_ += 1.0f / 60.0f;
+        blenderLevelChangeStableTime_ += SimulationTime::kFixedDeltaSeconds;
     }
 
     // BlenderがJSONを書き終える前に開かないよう、更新時刻が安定してから確認を出す。

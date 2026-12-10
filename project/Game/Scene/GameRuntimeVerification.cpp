@@ -1,4 +1,5 @@
 #include "GameRuntime.h"
+#include "MathConstants.h"
 #include "CaptureEnvironment.h"
 #include "GameClearScene.h"
 #include "Goal.h"
@@ -430,7 +431,7 @@ void GameRuntime::VerifyExpeditionFlow() {
             blockPlacementController_.SetPlaceBlockType(BlockType::Wall);
             blockPlacementController_.SetPlaceCustomId(slot);
             blockPlacementController_.SetPlayerPosition({6, 1.5f, 6});
-            placed = blockPlacementController_.TryPlace({37, 0, slot * 5}, 1.5707963f) &&
+            placed = blockPlacementController_.TryPlace({37, 0, slot * 5}, Math::kHalfPi) &&
                      blockInventory_.GetBlockCount(BlockType::Wall, slot) == 0 && placed;
             undo = blockPlacementController_.TryUndo() && blockInventory_.GetBlockCount(BlockType::Wall, slot) == 1 &&
                    !blockPlacementController_.TryUndo() && undo;

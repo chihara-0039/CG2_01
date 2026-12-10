@@ -1,4 +1,5 @@
 #include "GameRuntime.h"
+#include "MathConstants.h"
 #include "EditorWorkspaceLayout.h"
 #include "../Stage/StageEditorLabels.h"
 #include "externals/imgui/imgui.h"
@@ -459,7 +460,7 @@ void GameRuntime::DrawPlacementStatusImGui() {
     if (blockInventoryUI_) {
         ImGui::Text("Selected: %s", BlockTypeToString(blockInventoryUI_->GetSelectedBlockType()));
     }
-    ImGui::Text("Rotation Y: %.1f deg", placeRotationY_ * 57.29578f);
+    ImGui::Text("Rotation Y: %.1f deg", placeRotationY_ * Math::kRadiansToDegrees);
     ImGui::Columns(1);
 }
 

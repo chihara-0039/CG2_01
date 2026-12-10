@@ -1,5 +1,6 @@
 #pragma once
 #include "MyMath.h"
+#include "EditorCameraTuning.h"
 
 // OS・ゲーム・Inputクラスに依存しない、編集カメラの一フレーム分の値。
 struct CameraControlInput {
@@ -7,6 +8,7 @@ struct CameraControlInput {
     float mouseX = 0, mouseY = 0, wheel = 0;
     bool pad = false, zoomIn = false, zoomOut = false;
     float rightX = 0, rightY = 0, leftX = 0, leftY = 0;
+    EditorCameraTuning tuning;
 };
 struct CameraControlPose {
     Vector3 rotation, target;

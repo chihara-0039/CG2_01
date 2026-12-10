@@ -1,4 +1,5 @@
 // プリセット保存、エフェクト再生、評価課題用ショーケースを管理する。
+#include "MathConstants.h"
 #include "GameRuntime.h"
 #include "EffectPresetStore.h"
 #include <algorithm>
@@ -175,7 +176,7 @@ void GameRuntime::EmitEffectPreviewBurst() {
     }
 
     const int burstCount = effectPreviewBurstCount_ < 1 ? 1 : effectPreviewBurstCount_;
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     static std::mt19937 randomEngine(std::random_device{}());
     for (int i = 0; i < burstCount; ++i) {
         Vector3 burstPosition = effectPreviewPosition_;
@@ -229,7 +230,7 @@ void GameRuntime::UpdateEffectPreview() {
     }
 
     if (!effectPreviewStormMode_ && effectPreviewAutoPlay_ && particleManager) {
-        constexpr float kDeltaTime = 1.0f / 60.0f;
+        constexpr float kDeltaTime = SimulationTime::kFixedDeltaSeconds;
         effectPreviewTimer_ += kDeltaTime;
         if (effectPreviewTimer_ >= effectPreviewInterval_) {
             effectPreviewTimer_ = 0.0f;

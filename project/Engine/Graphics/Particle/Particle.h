@@ -1,5 +1,17 @@
 #pragma once
 #include "MyMath.h"
+#include "../../../Resources/shaders/hlsl/ParticleShapeIds.hlsli"
+
+namespace ParticleShape {
+inline constexpr float kCircle = PARTICLE_SHAPE_CIRCLE;
+inline constexpr float kStreak = PARTICLE_SHAPE_STREAK;
+inline constexpr float kCloud = PARTICLE_SHAPE_CLOUD;
+inline constexpr float kStar = PARTICLE_SHAPE_STAR;
+inline constexpr float kDust = PARTICLE_SHAPE_DUST;
+inline constexpr float kAssembly = PARTICLE_SHAPE_ASSEMBLY;
+inline constexpr float kBubbleRing = PARTICLE_SHAPE_BUBBLE_RING;
+inline constexpr float kStone = PARTICLE_SHAPE_STONE;
+}
 
 enum class AdventureEffectKind {
     Step = 1,
@@ -37,7 +49,7 @@ struct Particle {
     Vector3 origin{}, target{}, baseScale{};
     bool worldAligned = false;
     bool velocityAligned = false; // 雨筋の向きはカメラの上方向ではなく落下速度で決める。
-    float shape = 0;
+    float shape = ParticleShape::kCircle;
     float phase = 0;
     float initialAlpha = 1.0f;
     bool ambientCloud = false;

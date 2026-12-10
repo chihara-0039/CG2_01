@@ -1,4 +1,5 @@
 #include "../../Tests/InputTestPlayback.h"
+#include "MathConstants.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
 #include "CaptureEnvironment.h"
@@ -136,7 +137,7 @@ void GameRuntime::UpdateExplorationFog() {
             distance = 3.8f;
             height = 1.65f;
             pitch = .22f;
-            player_->SetRotation({0, 3.14159265f, 0});
+            player_->SetRotation({0, Math::kPi, 0});
         }
         if (shot == "route") {
             // 未回収の星、分岐の回収アイテム、回収後の星を順に確認する再現配置。

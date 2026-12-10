@@ -3,30 +3,37 @@
 #include <array>
 
 struct PlacementPreviewState {
-    std::array<int, 34> cells{};
-    std::array<float, 7> material{};
+    std::array<int, 3> cursor{};
+    BlockType type = BlockType::None;
+    int customId = 0;
+    int validity = 0;
+    bool miniature = false;
+    float rotation = 0;
+    std::array<float, 3> color{1, 1, 1};
+    std::array<float, 3> scale{1, 1, 1};
+    static constexpr int kShapeCellCount =
+        StageGrid::kCustomPartSize * StageGrid::kCustomPartSize * StageGrid::kCustomPartSize;
+    std::array<BlockType, kShapeCellCount> shape{};
     bool operator==(const PlacementPreviewState &) const = default;
-    // プレビューの再構築要否を比較できるよう、カーソル・パーツ・地形状態をまとめる。
+    // 同じ描画を省けるか、カーソル・パーツ・地形・材質を項目名で比較する。
     static PlacementPreviewState Make(const StageMap &map, const Int3 &cursor, BlockType type, int customId,
                                       float rotation, int validity, bool miniature, const Vector3 &scale) {
         PlacementPreviewState key;
-        key.cells[0] = cursor.x;
-        key.cells[1] = cursor.y;
-        key.cells[2] = cursor.z;
-        key.cells[3] = static_cast<int>(type);
-        key.cells[4] = customId;
-        key.cells[5] = validity;
-        key.cells[6] = miniature;
-        key.material = {rotation, 1, 1, 1, scale.x, scale.y, scale.z};
-        if (customId >= 1 && customId <= 5) {
+        key.cursor = {cursor.x, cursor.y, cursor.z};
+        key.type = type;
+        key.customId = customId;
+        key.validity = validity;
+        key.miniature = miniature;
+        key.rotation = rotation;
+        key.scale = {scale.x, scale.y, scale.z};
+        if (customId >= 1 && customId <= StageGrid::kCustomPartCount) {
             const auto *part = map.GetCustomPart(customId);
-            key.material[1] = part->colorR;
-            key.material[2] = part->colorG;
-            key.material[3] = part->colorB;
-            for (int y = 0; y < 3; ++y) {
-                for (int z = 0; z < 3; ++z) {
-                    for (int x = 0; x < 3; ++x) {
-                        key.cells[7 + y * 9 + z * 3 + x] = static_cast<int>(part->cells[y][z][x].type);
+            key.color = {part->colorR, part->colorG, part->colorB};
+            size_t index = 0;
+            for (const auto &layer : part->cells) {
+                for (const auto &row : layer) {
+                    for (const auto &cell : row) {
+                        key.shape[index++] = cell.type;
                     }
                 }
             }

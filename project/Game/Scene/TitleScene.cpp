@@ -1,12 +1,71 @@
 #include "TitleScene.h"
+#include "MathConstants.h"
 
 #include "GameRuntime.h"
 
 #include <algorithm>
 #include <cmath>
 
+namespace {
+// タイトルの時間設計・軌道・影の寸法。材質や形状データと分離して意図を示す。
+constexpr float kNightStarFadeStart = .25f;
+constexpr float kNightStarFadeWidth = .50f;
+constexpr float kCelestialHorizonTolerance = .95f;
+constexpr float kCelestialFadeWidth = .15f;
+constexpr float kCelestialOrbitRadius = 22.f;
+constexpr float kCelestialHorizonY = -8.5f;
+constexpr float kCelestialOrbitHeight = 19.f;
+constexpr float kCelestialDepth = 64.f;
+constexpr float kCelestialYawRate = .18f;
+constexpr float kCelestialRollRate = .08f;
+constexpr float kTitleSpiralSpeed = 3.f;
+constexpr float kTitleRiseSpeed = 6.f;
+constexpr float kTitleInitialY = -10.f;
+constexpr float kTitleRiseDistance = 8.f;
+constexpr float kTitleSpiralRadius = 2.f;
+constexpr float kTitleDepth = 10.f;
+constexpr float kArrivalYawSwing = .7f;
+constexpr float kPromptPulseSpeed = 3.f;
+constexpr float kDepartSeconds = .72f;
+constexpr float kDepartSpinBase = 2.5f;
+constexpr float kDepartSpinGain = 14.f;
+constexpr float kDepartRollFrequency = 11.f;
+constexpr float kDepartRollAmplitude = .08f;
+constexpr float kCameraSwayFrequency = .32f;
+constexpr float kCameraSwayAmplitude = .28f;
+constexpr float kSunScale = 4.3f;
+constexpr float kMoonScale = 3.44f;
+constexpr float kIdleFloatFrequency = 1.8f;
+constexpr float kIdleFloatAmplitude = .12f;
+constexpr float kIdlePitch = -.055f;
+constexpr float kIdleYawBase = -.16f;
+constexpr float kIdleYawFrequency = .65f;
+constexpr float kIdleYawAmplitude = .045f;
+constexpr float kBreathingFrequency = 1.35f;
+constexpr float kBreathingAmplitude = .018f;
+constexpr float kDepartPopFraction = .22f;
+constexpr float kDepartRetreatFraction = .78f;
+constexpr float kDepartShrink = .92f;
+constexpr float kDepartDepth = 25.f;
+constexpr float kShadowOffsetX = .20f;
+constexpr float kShadowOffsetY = .18f;
+constexpr float kShadowDepth = 1.25f;
+constexpr float kShadowScale = 1.015f;
+constexpr float kOrbitSpeed = .24f;
+constexpr float kOrbitSpeedStep = .012f;
+constexpr float kOrbitRadius = 5.8f;
+constexpr float kOrbitRadiusStep = .65f;
+constexpr float kOrbitRetreatSpread = 4.5f;
+constexpr float kTrailLagSeconds = .32f;
+constexpr float kTrailScale = .62f;
+constexpr float kFlareSeconds = 1.15f;
+constexpr float kFlareAttackFraction = .18f;
+constexpr float kPromptPulseAmplitude = .06f;
+constexpr float kHighlightSweepSeconds = 5.2f;
+}
+
 float TitleScene::GetOrbitStarVisibility() const {
-    const float t = std::clamp((titleNightAmount_ - 0.25f) / 0.50f, 0.0f, 1.0f);
+    const float t = std::clamp((titleNightAmount_ - kNightStarFadeStart) / kNightStarFadeWidth, 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
 }
 
@@ -135,7 +194,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         kNightKeys[titleCycleIndex] + (kNightKeys[titleCycleIndex + 1] - kNightKeys[titleCycleIndex]) * titleCycleBlend;
 
     // cycle=0 を昼の頂点とし、太陽と月を半周ずらして同じ空の軌道へ載せる。
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     constexpr float kTwoPi = kPi * 2.0f;
     const float dayProgress = std::fmod(environmentTimer_, kTitleDayNightCycleSeconds) / kTitleDayNightCycleSeconds;
     const float sunAngle = kPi * 0.5f + dayProgress * kTwoPi;
@@ -147,12 +206,13 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         const float altitude = std::sin(angle);
         // 表示開始の縮小区間を雲海の下に隠し、地平線では実寸で昇らせる。
         // 縮小は雲海の底より下で行い、昇降中は天体の大きさを維持する。
-        const float visibility = std::clamp((altitude + 0.95f) / 0.15f, 0.0f, 1.0f);
+        const float visibility = std::clamp((altitude + kCelestialHorizonTolerance) / kCelestialFadeWidth, 0.0f, 1.0f);
         const float easedVisibility = visibility * visibility * (3.0f - 2.0f * visibility);
-        const Vector3 position = {std::cos(angle) * 22.0f, -8.5f + altitude * 19.0f, 64.0f};
+        const Vector3 position = {std::cos(angle) * kCelestialOrbitRadius,
+                                  kCelestialHorizonY + altitude * kCelestialOrbitHeight, kCelestialDepth};
         const float scale = baseScale * easedVisibility;
         object->SetPosition(position);
-        object->SetRotation({0.0f, -angle * 0.18f, angle * 0.08f});
+        object->SetRotation({0.0f, -angle * kCelestialYawRate, angle * kCelestialRollRate});
         object->SetScale({scale, scale, scale});
         object->SetCamera(camera_.GetViewMatrix(), camera_.GetProjectionMatrix());
         object->Update(Math::MakeIdentity4x4());
@@ -162,30 +222,31 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         titleFlareTimer_ += deltaTime;
     }
 
-    if (!startRequested_ && spiralAngle_ < 6.2831853f) {
-        spiralAngle_ += 3.0f * deltaTime;
+    if (!startRequested_ && spiralAngle_ < Math::kTwoPi) {
+        spiralAngle_ += kTitleSpiralSpeed * deltaTime;
         constexpr float kTitleStopY = -2.0f;
         if (titlePosition_.y < kTitleStopY) {
-            titlePosition_.y += 6.0f * deltaTime;
+            titlePosition_.y += kTitleRiseSpeed * deltaTime;
         }
         if (titlePosition_.y > kTitleStopY) {
             titlePosition_.y = kTitleStopY;
         }
-        const float calculatedRadius = 2.0f * (1.0f - (titlePosition_.y + 10.0f) / 8.0f);
+        const float calculatedRadius =
+            kTitleSpiralRadius * (1.0f - (titlePosition_.y - kTitleInitialY) / kTitleRiseDistance);
         const float radius = calculatedRadius > 0.0f ? calculatedRadius : 0.0f;
         titlePosition_.x = std::cos(spiralAngle_) * radius;
-        titlePosition_.z = 10.0f + std::sin(spiralAngle_) * radius;
+        titlePosition_.z = kTitleDepth + std::sin(spiralAngle_) * radius;
     }
     if (!startRequested_) {
         showPressSpace_ = titlePosition_.y >= -2.0f;
         // 上昇中だけ回転し、到着時には正面へ滑らかに戻して固定する。
-        const float arrivalProgress = std::clamp((titlePosition_.y + 10.0f) / 8.0f, 0.0f, 1.0f);
-        titleRotation_.y = showPressSpace_ ? 0.0f : std::sin(arrivalProgress * 3.14159265f) * 0.7f;
+        const float arrivalProgress = std::clamp((titlePosition_.y - kTitleInitialY) / kTitleRiseDistance, 0.0f, 1.0f);
+        titleRotation_.y = showPressSpace_ ? 0.0f : std::sin(arrivalProgress * Math::kPi) * kArrivalYawSwing;
         if (showPressSpace_ && !titleArrivalFlareStarted_) {
             titleArrivalFlareStarted_ = true;
             titleFlareTimer_ = 0.0f;
         }
-        pressSpaceTimer_ += 3.0f * deltaTime;
+        pressSpaceTimer_ += kPromptPulseSpeed * deltaTime;
 
         Input *input = game.GetInput();
         if (showPressSpace_ && input &&
@@ -197,16 +258,16 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         }
     } else {
         startAnimationTimer_ += deltaTime;
-        titleRotation_.y += (2.5f + startAnimationTimer_ * 14.0f) * deltaTime;
-        titleRotation_.z = std::sin(startAnimationTimer_ * 11.0f) * 0.08f;
+        titleRotation_.y += (kDepartSpinBase + startAnimationTimer_ * kDepartSpinGain) * deltaTime;
+        titleRotation_.z = std::sin(startAnimationTimer_ * kDepartRollFrequency) * kDepartRollAmplitude;
 
-        if (startAnimationTimer_ >= 0.72f) {
+        if (startAnimationTimer_ >= kDepartSeconds) {
             game.EnterStageSelectFromTitle();
         }
     }
 
     // 雲海を真横から眺める水平視点。上下の揺れと俯角は付けない。
-    camera_.SetPosition({std::sin(idleTimer_ * 0.32f) * 0.28f, -2.0f, -20.0f});
+    camera_.SetPosition({std::sin(idleTimer_ * kCameraSwayFrequency) * kCameraSwayAmplitude, -2.0f, -20.0f});
     camera_.SetRotation({0.0f, 0.0f, 0.0f});
     camera_.Update();
     // 雲パーティクルとタイトルモデルが同じ視点から見えるよう、ランタイム側も同期する。
@@ -214,8 +275,8 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
 
     const Matrix4x4 &view = camera_.GetViewMatrix();
     const Matrix4x4 &projection = camera_.GetProjectionMatrix();
-    updateCelestial(sunObject_.get(), sunAngle, 4.3f);
-    updateCelestial(moonObject_.get(), moonAngle, 3.44f);
+    updateCelestial(sunObject_.get(), sunAngle, kSunScale);
+    updateCelestial(moonObject_.get(), moonAngle, kMoonScale);
     if (sunObject_) {
         sunObject_->SetEmissive(7.4f + std::sin(idleTimer_ * 1.7f) * 1.1f);
     }
@@ -225,53 +286,55 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     Vector3 animatedTitlePosition = titlePosition_;
     Vector3 titleScale = {1.5f, 1.5f, 1.5f};
     if (!startRequested_ && showPressSpace_) {
-        animatedTitlePosition.y += std::sin(idleTimer_ * 1.8f) * 0.12f;
+        animatedTitlePosition.y += std::sin(idleTimer_ * kIdleFloatFrequency) * kIdleFloatAmplitude;
         // 正面に固定しすぎず、厚みとベベルへ光が入る小さな角度を保つ。
-        titleRotation_.x = -0.055f;
-        titleRotation_.y = -0.16f + std::sin(idleTimer_ * 0.65f) * 0.045f;
+        titleRotation_.x = kIdlePitch;
+        titleRotation_.y = kIdleYawBase + std::sin(idleTimer_ * kIdleYawFrequency) * kIdleYawAmplitude;
         titleRotation_.z = 0.0f;
         // 大きく見た目を変えず、静止画に見えない程度の呼吸を加える。
-        const float breathingScale = 1.5f * (1.0f + std::sin(idleTimer_ * 1.35f) * 0.018f);
+        const float breathingScale = 1.5f * (1.0f + std::sin(idleTimer_ * kBreathingFrequency) * kBreathingAmplitude);
         titleScale = {breathingScale, breathingScale, breathingScale};
     } else if (startRequested_) {
-        const float normalized = (std::min)(startAnimationTimer_ / 0.72f, 1.0f);
-        if (normalized < 0.22f) {
-            const float pop = normalized / 0.22f;
-            const float scale = 1.5f + 0.35f * std::sin(pop * 3.14159265f);
+        const float normalized = (std::min)(startAnimationTimer_ / kDepartSeconds, 1.0f);
+        if (normalized < kDepartPopFraction) {
+            const float pop = normalized / kDepartPopFraction;
+            const float scale = 1.5f + 0.35f * std::sin(pop * Math::kPi);
             titleScale = {scale, scale, scale};
         } else {
-            const float retreat = (normalized - 0.22f) / 0.78f;
+            const float retreat = (normalized - kDepartPopFraction) / kDepartRetreatFraction;
             const float easedRetreat = retreat * retreat * retreat;
-            const float scale = 1.5f * (1.0f - easedRetreat * 0.92f);
+            const float scale = 1.5f * (1.0f - easedRetreat * kDepartShrink);
             titleScale = {scale, scale, scale};
-            animatedTitlePosition.z += easedRetreat * 25.0f;
+            animatedTitlePosition.z += easedRetreat * kDepartDepth;
         }
     }
     titleObject_->SetPosition(animatedTitlePosition);
     titleObject_->SetRotation(titleRotation_);
     titleObject_->SetScale(titleScale);
-    titleObject_->SetEmissive(0.14f + (std::sin(idleTimer_ * 1.35f) * 0.5f + 0.5f) * 0.025f);
+    titleObject_->SetEmissive(0.14f + (std::sin(idleTimer_ * kBreathingFrequency) * 0.5f + 0.5f) * 0.025f);
     titleObject_->SetCamera(view, projection);
     titleObject_->Update(Math::MakeIdentity4x4());
 
     Vector3 shadowPosition = animatedTitlePosition;
-    shadowPosition.x += 0.20f;
-    shadowPosition.y -= 0.18f;
+    shadowPosition.x += kShadowOffsetX;
+    shadowPosition.y -= kShadowOffsetY;
     // 厚くした立体文字へ影モデルが交差しないよう、厚みより奥へ置く。
-    shadowPosition.z += 1.25f;
+    shadowPosition.z += kShadowDepth;
     titleShadowObject_->SetPosition(shadowPosition);
     titleShadowObject_->SetRotation(titleRotation_);
-    titleShadowObject_->SetScale({titleScale.x * 1.015f, titleScale.y * 1.015f, titleScale.z * 1.015f});
+    titleShadowObject_->SetScale(
+        {titleScale.x * kShadowScale, titleScale.y * kShadowScale, titleScale.z * kShadowScale});
     titleShadowObject_->SetCamera(view, projection);
     titleShadowObject_->Update(Math::MakeIdentity4x4());
 
-    const float transitionProgress = startRequested_ ? (std::min)(startAnimationTimer_ / 0.72f, 1.0f) : 0.0f;
+    const float transitionProgress = startRequested_ ? (std::min)(startAnimationTimer_ / kDepartSeconds, 1.0f) : 0.0f;
     const float orbitStarVisibility = GetOrbitStarVisibility();
     for (size_t i = 0; i < decorationStars_.size(); ++i) {
-        const float orbitSpeed = 0.24f + static_cast<float>(i) * 0.012f;
+        const float orbitSpeed = kOrbitSpeed + static_cast<float>(i) * kOrbitSpeedStep;
         const float phase = idleTimer_ * orbitSpeed +
-                            static_cast<float>(i) * (6.2831853f / static_cast<float>(decorationStars_.size()));
-        const float radius = 5.8f + static_cast<float>(i % 3) * 0.65f + transitionProgress * 4.5f;
+                            static_cast<float>(i) * (Math::kTwoPi / static_cast<float>(decorationStars_.size()));
+        const float radius =
+            kOrbitRadius + static_cast<float>(i % 3) * kOrbitRadiusStep + transitionProgress * kOrbitRetreatSpread;
         Vector3 starPosition = {std::cos(phase) * radius, -1.8f + std::sin(phase * 1.7f) * 2.5f,
                                 11.8f + std::sin(phase) * 1.4f + transitionProgress * 8.0f};
         const float baseScale = 0.28f + static_cast<float>(i % 3) * 0.09f;
@@ -288,12 +351,12 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
 
         // 現在位置より少し前の軌道を小さな星で再現し、彗星のような残光にする。
         for (size_t trailIndex = 0; trailIndex < kTrailCount; ++trailIndex) {
-            const float lagSeconds = 0.32f * static_cast<float>(trailIndex + 1);
+            const float lagSeconds = kTrailLagSeconds * static_cast<float>(trailIndex + 1);
             const float trailPhase = phase - orbitSpeed * lagSeconds;
             const Vector3 trailPosition = {std::cos(trailPhase) * radius, -1.8f + std::sin(trailPhase * 1.7f) * 2.5f,
                                            11.8f + std::sin(trailPhase) * 1.4f + transitionProgress * 8.0f};
             const float trailFade = 1.0f - static_cast<float>(trailIndex + 1) / static_cast<float>(kTrailCount + 1);
-            const float trailScale = starScale * trailFade * 0.62f;
+            const float trailScale = starScale * trailFade * kTrailScale;
             auto &trail = starTrails_[i][trailIndex];
             trail->SetPosition(trailPosition);
             trail->SetRotation({trailPhase * 0.55f, -trailPhase * 0.8f, trailPhase * 0.35f});
@@ -327,9 +390,10 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     }
 
     // 到着直後に素早く開き、余韻を残して縮むタイトルフレア。
-    const float flareLife = 1.15f;
+    const float flareLife = kFlareSeconds;
     const float flareT = (std::min)(titleFlareTimer_ / flareLife, 1.0f);
-    const float flareEnvelope = flareT < 0.18f ? flareT / 0.18f : (1.0f - flareT) * (1.0f - flareT);
+    const float flareEnvelope =
+        flareT < kFlareAttackFraction ? flareT / kFlareAttackFraction : (1.0f - flareT) * (1.0f - flareT);
     for (size_t i = 0; i < titleFlares_.size(); ++i) {
         const float length = flareEnvelope * (i == 0 ? 4.8f : 3.6f);
         titleFlares_[i]->SetPosition(
@@ -342,7 +406,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         titleFlares_[i]->Update(Math::MakeIdentity4x4());
     }
 
-    const float pulse = 1.0f + std::sin(pressSpaceTimer_) * 0.06f;
+    const float pulse = 1.0f + std::sin(pressSpaceTimer_) * kPromptPulseAmplitude;
     pressSpaceObject_->SetPosition({0.0f, -5.5f, 10.0f});
     pressSpaceObject_->SetScale({pulse, pulse, pulse});
     pressSpaceObject_->SetCamera(view, projection);
@@ -377,8 +441,8 @@ void TitleScene::Draw(GameRuntime &game) {
         }
         if (!startRequested_ && showPressSpace_ && titleObject_) {
             // 左端で現れ、文字面を横切って右端で消える柔らかなハイライト。
-            const float sweep = std::fmod(idleTimer_, 5.2f) / 5.2f;
-            const float sweepEnvelope = std::sin(sweep * 3.14159265f);
+            const float sweep = std::fmod(idleTimer_, kHighlightSweepSeconds) / kHighlightSweepSeconds;
+            const float sweepEnvelope = std::sin(sweep * Math::kPi);
             Vector3 sweepPosition = titleObject_->GetPosition();
             sweepPosition.x += -5.4f + sweep * 10.8f;
             sweepPosition.y += 0.35f;
@@ -399,7 +463,7 @@ void TitleScene::Draw(GameRuntime &game) {
             }
         }
     }
-    if (titleFlareTimer_ < 1.15f) {
+    if (titleFlareTimer_ < kFlareSeconds) {
         for (auto &flare : titleFlares_) {
             if (flare) {
                 flare->Draw();

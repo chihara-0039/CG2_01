@@ -1,4 +1,5 @@
 ﻿#include "../../Tests/InputTestPlayback.h"
+#include "MathConstants.h"
 #include "../../Tests/TextureFailureChecks.h"
 #include "GameRuntime.h"
 #include "RotationCourseCatalog.h"
@@ -332,7 +333,7 @@ void GameRuntime::ConfigureCampaignCapture() {
             if (campaignShot == "pedestal") {
                 // 台座とプレイヤーの大きさを、通常のゲーム用照明で比較する。
                 player_->SetPosition({6.9f, 1.5f, 12});
-                player_->SetRotation({0, 1.5707963f, 0});
+                player_->SetRotation({0, Math::kHalfPi, 0});
                 camera->SetPosition({10.5f, 5.f, 8.5f});
                 camera->SetRotation({.609f, -.620f, 0});
                 camera->SetFov(.50f);

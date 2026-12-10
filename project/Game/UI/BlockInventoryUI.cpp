@@ -70,7 +70,7 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         }
 
         // カスタムパーツは3x3x3の各セルを立体表示する。
-        if (customId >= 1 && customId <= 5) {
+        if (customId >= 1 && customId <= StageGrid::kCustomPartCount) {
             for (int i = 0; i < 27; ++i) {
                 auto s = Sprite::Create(spriteCommon_,
                                         textureManager_->LoadTexture("Resources/UI/inventory/part-voxel.png"));
@@ -216,7 +216,7 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
     for (auto &btn : buttons_) {
         // カスタムパーツプロパティの動的同期 (ベース挙動やカラーをリアルタイム適用)
         float colorR = 1.0f, colorG = 1.0f, colorB = 1.0f;
-        if (btn.customId >= 1 && btn.customId <= 5 && stageMap) {
+        if (btn.customId >= 1 && btn.customId <= StageGrid::kCustomPartCount && stageMap) {
             const auto *part = stageMap->GetCustomPart(btn.customId);
             if (part) {
                 btn.type = part->baseType;
@@ -303,12 +303,12 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
         }
 
         // Show every height layer as an isometric voxel, instead of flattening the part into a top view.
-        if (btn.customId >= 1 && btn.customId <= 5 && btn.isAvailable && stageMap) {
+        if (btn.customId >= 1 && btn.customId <= StageGrid::kCustomPartCount && btn.isAvailable && stageMap) {
             const auto *part = stageMap->GetCustomPart(btn.customId);
             if (part) {
-                for (int y = 0; y < 3; ++y) {
-                    for (int z = 0; z < 3; ++z) {
-                        for (int x = 0; x < 3; ++x) {
+                for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+                    for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                        for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                             auto &voxel = btn.silhouetteSprites[y * 9 + z * 3 + x];
                             const auto type = part->cells[y][z][x].type;
                             voxel->SetPosition({screenPos.x + 20.0f + (x - z) * 7.0f,
@@ -443,7 +443,7 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
 
 // ボタンの種類とパーツ番号から、直接選択用のキーを決める。
 int BlockInventoryUI::ShortcutFor(BlockType type, int customId) {
-    if (customId >= 1 && customId <= 5) {
+    if (customId >= 1 && customId <= StageGrid::kCustomPartCount) {
         return customId;
     }
     const auto *definition = InventoryBlocks::Find(type);
@@ -501,7 +501,7 @@ void BlockInventoryUI::Draw() {
             if (btn.isAvailable) {
                 // カスタムパーツは単なる壁のテクスチャ画像の代わりに
                 // 高さを含む最大27セルの立体アイコンを描画する。
-                if (btn.customId >= 1 && btn.customId <= 5) {
+                if (btn.customId >= 1 && btn.customId <= StageGrid::kCustomPartCount) {
                     for (const auto &s : btn.silhouetteSprites) {
                         s->Draw();
                     }

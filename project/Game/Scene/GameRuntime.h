@@ -118,6 +118,8 @@ class GameRuntime {
     // 初期化は基盤 → ワールド状態 → 描画 → UIの順に行う。
     void InitializePlatformSystems();
     void ApplyAdjustments();
+    void UpdateExternalAdjustments();
+    std::chrono::steady_clock::time_point nextAdjustmentReload_{};
     void VerifyExternalAdjustments();
 #ifndef NDEBUG
     void DrawAdjustmentEditor();

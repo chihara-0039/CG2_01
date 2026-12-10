@@ -72,6 +72,7 @@ class Camera {
     /// <summary>現在の垂直視野角を取得する</summary>
     float GetFov() const { return fov_; }
     float GetFarClip() const { return farClip_; }
+    void ApplyEditorTuning(const EditorCameraTuning &tuning) { editorTuning_ = tuning; }
     void SetFarClip(float distance) { farClip_ = distance; }
 
     // ── セッター ─────────────────────────────────────────
@@ -120,6 +121,7 @@ class Camera {
     void DrawImGui();
 
   private:
+    EditorCameraTuning editorTuning_;
     // ── カメラのトランスフォーム ───────────────────────────
     Transform transform_; // position / rotation / scale (scale は未使用)
 

@@ -9,7 +9,8 @@ struct StageCellContext {
     float elapsedTime;
     Int3 index;
     Vector3 playerPosition;
-    const std::array<std::vector<int>, 10> &timedOrders;
+    const std::array<std::vector<int>, StageEncoding::kTimedGroupCount> &timedOrders;
+    const StageCellTuning &tuning = kDefaultStageCellTuning;
 };
 // 時間で変わるセルの共通契約。移動や攻撃など一部の種類専用の機能は要求しない。
 class StageCellBehavior {

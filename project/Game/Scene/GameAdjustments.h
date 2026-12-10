@@ -1,9 +1,14 @@
 #pragma once
 #include "../../Engine/Utility/AdjustmentStore.h"
+#include <optional>
+#include "../../Engine/Utility/EditorCameraTuning.h"
+#include "../../Engine/Graphics/Particle/ParticleMotionTuning.h"
+#include "../../Engine/Graphics/Particle/ParticleEmissionTuning.h"
 #include "../Player/PlayerTuning.h"
 #include "../Camera/CameraControlTuning.h"
 #include "../Camera/GameplayCameraPresets.h"
 #include "../Stage/IslandTurnTuning.h"
+#include "../Stage/StageCellTuning.h"
 #include "../../Engine/Graphics/Particle/ParticleAppearanceCatalog.h"
 
 // 設定値を型付きスナップショットへ変換し、実行中の各機能へ渡す。
@@ -14,14 +19,19 @@ class GameAdjustments {
     GameAdjustments(const GameAdjustments &) = delete;
     GameAdjustments &operator=(const GameAdjustments &) = delete;
     bool Load(const std::filesystem::path &path = File);
-    bool Save(const std::filesystem::path &path = File) { return store_.Save(path); }
+    bool Save(const std::filesystem::path &path = File);
+    bool ReloadIfChanged();
     bool Set(size_t index, double value);
     void Reset();
     const AdjustmentStore &Store() const { return store_; }
+    const ParticleEmissionTuning &ParticleEmission() const { return particleEmission_; }
+    const ParticleMotionTuning &ParticleMotion() const { return particleMotion_; }
     const PlayerTuning &Player() const { return player_; }
     const CameraControlTuning &Camera() const { return camera_; }
+    const EditorCameraTuning &EditorCamera() const { return editorCamera_; }
     const auto &CameraPresets() const { return cameraPresets_; }
     const auto &DefaultCamera() const { return defaultCamera_; }
+    const StageCellTuning &StageCells() const { return stageCells_; }
     const IslandTurnTuning &Rotation() const { return rotation_; }
     const ParticleAppearance::Settings &Particles() const { return particles_; }
 
@@ -30,10 +40,18 @@ class GameAdjustments {
               float minimum, float maximum, bool integer = false);
     void BindColor(const std::string &group, const char *prefix, Vector4 &color);
     void Sync();
+    void ObserveFile(const std::filesystem::path &path);
+    std::filesystem::path observedPath_;
+    std::optional<std::filesystem::file_time_type> observedWrite_;
+    std::optional<uintmax_t> observedBytes_;
     AdjustmentStore store_;
     PlayerTuning player_;
+    ParticleMotionTuning particleMotion_;
+    ParticleEmissionTuning particleEmission_;
     CameraControlTuning camera_;
+    EditorCameraTuning editorCamera_;
     IslandTurnTuning rotation_;
+    StageCellTuning stageCells_;
     std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> cameraPresets_ = GameplayCameraPresets::Catalog;
     GameplayCameraPresets::Preset defaultCamera_ = GameplayCameraPresets::Default;
     ParticleAppearance::Settings particles_;

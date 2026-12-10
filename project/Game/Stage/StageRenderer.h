@@ -15,6 +15,14 @@
 #include "StagePSwitchVisualController.h"
 #include <GameplayCameraController.h>
 
+// ゴールの表示状態を番号ではなく意味で要求する。
+enum class GoalVisualState {
+    Uninitialized = -1,
+    Locked,
+    Ready,
+    Reached
+};
+
 class StageRenderer {
   public:
     void ApplyTurnTuning(const IslandTurnTuning &tuning) { turnMotion_.ApplyTuning(tuning); }
@@ -39,7 +47,7 @@ class StageRenderer {
     void Draw();
 
     void UpdateEffect(const StageMap &stageMap);
-    void SetGoalVisual(int state);
+    void SetGoalVisual(GoalVisualState state);
     void BeginRegionTurn(const StageMap &map, const RotationRegion &region, bool reverse);
     using TurnFeedback =
         std::function<void(const Vector3 &position, const Vector3 &velocity, float strength, bool emitStones)>;
@@ -125,7 +133,7 @@ class StageRenderer {
     std::vector<CloudInstance> clouds_;
     std::unique_ptr<Model> collectibleKeyModel_;
     std::vector<Object3d *> goalObjects_;
-    int goalVisual_ = -1;
+    GoalVisualState goalVisual_ = GoalVisualState::Uninitialized;
     int cloudWidth_ = 0, cloudHeight_ = 0, cloudDepth_ = 0;
     std::vector<std::unique_ptr<Object3d>> objects_;
     size_t activeObjectCount_ = 0;

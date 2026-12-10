@@ -1,4 +1,5 @@
 ﻿#include "PostEffectShowcaseController.h"
+#include "MathConstants.h"
 
 #include "Input.h"
 #include "ParticleManager.h"
@@ -121,7 +122,7 @@ void PostEffectShowcaseController::UpdateDissolve(PostProcessRenderer &postProce
     if (!dissolvePlaying_) {
         return;
     }
-    dissolveThreshold_ += (1.0f / 60.0f) / kDissolveDurationSeconds;
+    dissolveThreshold_ += (SimulationTime::kFixedDeltaSeconds) / kDissolveDurationSeconds;
     if (dissolveThreshold_ >= 1.0f) {
         // threshold=1の完全消去フレームを描画してから、次フレームで通常へ戻す。
         dissolvePlaying_ = false;

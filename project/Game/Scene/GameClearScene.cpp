@@ -1,4 +1,5 @@
 #include "GameClearScene.h"
+#include "MathConstants.h"
 #include "GameRuntime.h"
 #include <cmath>
 #include <cstring>
@@ -22,7 +23,7 @@ Sound::SoundData GameClearScene::MakeSound(bool stamp) {
         const float noise = static_cast<float>((seed >> 8) & 65535) / 32767.5f - 1;
         filtered += .19f * (noise - filtered);
         const float sample = stamp ? (.65f * std::sin(t * 590) * std::exp(-t * 35) + filtered * .7f * std::exp(-t * 55))
-                                   : (noise - filtered) * .18f * std::sin(t / .40f * 3.14159265f);
+                                   : (noise - filtered) * .18f * std::sin(t / .40f * Math::kPi);
         const int16_t value = static_cast<int16_t>(std::clamp(sample, -1.0f, 1.0f) * 23000);
         std::memcpy(data.buffer.data() + i * 2, &value, 2);
     }
@@ -104,7 +105,7 @@ void GameClearScene::Update(GameRuntime &game, const SceneUpdateContext &context
         obj->SetColor({1, 1, 1, 1});
     }
     for (const int part : {Cover, CoverArt, Inside}) {
-        objects_[part]->SetRotation({0, frame_.open * 3.14159265359f, frame_.shake * .006f});
+        objects_[part]->SetRotation({0, frame_.open * Math::kPi, frame_.shake * .006f});
     }
     objects_[Ink]->SetPosition({root.x + 3.65f, root.y - 1.65f, -.055f});
     objects_[Ink]->SetRotation({0, 0, -.13f});

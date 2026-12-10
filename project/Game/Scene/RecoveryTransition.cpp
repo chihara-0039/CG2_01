@@ -1,4 +1,5 @@
 #include "RecoveryTransition.h"
+#include "MathConstants.h"
 #include <cmath>
 
 // シーン切り替えの幕を準備し、初期値と必要なリソースを設定する。
@@ -35,7 +36,7 @@ void RecoveryTransition::Update(float cover, bool opening, SceneType destination
     curtain_->Update();
 
     // 幕の四隅に光を置き、回転の方向を読み取れるようにする。
-    constexpr float kPi = 3.14159265f;
+    constexpr float kPi = Math::kPi;
     for (size_t i = 0; i < sparks_.size(); ++i) {
         const float angle = frame.rotation + kPi * 0.25f + static_cast<float>(i) * kPi * 0.5f;
         const float radius = frame.size * 0.70710678f + 10.0f;

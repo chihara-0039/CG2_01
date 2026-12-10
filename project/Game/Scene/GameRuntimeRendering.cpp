@@ -1,4 +1,5 @@
 #include "EditorWorkspaceLayout.h"
+#include "MathConstants.h"
 // 描画パスと可視化処理を、更新・ゲーム進行から分離する。
 #include "GameRuntime.h"
 #include <algorithm>
@@ -636,7 +637,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     }
     float minX = center.x, maxX = center.x, minY = center.y, maxY = center.y;
     for (int i = 0; i < 32; ++i) {
-        const float angle = i * 6.2831853f / 32;
+        const float angle = i * Math::kTwoPi / 32;
         Vector2 point{};
         if (!project({foot.x + .32f * std::cos(angle), foot.y, foot.z + .32f * std::sin(angle)}, point)) {
             return;

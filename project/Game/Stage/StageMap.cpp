@@ -121,8 +121,8 @@ void StageMap::Initialize(int width, int height, int depth) {
     Clear();
 
     // 5つのカスタムブロックパーツスロットをデフォルト値で初期化
-    customParts_.resize(5);
-    for (int i = 0; i < 5; ++i) {
+    customParts_.resize(StageGrid::kCustomPartCount);
+    for (int i = 0; i < StageGrid::kCustomPartCount; ++i) {
         customParts_[i].id = i + 1;
         customParts_[i].baseType = BlockType::Wall;
         customParts_[i].colorR = 1.0f;
@@ -130,9 +130,9 @@ void StageMap::Initialize(int width, int height, int depth) {
         customParts_[i].colorB = 1.0f;
 
         // 全セルを None に初期化
-        for (int y = 0; y < 3; ++y) {
-            for (int z = 0; z < 3; ++z) {
-                for (int x = 0; x < 3; ++x) {
+        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                     customParts_[i].cells[y][z][x].type = BlockType::None;
                 }
             }
@@ -195,12 +195,12 @@ void StageMap::Update(float deltaTime, const Vector3 &playerPos) {
 
     // 時間制ブロックは variant の十の位をグループ、 一の位を出現順として扱う。
     // まず各グループに存在する出現順を集め、ステージごとに必要な周期を求められるようにする。
-    std::array<std::vector<int>, 10> groupOrders;
+    std::array<std::vector<int>, StageEncoding::kTimedGroupCount> groupOrders;
     for (const auto &cell : cells_) {
         if (cell.type == BlockType::TimedBlock) {
-            int group = cell.variant / 10;
-            int order = cell.variant % 10;
-            if (group >= 1 && group < 10) {
+            int group = cell.variant / StageEncoding::kTimedOrderRadix;
+            int order = cell.variant % StageEncoding::kTimedOrderRadix;
+            if (group >= 1 && group < StageEncoding::kTimedGroupCount) {
                 if (std::find(groupOrders[group].begin(), groupOrders[group].end(), order) ==
                     groupOrders[group].end()) {
                     groupOrders[group].push_back(order);
@@ -210,7 +210,7 @@ void StageMap::Update(float deltaTime, const Vector3 &playerPos) {
     }
 
     // 出現順に並べることで、同じグループ内のブロックを順番に表示/非表示できる。
-    for (int g = 1; g < 10; ++g) {
+    for (int g = 1; g < StageEncoding::kTimedGroupCount; ++g) {
         if (!groupOrders[g].empty()) {
             std::sort(groupOrders[g].begin(), groupOrders[g].end());
         }
@@ -221,8 +221,9 @@ void StageMap::Update(float deltaTime, const Vector3 &playerPos) {
             for (int x = 0; x < width_; ++x) {
                 MapCell &cell = cells_[ToIndex(x, y, z)];
                 if (const auto *behavior = FindStageCellBehavior(cell.type)) {
-                    behavior->Update(cell,
-                                     StageCellContext{deltaTime, accumulatedTime_, {x, y, z}, playerPos, groupOrders});
+                    behavior->Update(
+                        cell,
+                        StageCellContext{deltaTime, accumulatedTime_, {x, y, z}, playerPos, groupOrders, cellTuning_});
                 }
             }
         }
@@ -257,9 +258,9 @@ void StageMap::SaveToFile(const std::string &filename) {
             << " " << part.colorB << " " << part.name << "\n";
 
         // アセンブリの各セルで None でないものを書き出す
-        for (int y = 0; y < 3; ++y) {
-            for (int z = 0; z < 3; ++z) {
-                for (int x = 0; x < 3; ++x) {
+        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                     if (part.cells[y][z][x].type != BlockType::None) {
                         ofs << "PARTCELL " << part.id << " " << x << " " << y << " " << z << " "
                             << static_cast<int>(part.cells[y][z][x].type) << "\n";
@@ -282,8 +283,10 @@ void StageMap::SaveToFile(const std::string &filename) {
                 if (cell->type == BlockType::MovingFloor) {
                     // MovingFloor は移動先オフセットを variant にパックして保存する。
                     // +10 しているのは負のオフセットも 0 以上の値として扱うため。
-                    saveVariant = (cell->moveOffset.x + 10) | ((cell->moveOffset.y + 10) << 8) |
-                                  ((cell->moveOffset.z + 10) << 16);
+                    saveVariant =
+                        (cell->moveOffset.x + StageEncoding::kMovingFloorBias) |
+                        ((cell->moveOffset.y + StageEncoding::kMovingFloorBias) << StageEncoding::kMovingFloorYShift) |
+                        ((cell->moveOffset.z + StageEncoding::kMovingFloorBias) << StageEncoding::kMovingFloorZShift);
                 }
 
                 // 座標、ブロック種別、回転角度、variant を保存する。
@@ -350,10 +353,13 @@ bool StageMap::ParseFromFile(const std::string &filename) {
     lightDirection_ = {0.5f, -1.0f, 0.5f};
 
     // PARTCELL があるスロットだけプリセット形状を消して、ファイル側の定義で上書きする。
-    std::array<bool,5> partCleared{};
+    std::array<bool, StageGrid::kCustomPartCount> partCleared{};
 
     // メタデータの項目名と読込処理を登録し、セル行とは共通の入口で振り分ける。
-    struct ParseContext { StageMap &map; std::array<bool,5> &partCleared; };
+    struct ParseContext {
+        StageMap &map;
+        std::array<bool, StageGrid::kCustomPartCount> &partCleared;
+    };
     ParseContext context{*this,partCleared};
     struct Parser {
         std::string_view keyword;
@@ -388,8 +394,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             // カスタムブロックのスロット情報。色や名前など、UI と描画に使う設定を復元する。
             int id, baseTypeVal;
             float r, g, b;
-            if (!(lineSS >> id >> baseTypeVal >> r >> g >> b) || id < 1 || id > 5 || baseTypeVal < 0 ||
-                baseTypeVal > 26 || !std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) {
+            if (!(lineSS >> id >> baseTypeVal >> r >> g >> b) || id < 1 || id > StageGrid::kCustomPartCount ||
+                baseTypeVal < 0 || baseTypeVal >= static_cast<int>(BlockCatalog::Definitions.size()) ||
+                !std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) {
                 return false;
             }
             std::string name;
@@ -415,8 +422,10 @@ bool StageMap::ParseFromFile(const std::string &filename) {
             // カスタムブロックの内部セル情報。3x3x3 のどこに何のブロックがあるかを復元する。
             int id, lx, ly, lz, typeVal;
             // 互換性重視のパース設計：
-            if (!(lineSS >> id >> lx >> ly >> lz >> typeVal) || id < 1 || id > 5 || lx < 0 || lx > 2 || ly < 0 ||
-                ly > 2 || lz < 0 || lz > 2 || typeVal < 0 || typeVal > 26) {
+            if (!(lineSS >> id >> lx >> ly >> lz >> typeVal) || id < 1 || id > StageGrid::kCustomPartCount || lx < 0 ||
+                lx > StageGrid::kCustomPartLastIndex || ly < 0 || ly > StageGrid::kCustomPartLastIndex || lz < 0 ||
+                lz > StageGrid::kCustomPartLastIndex || typeVal < 0 ||
+                typeVal >= static_cast<int>(BlockCatalog::Definitions.size())) {
                 return false;
             }
             {
@@ -426,9 +435,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
 
                     // ファイルにアセンブリセル情報があるスロットのみ、初回出現時に元のプリセット形状をクリアして適用
                     if (!context.partCleared[id - 1]) {
-                        for (int y = 0; y < 3; ++y) {
-                            for (int z = 0; z < 3; ++z) {
-                                for (int x = 0; x < 3; ++x) {
+                        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+                            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                                     part.cells[y][z][x].type = BlockType::None;
                                 }
                             }
@@ -437,7 +446,8 @@ bool StageMap::ParseFromFile(const std::string &filename) {
                     }
 
                     // 座標が 0～2 の範囲内であることを確認してから配置する
-                    if (lx >= 0 && lx < 3 && ly >= 0 && ly < 3 && lz >= 0 && lz < 3) {
+                    if (lx >= 0 && lx < StageGrid::kCustomPartSize && ly >= 0 && ly < StageGrid::kCustomPartSize &&
+                        lz >= 0 && lz < StageGrid::kCustomPartSize) {
                         part.cells[ly][lz][lx].type = static_cast<BlockType>(typeVal);
                     }
                 }
@@ -510,8 +520,9 @@ bool StageMap::ParseFromFile(const std::string &filename) {
 
             // 互換性重視の完璧なパース設計：
             // 残りパラメータが 5個（y z typeVal rotX rotY）以上あればパース成功
-            if (!(lineSS >> y >> z >> typeVal >> rotX >> rotY) || !GetCell(x, y, z) || typeVal < 0 || typeVal > 26 ||
-                !std::isfinite(rotX) || !std::isfinite(rotY)) {
+            if (!(lineSS >> y >> z >> typeVal >> rotX >> rotY) || !GetCell(x, y, z) || typeVal < 0 ||
+                typeVal >= static_cast<int>(BlockCatalog::Definitions.size()) || !std::isfinite(rotX) ||
+                !std::isfinite(rotY)) {
                 return false;
             }
             {
@@ -793,7 +804,7 @@ const MapCell *StageMap::GetIntersectingMovingFloor(float pX, float pY, float pZ
         float playerCenterY = pY + rY;
         float playerCenterZ = pZ;
 
-        float blockSize = 0.5f;
+        const float blockSize = StageGrid::kHalfCell;
 
         // AABB（軸平行境界ボックス）同士の交差判定
         if (std::abs(playerCenterX - floorCenterX) < (rX + blockSize) &&
@@ -889,15 +900,19 @@ MapCell StageMap::MakeCell(BlockType type, int variant) {
     // 動く足場だけが持つ移動量のデコードは、初期値の選択と分離する。
     if (type == BlockType::MovingFloor) {
         if (variant == 0) {
-            cell.moveOffset = {0, 0, 3}; // デフォルト Z 軸に 3 マス
+            cell.moveOffset = {0, 0, StageEncoding::kDefaultMovingFloorTravel}; // デフォルト Z 軸に 3 マス
         } else {
-            int dx = (variant & 0xFF) - 10;
-            int dy = ((variant >> 8) & 0xFF) - 10;
-            int dz = ((variant >> 16) & 0xFF) - 10;
-            if (dx >= -10 && dx <= 10 && dy >= -10 && dy <= 10 && dz >= -10 && dz <= 10) {
+            int dx = (variant & StageEncoding::kMovingFloorMask) - StageEncoding::kMovingFloorBias;
+            int dy = ((variant >> StageEncoding::kMovingFloorYShift) & StageEncoding::kMovingFloorMask) -
+                     StageEncoding::kMovingFloorBias;
+            int dz = ((variant >> StageEncoding::kMovingFloorZShift) & StageEncoding::kMovingFloorMask) -
+                     StageEncoding::kMovingFloorBias;
+            if (dx >= -StageEncoding::kMovingFloorMaximumTravel && dx <= StageEncoding::kMovingFloorMaximumTravel &&
+                dy >= -StageEncoding::kMovingFloorMaximumTravel && dy <= StageEncoding::kMovingFloorMaximumTravel &&
+                dz >= -StageEncoding::kMovingFloorMaximumTravel && dz <= StageEncoding::kMovingFloorMaximumTravel) {
                 cell.moveOffset = {dx, dy, dz};
             } else {
-                cell.moveOffset = {0, 0, 3};
+                cell.moveOffset = {0, 0, StageEncoding::kDefaultMovingFloorTravel};
             }
         }
     }

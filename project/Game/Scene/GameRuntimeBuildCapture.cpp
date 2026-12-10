@@ -1,4 +1,5 @@
 ﻿#include "../../Tests/InputTestPlayback.h"
+#include "MathConstants.h"
 // 録画ツールと探索ステージの接続。ゲームの通常ステージは変更しない。
 #include "GameRuntime.h"
 #include <array>
@@ -127,7 +128,7 @@ void GameRuntime::UpdateBuildTrial() {
     } else if (shot == "undo") {
         const Int3 cursor{6, 0, 6};
         if (t < 3 || (t >= 5 && t < 8)) {
-            const float rotation = t >= 6 ? 1.5707963f : 0;
+            const float rotation = t >= 6 ? Math::kHalfPi : 0;
             const auto plan = blockPlacementController_.Evaluate(cursor, rotation);
             stageRenderer_->SetPlacementPreview(stageMap_, cursor, BlockType::Wall, 1, rotation, plan.Ready() ? 1 : 2);
             buildStatus_ = t >= 5 ? 4 : 6;
@@ -143,7 +144,7 @@ void GameRuntime::UpdateBuildTrial() {
             buildStatus_ = 4;
         }
         if (t >= 8 && buildStep_ == 2) {
-            blockPlacementController_.TryPlace(cursor, 1.5707963f);
+            blockPlacementController_.TryPlace(cursor, Math::kHalfPi);
             buildStep_ = 3;
             buildStatus_ = 3;
         }
@@ -231,7 +232,7 @@ void GameRuntime::VerifyBuilding() {
     bool rotations = true;
     for (int i = 0; i < 4; ++i) {
         reset();
-        rotations = rotations && blockPlacementController_.TryPlace({6, 0, 6}, i * 1.5707963f);
+        rotations = rotations && blockPlacementController_.TryPlace({6, 0, 6}, i * Math::kHalfPi);
         for (int j = 0; j < 3; ++j) {
             rotations = rotations && stageMap_.GetCell(i % 2 ? 6 + j : 7, 0, i % 2 ? 7 : 6 + j)->variant == 1;
         }

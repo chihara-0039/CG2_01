@@ -1,4 +1,5 @@
 ﻿#define NOMINMAX
+#include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "SkinnedModel.h"
 #include <array>
@@ -440,7 +441,7 @@ void SkinnedModel::AddExplorerOutfit() {
             }
         };
         for (int i = 0; i < segments; ++i) {
-            const float a = i * 6.2831853f / segments, b = (i + 1) * 6.2831853f / segments;
+            const float a = i * Math::kTwoPi / segments, b = (i + 1) * Math::kTwoPi / segments;
             Vector3 p{c.x + radius * std::cos(a), c.y - height * .5f, c.z + radius * flatten * std::sin(a)};
             Vector3 q{c.x + radius * std::cos(b), p.y, c.z + radius * flatten * std::sin(b)};
             Vector3 r{p.x, c.y + height * .5f, p.z}, s{q.x, r.y, q.z};

@@ -330,6 +330,12 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Engine\Graphics\Particle\ParticleEmissionTuning.h" />
+    <ClInclude Include="Engine\Math\MathConstants.h" />
+    <ClInclude Include="Game\Stage\StageGridMetrics.h" />
+    <ClInclude Include="Game\Stage\StageCellTuning.h" />
+    <ClInclude Include="Engine\Utility\EditorCameraTuning.h" />
+    <ClInclude Include="Engine\Graphics\Particle\ParticleMotionTuning.h" />
     <ClInclude Include="Engine\Graphics\3D\GltfScalarCatalog.h" />
     <ClInclude Include="Engine\Graphics\Particle\LightningDirectionCatalog.h" />
     <ClInclude Include="Engine\Graphics\Particle\ParticleRenderCatalog.h" />
@@ -566,5 +572,8 @@
     <ClInclude Include="Engine\Graphics\GraphicsHelpers.h" />
     <ClInclude Include="Engine\Graphics\GraphicsLayouts.h" />
     <ClInclude Include="Game\Collision\StageCellBounds.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\shaders\hlsl\ParticleShapeIds.hlsli" />
   </ItemGroup>
 </Project>

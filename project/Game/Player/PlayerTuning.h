@@ -27,4 +27,25 @@ struct PlayerTuning {
     float poundStartSpeed = 0.38f; // ヒップドロップ初速（m/frame）
     float poundAcceleration = 0.025f; // ヒップドロップ加速（m/frame^2）
     float poundMaxSpeed = 0.58f; // ヒップドロップ上限速度（m/frame）
+    float movementThreshold = .01f;       // 移動状態とみなす最低速度（m/frame）
+    float directionThreshold = .1f;       // 方向を採用する最低入力（0-1）
+    float runStickThreshold = .85f;       // 走行へ切り替えるスティック入力（0-1）
+    float runTriggerThreshold = .35f;     // 走行・大跳びトリガー入力（0-1）
+    float ladderInputDeadZone = .2f;      // 梯子操作の入力しきい値（0-1）
+    float horizontalCollisionStep = .08f; // 水平衝突の最大分割幅（m）
+    float verticalCollisionStep = .06f;   // 落下衝突の最大分割幅（m）
+    float wallProbeDistance = .12f;       // 壁蹴りの探査距離（m）
+    float groundProbeDepth = .1f;         // 足元セルの探査距離（m）
+    float footProbeDepth = .05f;          // 動く足場の探査深さ（m）
+    float footProbeWidthScale = .8f;      // 足場探査の幅倍率（倍率）
+    float footProbeHalfHeight = .05f;     // 足場探査の縦半径（m）
+    float waistProbeHeight = .8f;         // 梯子を検出する腰の高さ（m）
+    float ladderGripHeight = 1.2f;        // 梯子姿勢の基準高さ（m）
+    float doorExitLift = .1f;             // 扉の出口で浮かせる高さ（m）
+    float holdMotionFraction = .25f;      // 静止ポーズの再生位置（0-1）
+    float poundBlendSeconds = .035f;      // ヒップドロップの姿勢補間時間（秒）
+    float wallJumpBlendSeconds = .05f;    // 壁蹴りの姿勢補間時間（秒）
+    float dashBlendSeconds = .04f;        // ダッシュの姿勢補間時間（秒）
+    float defaultBlendSeconds = .14f;     // 通常の姿勢補間時間（秒）
+    float visualScale = .8f;              // モデルの表示倍率（倍率）
 };

@@ -1,4 +1,5 @@
 #pragma once
+#include "MathConstants.h"
 #include "Object3d.h"
 #include "PlayerActionFlow.h"
 #include "PlayerTuning.h"
@@ -109,7 +110,7 @@ class Player : private IPlayerActionBody {
 
     // ── 座標・回転 ────────────────────────────────────────
 
-    float GetVisualScale() const { return .8f * presentationScale_; }
+    float GetVisualScale() const { return tuning_.visualScale * presentationScale_; }
     void SetPresentationScale(float scale) { presentationScale_ = scale; }
     void SetPosition(const Vector3 &pos) { position_ = pos; }
     const Vector3 &GetPosition() const { return position_; }
@@ -125,7 +126,7 @@ class Player : private IPlayerActionBody {
 
     void SetRotation(const Vector3 &rot) { rotation_ = rot; }
     const Vector3 &GetRotation() const { return rotation_; }
-    float GetFacingYaw() const { return rotation_.y - 3.14159265f; }
+    float GetFacingYaw() const { return rotation_.y - Math::kPi; }
 
     // -------------------------------------------------------
     //  SetCamera : 保持している Object3d / SkinnedObject 両方に

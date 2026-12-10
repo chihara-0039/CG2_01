@@ -4,7 +4,8 @@
 #include <string>
 #include "MyMath.h"
 #include "BlockCatalog.h"
-
+#include "StageGridMetrics.h"
+#include "StageCellTuning.h"
 
 struct MovingFloorRef {
     int x = 0;
@@ -21,13 +22,14 @@ struct EnemyRef {
 
 // シャボン玉の中身のエンコード・デコード用ヘルパー関数
 inline int PackBubbleContents(BlockType type, int customId) {
-    return (static_cast<int>(type) & 0xFFFF) | ((customId & 0xFFFF) << 16);
+    return (static_cast<int>(type) & StageEncoding::kBubbleContentsMask) |
+           ((customId & StageEncoding::kBubbleContentsMask) << StageEncoding::kBubbleCustomIdShift);
 }
 inline BlockType UnpackBubbleType(int packed) {
-    return static_cast<BlockType>(packed & 0xFFFF);
+    return static_cast<BlockType>(packed & StageEncoding::kBubbleContentsMask);
 }
 inline int UnpackBubbleCustomId(int packed) {
-    return (packed >> 16) & 0xFFFF;
+    return (packed >> StageEncoding::kBubbleCustomIdShift) & StageEncoding::kBubbleContentsMask;
 }
 
 // 3次元整数座標
@@ -92,12 +94,13 @@ struct CustomBlockPart {
     float colorG = 1.0f;
     float colorB = 1.0f;
 
-    CustomBlockCell cells[3][3][3]; // [y][z][x] 3Dアセンブリ形状データ
+    CustomBlockCell cells[StageGrid::kCustomPartSize][StageGrid::kCustomPartSize][StageGrid::kCustomPartSize];
 
+    // 複合パーツの全セルを調べ、配置可能な形状があるか確認する。
     bool IsEmpty() const {
-        for (int y = 0; y < 3; ++y) {
-            for (int z = 0; z < 3; ++z) {
-                for (int x = 0; x < 3; ++x) {
+        for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+            for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                     if (cells[y][z][x].type != BlockType::None) {
                         return false;
                     }
@@ -111,6 +114,7 @@ struct CustomBlockPart {
 class StageMap {
   public:
     StageMap() = default;
+    void ApplyCellTuning(const StageCellTuning &tuning) { cellTuning_ = tuning; }
     ~StageMap() = default;
     StageMap(const StageMap &) = default;
     StageMap &operator=(const StageMap &) = default;
@@ -269,6 +273,7 @@ class StageMap {
     void ToggleOnState();
 
   private:
+    StageCellTuning cellTuning_;
     bool ParseFromFile(const std::string &filename);
 
     int width_ = 0;

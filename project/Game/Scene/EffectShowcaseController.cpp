@@ -1,4 +1,5 @@
 #include "EffectShowcaseController.h"
+#include "MathConstants.h"
 
 #include <algorithm>
 
@@ -100,7 +101,7 @@ bool EffectShowcaseController::Update(Input &input, ParticleManager *particles, 
     }
 
     if (autoPlay_ && !presetNames_.empty()) {
-        timer_ += 1.0f / 60.0f;
+        timer_ += SimulationTime::kFixedDeltaSeconds;
         const float displayInterval = IsCurrentStorm() ? 10.0f : interval_;
         if (timer_ >= displayInterval) {
             SelectPreset(selectedIndex_ + 1, true, particles, position, loadStorm, loadHit, emitHit);

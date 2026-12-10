@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "MathConstants.h"
 #include "../Collision/StageCellBounds.h"
 #include "LadderTraversal.h"
 #include <algorithm>
@@ -9,7 +10,14 @@
 #include <vector>
 
 namespace {
-constexpr float kPlayerModelForwardYawOffset = 3.14159265f;
+constexpr float kLadderTopSeparation = .001f;
+constexpr float kLadderAnimationMotionEpsilon = .0001f;
+constexpr float kHazardHalfWidth = .4f;
+constexpr float kSpikeTopBelowCellCenter = .2f;
+constexpr int kHazardSearchAboveCells = 2;
+constexpr float kPlayerShininess = .6f;
+constexpr float kPlayerMetallic = .15f;
+constexpr float kPlayerModelForwardYawOffset = Math::kPi;
 
 // 名前比較の表記揺れを減らすため、英字を小文字へそろえる。
 std::string ToLower(const std::string_view &text) {
@@ -50,8 +58,8 @@ void Player::Initialize(Object3dCommon *common, Model *model) {
     object_->SetRotation({0.0f, 0.0f, 0.0f});
 
     // 自機キャラクターの微小光沢・高級メタル反射設定
-    object_->SetShininess(0.6f);
-    object_->SetMetallic(0.15f);
+    object_->SetShininess(kPlayerShininess);
+    object_->SetMetallic(kPlayerMetallic);
     object_->SetEmissive(0.0f);
 
     skinnedObject_.reset();
@@ -67,7 +75,7 @@ void Player::InitializeWithSkinnedGltf(Object3dCommon *common, DirectXCommon *dx
     hasDedicatedMotions_ =
         gltfPath.ends_with("/Explorer/explorer.gltf") || gltfPath.ends_with("\\Explorer\\explorer.gltf");
     skinnedObject_ = std::make_unique<SkinnedObject>();
-    char legacy[8]{};
+    char legacy[sizeof("enabled")]{};
     GetEnvironmentVariableA("CG2_LEGACY_MODEL", legacy, sizeof(legacy));
     const bool isPlayerMesh = gltfPath.ends_with("/human/walk.gltf") || gltfPath.ends_with("\\human\\walk.gltf");
     skinnedObject_->InitializeFromGltf(common, dxCommon, gltfPath, textureManager, isPlayerMesh && legacy[0] != '1');
@@ -124,13 +132,18 @@ PlayerActionFacts Player::ActionFacts() const {
         dir.x /= length;
         dir.z /= length;
     }
-    return {isOnLadder_, isGrounded_, length > 0 || std::abs(velocity_.x) > .01f || std::abs(velocity_.z) > .01f,
-            length > 0 && IsRunInputActive(), IsJumpTriggered(), longJumpActive_,
+    return {isOnLadder_,
+            isGrounded_,
+            length > 0 || std::abs(velocity_.x) > tuning_.movementThreshold ||
+                std::abs(velocity_.z) > tuning_.movementThreshold,
+            length > 0 && IsRunInputActive(),
+            IsJumpTriggered(),
+            longJumpActive_,
             CanAirDash() && input_ &&
                 (input_->TriggerKey(DIK_X) || input_->TriggerControllerButton(XINPUT_GAMEPAD_RIGHT_THUMB)),
             airDashFramesRemaining_ > 0,
             !isGrounded_ && !isOnLadder_ && coyoteFramesRemaining_ == 0 && wallKickCooldown_ == 0 &&
-                IsJumpTriggered() && std::hypot(wallNormal_.x, wallNormal_.z) > .1f,
+                IsJumpTriggered() && std::hypot(wallNormal_.x, wallNormal_.z) > tuning_.directionThreshold,
             wallKickFramesRemaining_ > 0,
             !isGrounded_ && !isOnLadder_ && input_ &&
                 (input_->TriggerKey(DIK_LCONTROL) || input_->TriggerControllerButton(XINPUT_GAMEPAD_B)),
@@ -163,7 +176,7 @@ void Player::MoveLadder() {
             while (LadderTraversal::IsLadder(map, gx, topY + 1, gz)) {
                 ++topY;
             }
-            nextPos.y = (std::min)(nextPos.y, topY + 0.5f - 0.001f);
+            nextPos.y = (std::min)(nextPos.y, topY + StageGrid::kHalfCell - kLadderTopSeparation);
         }
         // 下端でも、実際に押しているワールド方向の出口を優先する。
         const float exitYaw = std::atan2(-ladderMove.world.x, -ladderMove.world.z);
@@ -258,9 +271,9 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 #pragma region 滑る足場
 
     // 1. 足元のブロックを特定
-    int gx = static_cast<int>(std::floor(position_.x + 0.5f));
-    int gyBelow = static_cast<int>(std::floor(position_.y - 0.1f)); // 足の少し下
-    int gz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int gx = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int gyBelow = static_cast<int>(std::floor(position_.y - tuning_.groundProbeDepth)); // 足の少し下
+    int gz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
     const MapCell *cellBelow = map.GetCell(gx, gyBelow, gz);
     bool isOnIce = (cellBelow && cellBelow->type == BlockType::IceBlock);
@@ -295,11 +308,11 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     // 足元より少し下の位置をチェック
     Vector3 footCheckPos = position_;
     // プレイヤーの足元よりほんの少し低い位置を判定するための座標
-    float footCheckY = position_.y - 0.05f;
+    float footCheckY = position_.y - tuning_.footProbeDepth;
     // 左右の判定半径を少しだけ小さく（0.8倍に）することで、ギリギリの端っこに乗ったときのガタつきを防ぐ
-    float footRadiusX = radius_.x * 0.8f;
-    float footRadiusZ = radius_.z * 0.8f;
-    float footRadiusY = 0.05f; // 足元チェック用の薄い判定ボックスの高さ
+    float footRadiusX = radius_.x * tuning_.footProbeWidthScale;
+    float footRadiusZ = radius_.z * tuning_.footProbeWidthScale;
+    float footRadiusY = tuning_.footProbeHalfHeight; // 足元チェック用の薄い判定ボックスの高さ
 
     const MapCell *ridingFloor =
         map.GetIntersectingMovingFloor(position_.x, footCheckY, position_.z, footRadiusX, footRadiusY, footRadiusZ);
@@ -321,9 +334,9 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 
     // 🌟 追加：中間地点の判定
     // プレイヤーの現在位置のブロック座標を計算
-    int px = static_cast<int>(std::floor(position_.x + 0.5f));
-    int py = static_cast<int>(std::floor(position_.y + 0.5f)); // キャラクターの中心あたりの高さ
-    int pz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int px = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int py = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell)); // キャラクターの中心あたりの高さ
+    int pz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
     const MapCell *cell = map.GetCell(px, py, pz);
     if (cell && cell->type == BlockType::Checkpoint) {
@@ -341,8 +354,8 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     // ジャンプ
     if ((isGrounded_ || coyoteFramesRemaining_ > 0) && jumpRequested) {
         const bool longJumpInput = input->PushKey(DIK_LSHIFT) || input->PushKey(DIK_RSHIFT) ||
-                                   input->GetGamePadState().rightTrigger > .35f;
-        longJumpActive_ = longJumpInput && std::hypot(move.x, move.z) > .1f;
+                                   input->GetGamePadState().rightTrigger > tuning_.runTriggerThreshold;
+        longJumpActive_ = longJumpInput && std::hypot(move.x, move.z) > tuning_.directionThreshold;
         if (longJumpActive_) {
             const float length = std::hypot(move.x, move.z);
             velocity_.x = move.x / length * tuning_.longJumpSpeed;
@@ -374,7 +387,9 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 
 // 高速移動でも薄い壁を抜けないよう、水平移動を小刻みに判定する。
 void Player::MoveHorizontal(StageMap &map) {
-    const int steps = (std::max)(1, static_cast<int>(std::ceil((std::max)(std::abs(velocity_.x), std::abs(velocity_.z)) / .08f)));
+    const int steps =
+        (std::max)(1, static_cast<int>(std::ceil((std::max)(std::abs(velocity_.x), std::abs(velocity_.z)) /
+                                                 tuning_.horizontalCollisionStep)));
     const float dx = velocity_.x / steps, dz = velocity_.z / steps;
     for (int step = 0; step < steps; ++step) {
         Vector3 next = position_;
@@ -403,10 +418,10 @@ void Player::MoveDash() {
         const float x = movementFrame_->ladderX, z = movementFrame_->ladderZ;
         const float length = std::hypot(x, z);
         const float yaw = movementFrame_->cameraYaw;
-        airDashDirection_ = length > .1f
-            ? Vector3{(x * std::cos(yaw) + z * std::sin(yaw)) / length, 0,
-                      (-x * std::sin(yaw) + z * std::cos(yaw)) / length}
-            : Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
+        airDashDirection_ = length > tuning_.directionThreshold
+                                ? Vector3{(x * std::cos(yaw) + z * std::sin(yaw)) / length, 0,
+                                          (-x * std::sin(yaw) + z * std::cos(yaw)) / length}
+                                : Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
         rotation_.y = std::atan2(airDashDirection_.x, airDashDirection_.z) + kPlayerModelForwardYawOffset;
     }
     velocity_ = {airDashDirection_.x * tuning_.dashSpeed, tuning_.dashFallSpeed, airDashDirection_.z * tuning_.dashSpeed};
@@ -437,11 +452,13 @@ Vector3 Player::FindWallNormal() {
     if (isGrounded_ || isOnLadder_ || !stageCollisionEnabled_) {
         return {};
     }
-    constexpr Vector3 offsets[] = {{.12f, 0, 0}, {-.12f, 0, 0}, {0, 0, .12f}, {0, 0, -.12f}};
+    const float probeDistance = tuning_.wallProbeDistance;
+    const Vector3 offsets[] = {
+        {probeDistance, 0, 0}, {-probeDistance, 0, 0}, {0, 0, probeDistance}, {0, 0, -probeDistance}};
     for (const auto &offset : offsets) {
         Vector3 probe{position_.x + offset.x, position_.y, position_.z + offset.z};
         if (CheckCollision(probe, *movementFrame_->map, false)) {
-            return {-offset.x / .12f, 0, -offset.z / .12f};
+            return {-offset.x / probeDistance, 0, -offset.z / probeDistance};
         }
     }
     return {};
@@ -462,7 +479,7 @@ void Player::MoveWallJump() {
 
 // 高速な縦移動も分割し、厚さ一マスの床や動く足場を飛び越えない。
 void Player::MoveVertical(StageMap &map) {
-    const int steps = (std::max)(1, static_cast<int>(std::ceil(std::abs(velocity_.y) / .06f)));
+    const int steps = (std::max)(1, static_cast<int>(std::ceil(std::abs(velocity_.y) / tuning_.verticalCollisionStep)));
     const float dy = velocity_.y / steps;
     isGrounded_ = false;
     for (int i = 0; i < steps; ++i) {
@@ -524,7 +541,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     ladderInputX = std::clamp(ladderInputX, -1.0f, 1.0f);
     ladderInputZ = std::clamp(ladderInputZ, -1.0f, 1.0f);
     const float ladderInputLength = std::hypot(ladderInputX, ladderInputZ);
-    if (ladderInputLength < .2f) {
+    if (ladderInputLength < tuning_.ladderInputDeadZone) {
         ladderBottomExitUntilRelease_ = false;
     }
     Vector3 entry{};
@@ -533,10 +550,10 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
         position_ = entry;
         velocity_ = {0, 0, 0};
     }
-    int gx = static_cast<int>(std::floor(position_.x + 0.5f));
-    int gz = static_cast<int>(std::floor(position_.z + 0.5f));
-    const int gyBottom = static_cast<int>(std::floor(position_.y + 0.5f));
-    const int gyWaist = static_cast<int>(std::floor(position_.y + 0.8f + 0.5f));
+    int gx = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int gz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
+    const int gyBottom = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
+    const int gyWaist = static_cast<int>(std::floor(position_.y + tuning_.waistProbeHeight + StageGrid::kHalfCell));
     const MapCell *cellBottom = map.GetCell(gx, gyBottom, gz);
     const MapCell *cellWaist = map.GetCell(gx, gyWaist, gz);
     const MapCell *ladderCell = nullptr;
@@ -550,7 +567,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     const bool isOnLadder = stageCollisionEnabled_ && ladderCell;
     isOnLadder_ = isOnLadder;
     if (isOnLadder_) {
-        ladderWorldPos_ = {static_cast<float>(gx), ladderY + 1.2f, static_cast<float>(gz)};
+        ladderWorldPos_ = {static_cast<float>(gx), ladderY + tuning_.ladderGripHeight, static_cast<float>(gz)};
     }
 
     MovementFrame frame{&map, cameraRotY, gx, ladderY, gz, ladderInputX, ladderInputZ};
@@ -585,9 +602,9 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
 
     // --- 敵やトゲとの接触判定 ---
     {
-        int px = static_cast<int>(std::floor(position_.x + 0.5f));
-        int py = static_cast<int>(std::floor(position_.y + 0.5f));
-        int pz = static_cast<int>(std::floor(position_.z + 0.5f));
+        int px = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+        int py = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
+        int pz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
         float pMinX = position_.x - radius_.x;
         float pMaxX = position_.x + radius_.x;
@@ -597,7 +614,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
         float pMaxZ = position_.z + radius_.z;
 
         // ① トゲとの接触判定（静的ブロックのためプレイヤーの周囲のみを高速探索）
-        for (int dy = -1; dy <= 2; ++dy) {
+        for (int dy = -1; dy <= kHazardSearchAboveCells; ++dy) {
             for (int dz = -1; dz <= 1; ++dz) {
                 for (int dx = -1; dx <= 1; ++dx) {
                     int cx = px + dx;
@@ -611,12 +628,12 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
                             float eY = static_cast<float>(cy) + cell->currentOffsetY;
                             float eZ = static_cast<float>(cz) + cell->currentOffsetZ;
 
-                            float eMinX = eX - 0.4f;
-                            float eMaxX = eX + 0.4f;
-                            float eMinY = eY - 0.5f;
-                            float eMaxY = eY - 0.2f; // トゲ床は低い
-                            float eMinZ = eZ - 0.4f;
-                            float eMaxZ = eZ + 0.4f;
+                            float eMinX = eX - kHazardHalfWidth;
+                            float eMaxX = eX + kHazardHalfWidth;
+                            float eMinY = eY - StageGrid::kHalfCell;
+                            float eMaxY = eY - kSpikeTopBelowCellCenter; // トゲ床は低い
+                            float eMinZ = eZ - kHazardHalfWidth;
+                            float eMaxZ = eZ + kHazardHalfWidth;
 
                             if (pMinX <= eMaxX && pMaxX >= eMinX && pMinY <= eMaxY && pMaxY >= eMinY &&
                                 pMinZ <= eMaxZ && pMaxZ >= eMinZ) {
@@ -641,12 +658,12 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
                 float eY = static_cast<float>(enemyRef.y) + cell->currentOffsetY;
                 float eZ = static_cast<float>(enemyRef.z) + cell->currentOffsetZ;
 
-                float eMinX = eX - 0.4f;
-                float eMaxX = eX + 0.4f;
-                float eMinY = eY - 0.4f;
-                float eMaxY = eY + 0.4f;
-                float eMinZ = eZ - 0.4f;
-                float eMaxZ = eZ + 0.4f;
+                float eMinX = eX - kHazardHalfWidth;
+                float eMaxX = eX + kHazardHalfWidth;
+                float eMinY = eY - kHazardHalfWidth;
+                float eMaxY = eY + kHazardHalfWidth;
+                float eMinZ = eZ - kHazardHalfWidth;
+                float eMaxZ = eZ + kHazardHalfWidth;
 
                 if (pMinX <= eMaxX && pMaxX >= eMinX && pMinY <= eMaxY && pMaxY >= eMinY && pMinZ <= eMaxZ &&
                     pMaxZ >= eMinZ) {
@@ -705,12 +722,12 @@ void Player::UpdateTransform(const Matrix4x4 &lightVP, DirectXCommon *dxCommon) 
 // ドアに触れているか判定して、触れていてかつFキーがトリガーされたらワープする
 void Player::DoorWarp(StageMap &map) {
     // 1. プレイヤーの足元のグリッド座標（整数）を計算
-    int gx = static_cast<int>(std::floor(position_.x + 0.5f));
-    int gyBottom = static_cast<int>(std::floor(position_.y + 0.1f));
-    int gz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int gx = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int gyBottom = static_cast<int>(std::floor(position_.y + tuning_.groundProbeDepth));
+    int gz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
     // 現在足元にあるセルを取得
-    int doorY = static_cast<int>(std::floor(position_.y + 0.5f));
+    int doorY = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
     const MapCell *cell = map.GetCell(gx, doorY, gz);
     if (!cell || cell->type != BlockType::Door) {
         doorY = gyBottom;
@@ -740,7 +757,7 @@ void Player::DoorWarp(StageMap &map) {
                 // ※ destination.y（ブロックの底面）にプレイヤーの足元がぴったり乗るよう、
                 //    キノピオ隊長の着地位置として少しだけ高さを浮かせます（+0.1fなど環境に合わせて調整）
                 const Vector3 exitPosition = {static_cast<float>(destination.x),
-                                              static_cast<float>(destination.y) + 0.1f,
+                                              static_cast<float>(destination.y) + tuning_.doorExitLift,
                                               static_cast<float>(destination.z)};
                 // Inspect the exit without opening gates or consuming the held key.
                 if (CheckCollision(exitPosition, map, false)) {
@@ -767,9 +784,9 @@ void Player::DoorWarp(StageMap &map) {
 // 接触回収の鍵と操作で拾う扉用の鍵を判定し、回収数と所持状態を更新する。
 void Player::KeyUpdate(StageMap &map) {
     // プレイヤーの中心付近（足元〜腰）のマスを取得
-    int gx = static_cast<int>(std::floor(position_.x + 0.5f));
-    int gy = static_cast<int>(std::floor(position_.y + 0.5f));
-    int gz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int gx = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int gy = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
+    int gz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
     const MapCell *cell = map.GetCell(gx, gy, gz);
 
@@ -799,9 +816,9 @@ void Player::KeyBlockUIUpdate(StageMap &map) {
         return;
     }
 
-    int px = static_cast<int>(std::floor(position_.x + 0.5f));
-    int py = static_cast<int>(std::floor(position_.y + 0.5f));
-    int pz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int px = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+    int py = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
+    int pz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
     for (int dy = -1; dy <= 1; ++dy) {
         for (int dx = -1; dx <= 1; ++dx) {
@@ -839,7 +856,8 @@ bool Player::IsRunInputActive() const {
 
     const GamePadState &gamePad = input_->GetGamePadState();
     const float stickPower = std::hypot(gamePad.leftStickX, gamePad.leftStickY);
-    return input_->IsGamePadConnected() && (stickPower > 0.85f || gamePad.rightTrigger > 0.35f);
+    return input_->IsGamePadConnected() &&
+           (stickPower > tuning_.runStickThreshold || gamePad.rightTrigger > tuning_.runTriggerThreshold);
 }
 
 // プレイヤーの状態に合うモーションを選び、切り替えと再生時刻を反映する。
@@ -893,7 +911,8 @@ void Player::ApplySkinnedAnimation(const IPlayerState &state) {
         }
         model->SetActiveMotionIndex(holdMotionIndex);
         if (stateChanged || skinnedObject_->GetCurrentKeyframeTime() <= 0.0f) {
-            const float holdTime = (std::max)(0.0f, motions[static_cast<size_t>(holdMotionIndex)].duration * 0.25f);
+            const float holdTime =
+                (std::max)(0.0f, motions[static_cast<size_t>(holdMotionIndex)].duration * tuning_.holdMotionFraction);
             skinnedObject_->SetCurrentKeyframeTime(holdTime);
         }
         animationState_ = &state;
@@ -940,7 +959,10 @@ void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
                                                             : model->GetActiveMotionIndex();
     if (selected != target) {
         // 短い空中アクションは、着地する前に専用姿勢へ切り替える。
-        const float blend = name == "GroundPound" ? .035f : name == "WallJump" ? .05f : name == "AirDash" ? .04f : .14f;
+        const float blend = name == "GroundPound" ? tuning_.poundBlendSeconds
+                            : name == "WallJump"  ? tuning_.wallJumpBlendSeconds
+                            : name == "AirDash"   ? tuning_.dashBlendSeconds
+                                                  : tuning_.defaultBlendSeconds;
         skinnedObject_->StartMotionBlend(target, blend);
         skinnedObject_->SetCurrentKeyframeTime(0);
     }
@@ -950,7 +972,7 @@ void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
     if (name == "Ladder") {
         const float distance = std::abs(animationDisplacement_.x) + std::abs(animationDisplacement_.y) +
                                std::abs(animationDisplacement_.z);
-        speed = distance < .0001f ? 0.f : animationDisplacement_.y < 0 ? -1.f : 1.f;
+        speed = distance < kLadderAnimationMotionEpsilon ? 0.f : animationDisplacement_.y < 0 ? -1.f : 1.f;
     }
     skinnedObject_->SetAnimationSpeed(speed);
     skinnedObject_->SetPlayCustomAnimation(true);
@@ -1070,13 +1092,13 @@ void Player::Respawn(bool preserveKey) {
 // Pスイッチの更新：足元のセルをチェックして、Pスイッチがあればマップに状態変更を通知
 void Player::PSwitchUpdate(StageMap &map) {
     // プレイヤーの中心座標から足元のインデックスを計算
-    int gx = static_cast<int>(std::floor(position_.x + 0.5f));
+    int gx = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
     // 0.1fだと浮いている判定になりやすいので、少し余裕を持たせるか
     // 現在の座標(position_.y)の真下を正確に狙います
-    int gyBottom = static_cast<int>(std::floor(position_.y + 0.1f));
-    int gz = static_cast<int>(std::floor(position_.z + 0.5f));
+    int gyBottom = static_cast<int>(std::floor(position_.y + tuning_.groundProbeDepth));
+    int gz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
-    const MapCell *cellBelow = map.GetCell(gx, static_cast<int>(std::floor(position_.y + 0.5f)), gz);
+    const MapCell *cellBelow = map.GetCell(gx, static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell)), gz);
     if (!cellBelow || cellBelow->type != BlockType::PSwitch) {
         cellBelow = map.GetCell(gx, gyBottom, gz);
     }
@@ -1095,9 +1117,9 @@ void Player::PSwitchUpdate(StageMap &map) {
 void Player::OnOffSwitchUpdate(StageMap &map) {
     if (IsInteractTriggered()) {
         // プレイヤーの現在位置（マス目）
-        int px = static_cast<int>(std::floor(position_.x + 0.5f));
-        int py = static_cast<int>(std::floor(position_.y + 0.5f));
-        int pz = static_cast<int>(std::floor(position_.z + 0.5f));
+        int px = static_cast<int>(std::floor(position_.x + StageGrid::kHalfCell));
+        int py = static_cast<int>(std::floor(position_.y + StageGrid::kHalfCell));
+        int pz = static_cast<int>(std::floor(position_.z + StageGrid::kHalfCell));
 
         bool switchFound = false;
 
@@ -1153,7 +1175,7 @@ void Player::DrawHighlight() {
 // 足元の崩れる床を検出し、崩壊の進行を開始する。
 void Player::CrumbleUpdate(StageMap &map) {
     int gx = static_cast<int>(std::floor(position_.x));
-    int gyBottom = static_cast<int>(std::floor(position_.y - 0.05f));
+    int gyBottom = static_cast<int>(std::floor(position_.y - tuning_.footProbeDepth));
     int gz = static_cast<int>(std::floor(position_.z));
 
     const MapCell *cellBelow = map.GetCell(gx, gyBottom, gz);

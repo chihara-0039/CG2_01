@@ -7,23 +7,23 @@ const ICameraControlState &Pan();
 const ICameraControlState &Suspended();
 // マウス操作に共通する、ホイールとゲームパッドの操作を適用する。
 void Common(CameraControlPose &pose, const CameraControlInput &input) {
-    pose.distance -= input.wheel * .01f;
+    pose.distance -= input.wheel * input.tuning.wheelZoom;
     if (input.pad) {
         const float direction = input.invert ? 1.f : -1.f;
-        pose.rotation.y += input.rightX * .035f * direction;
-        pose.rotation.x -= input.rightY * .035f * direction;
+        pose.rotation.y += input.rightX * input.tuning.padOrbit * direction;
+        pose.rotation.x -= input.rightY * input.tuning.padOrbit * direction;
         const auto rotation =
             Math::Multiply(Math::MakeRotateXMatrix(pose.rotation.x), Math::MakeRotateYMatrix(pose.rotation.y));
-        pose.target.x += (rotation.m[0][0] * input.leftX + rotation.m[2][0] * input.leftY) * .08f;
-        pose.target.z += (rotation.m[0][2] * input.leftX + rotation.m[2][2] * input.leftY) * .08f;
+        pose.target.x += (rotation.m[0][0] * input.leftX + rotation.m[2][0] * input.leftY) * input.tuning.padPan;
+        pose.target.z += (rotation.m[0][2] * input.leftX + rotation.m[2][2] * input.leftY) * input.tuning.padPan;
         if (input.zoomIn) {
-            pose.distance -= .12f;
+            pose.distance -= input.tuning.padZoom;
         }
         if (input.zoomOut) {
-            pose.distance += .12f;
+            pose.distance += input.tuning.padZoom;
         }
     }
-    pose.distance = (std::max)(pose.distance, 1.f);
+    pose.distance = (std::max)(pose.distance, input.tuning.minimumDistance);
 }
 class CameraIdleState final : public ICameraControlState {
   public:
@@ -58,8 +58,8 @@ class CameraOrbitState final : public ICameraControlState {
     // 回転量を更新してからパッドの操作を重ねる。
     void Update(CameraControlPose &p, const CameraControlInput &i) const override {
         const float direction = i.invert ? 1.f : -1.f;
-        p.rotation.y += i.mouseX * .005f * direction;
-        p.rotation.x += i.mouseY * .005f * direction;
+        p.rotation.y += i.mouseX * i.tuning.mouseOrbit * direction;
+        p.rotation.x += i.mouseY * i.tuning.mouseOrbit * direction;
         Common(p, i);
     }
     const char *Name() const override { return "Orbit"; }
@@ -83,9 +83,9 @@ class CameraPanState final : public ICameraControlState {
     void Update(CameraControlPose &p, const CameraControlInput &i) const override {
         const auto rotation =
             Math::Multiply(Math::MakeRotateXMatrix(p.rotation.x), Math::MakeRotateYMatrix(p.rotation.y));
-        p.target.x -= (rotation.m[0][0] * i.mouseX - rotation.m[1][0] * i.mouseY) * .02f;
-        p.target.y += (rotation.m[0][1] * i.mouseX - rotation.m[1][1] * i.mouseY) * .02f;
-        p.target.z -= (rotation.m[0][2] * i.mouseX - rotation.m[1][2] * i.mouseY) * .02f;
+        p.target.x -= (rotation.m[0][0] * i.mouseX - rotation.m[1][0] * i.mouseY) * i.tuning.mousePan;
+        p.target.y += (rotation.m[0][1] * i.mouseX - rotation.m[1][1] * i.mouseY) * i.tuning.mousePan;
+        p.target.z -= (rotation.m[0][2] * i.mouseX - rotation.m[1][2] * i.mouseY) * i.tuning.mousePan;
         Common(p, i);
     }
     const char *Name() const override { return "Pan"; }

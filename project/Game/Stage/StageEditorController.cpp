@@ -911,7 +911,7 @@ void StageEditorController::DrawPartsPanel(StageMap &stageMap, StageRenderer *st
             // 編集対象のY座標（レイヤー 0〜2）
             static int editY = 0;
             ImGui::Text("編集する高さ：");
-            for (int ly = 0; ly < 3; ++ly) {
+            for (int ly = 0; ly < StageGrid::kCustomPartSize; ++ly) {
                 char layerLabel[16];
                 sprintf_s(layerLabel, "Y = %d", ly);
                 if (ly > 0) {
@@ -925,7 +925,7 @@ void StageEditorController::DrawPartsPanel(StageMap &stageMap, StageRenderer *st
             // 3x3 グリッドの描画 (z, x)
             ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
             for (int lz = 2; lz >= 0; --lz) { // 奥から手前へ
-                for (int lx = 0; lx < 3; ++lx) {
+                for (int lx = 0; lx < StageGrid::kCustomPartSize; ++lx) {
                     if (lx > 0) {
                         ImGui::SameLine();
                     }
@@ -972,9 +972,9 @@ void StageEditorController::DrawPartsPanel(StageMap &stageMap, StageRenderer *st
 
             // 一括クリアボタン
             if (ImGui::Button("このパーツの全マスを空にする")) {
-                for (int y = 0; y < 3; ++y) {
-                    for (int z = 0; z < 3; ++z) {
-                        for (int x = 0; x < 3; ++x) {
+                for (int y = 0; y < StageGrid::kCustomPartSize; ++y) {
+                    for (int z = 0; z < StageGrid::kCustomPartSize; ++z) {
+                        for (int x = 0; x < StageGrid::kCustomPartSize; ++x) {
                             part->cells[y][z][x].type = BlockType::None;
                         }
                     }
@@ -1232,7 +1232,7 @@ void StageEditorController::DrawEditorToolbar(StageMap &stageMap, StageRenderer 
         }
         if (ImGui::BeginTabItem("パーツ")) {
             ImGui::TextWrapped("右の「パーツ」で形を作ると、ここから置けます。");
-            for (int slot = 1; slot <= 5; ++slot) {
+            for (int slot = 1; slot <= StageGrid::kCustomPartCount; ++slot) {
                 const auto *part = stageMap.GetCustomPart(slot);
                 if (!part) {
                     continue;
@@ -1361,9 +1361,9 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
                 const auto *part = stageMap.GetCustomPart(bubbleInsideCustomSlot_);
                 if (part && !part->IsEmpty()) {
                     // アセンブリの各セルを一括配置
-                    for (int ly = 0; ly < 3; ++ly) {
-                        for (int lz = 0; lz < 3; ++lz) {
-                            for (int lx = 0; lx < 3; ++lx) {
+                    for (int ly = 0; ly < StageGrid::kCustomPartSize; ++ly) {
+                        for (int lz = 0; lz < StageGrid::kCustomPartSize; ++lz) {
+                            for (int lx = 0; lx < StageGrid::kCustomPartSize; ++lx) {
                                 const auto &cell = part->cells[ly][lz][lx];
                                 if (cell.type == BlockType::None) {
                                     continue; // 空セルは無視

@@ -1,4 +1,5 @@
 #define NOMINMAX
+#include "MathConstants.h"
 #include "SkinnedModel.h"
 #include "MotionSampler.h"
 #include <algorithm>
@@ -252,7 +253,7 @@ void SkinnedModel::GenerateWalkPreset() {
         // テスト用歩行アニメーションのロジックを適用してポーズを計算
         // 2.0秒で1サイクル(周期 2 * PI)にするため、スピードを調節する
         // スピード speed = PI (t = 2.0秒のとき、入力値 = 2.0 * PI となる)
-        ApplyTestAnimation(t, 3.14159265f);
+        ApplyTestAnimation(t, Math::kPi);
 
         // その瞬間のポーズをキーフレームとして記録
         AddKeyframe(t);
@@ -286,7 +287,7 @@ void SkinnedModel::GenerateRunPreset() {
 
     for (float t = 0.0f; t <= 1.0f + 1e-4f; t += step) {
         // 1.0秒で1サイクル(周期 2 * PI)にするため、スピードは 2.0 * PI
-        float angle = t * 2.0f * 3.14159265f;
+        float angle = t * 2.0f * Math::kPi;
 
         ResetPose(); // Tポーズからスタート
 

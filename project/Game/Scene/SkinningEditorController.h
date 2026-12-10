@@ -1,4 +1,5 @@
 #pragma once
+#include "MathConstants.h"
 #include "SkinnedObject.h"
 #include "Object3d.h"
 #include "Model.h"
@@ -279,7 +280,7 @@ class SkinningEditorController {
 
     // CG4加点要素「武器を手に持たせる」用の装備モデル。
     std::unique_ptr<SkinnedObject> equippedWeapon_;
-    Transform weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {1.5707963f, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+    Transform weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
     // 武器モデル内で「握る位置」として扱うローカル座標。
     // モデル原点ではなく、この点が右手ジョイントへ一致するように取り付ける。
     // sword.glb の柄の中央を右手ジョイントへ合わせるローカル基準点。
