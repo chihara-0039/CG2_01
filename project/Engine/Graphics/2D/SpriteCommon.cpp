@@ -1,4 +1,5 @@
 ﻿#include "SpriteCommon.h"
+#include "GraphicsHelpers.h"
 #include <cassert>
 #include <stdexcept>
 
@@ -20,13 +21,8 @@ void SpriteCommon::PreDraw() {
     assert(dxCommon_);
     auto commandList = dxCommon_->GetCommandList();
     // ポストエフェクトは専用SRVヒープへ切り替える。UI画像を読む前に共有ヒープへ戻す。
-    if (textureManager_) {
-        ID3D12DescriptorHeap *heaps[] = {textureManager_->GetSrvHeap()};
-        commandList->SetDescriptorHeaps(1, heaps);
-    }
-    commandList->SetGraphicsRootSignature(rootSignature_.Get());
-    commandList->SetPipelineState(pipelineState_.Get());
-    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    GraphicsHelpers::BindTrianglePipeline(commandList, rootSignature_.Get(), pipelineState_.Get(),
+                                          textureManager_ ? textureManager_->GetSrvHeap() : nullptr);
 }
 
 // シェーダーへ渡す定数・テクスチャの配置を定義する。
@@ -106,10 +102,7 @@ void SpriteCommon::CreateGraphicsPipeline() {
     };
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-    psoDesc.pRootSignature = rootSignature_.Get();
-    psoDesc.InputLayout = {inputElementDescs, 2};
-    psoDesc.VS = {vsBlob->GetBufferPointer(), vsBlob->GetBufferSize()};
-    psoDesc.PS = {psBlob->GetBufferPointer(), psBlob->GetBufferSize()};
+    GraphicsHelpers::SetMeshShaders(psoDesc, rootSignature_.Get(), {inputElementDescs, 2}, vsBlob.Get(), psBlob.Get());
     psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
     psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
     psoDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;

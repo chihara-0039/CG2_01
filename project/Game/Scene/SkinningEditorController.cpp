@@ -167,9 +167,7 @@ void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, Direct
     // ----------------------------------------------------------
     for (int i = -10; i <= 10; ++i) {
         // === X 方向に並ぶ縦線 (Z 方向に伸びる) ===
-        auto lineX = std::make_unique<Object3d>();
-        lineX->Initialize(object3dCommon);
-        lineX->SetModel(debugCubeModel_.get());
+        auto lineX = Object3d::Create(object3dCommon, debugCubeModel_.get());
         lineX->SetPosition({(float)i, 0.0f, 0.0f});
         lineX->SetScale({0.015f, 0.002f, 10.0f}); // 極細・薄い
         lineX->SetRotation({0.0f, 0.0f, 0.0f});
@@ -179,9 +177,7 @@ void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, Direct
         gridLines_.push_back(std::move(lineX));
 
         // === Z 方向に並ぶ横線 (X 方向に伸びる) ===
-        auto lineZ = std::make_unique<Object3d>();
-        lineZ->Initialize(object3dCommon);
-        lineZ->SetModel(debugCubeModel_.get());
+        auto lineZ = Object3d::Create(object3dCommon, debugCubeModel_.get());
         lineZ->SetPosition({0.0f, 0.0f, (float)i});
         lineZ->SetScale({10.0f, 0.002f, 0.015f});
         lineZ->SetRotation({0.0f, 0.0f, 0.0f});
@@ -1159,9 +1155,7 @@ void SkinningEditorController::ApplyPreviewModelChange(int index) {
         // OBJ を Model としてロードして Object3d にセット
         objPreviewModel_ = std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon_, dir, file, textureManager_));
 
-        objPreviewObject_ = std::make_unique<Object3d>();
-        objPreviewObject_->Initialize(object3dCommon_);
-        objPreviewObject_->SetModel(objPreviewModel_.get());
+        objPreviewObject_ = Object3d::Create(object3dCommon_, objPreviewModel_.get());
         objPreviewObject_->SetPosition({0.0f, 0.0f, 0.0f});
         objPreviewObject_->SetScale({1.0f, 1.0f, 1.0f});
         objPreviewObject_->SetRotation({0.0f, 0.0f, 0.0f});

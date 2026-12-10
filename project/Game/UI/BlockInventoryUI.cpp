@@ -35,19 +35,16 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
 
     tabWidth_ = panelWidth_ * (149.0f / 420.0f);
 
-    panelSprite_ = std::make_unique<Sprite>();
-    panelSprite_->Initialize(spriteCommon_, panelTextureHandle_);
+    panelSprite_ = Sprite::Create(spriteCommon_, panelTextureHandle_);
     panelSprite_->SetSize({panelWidth_, panelHeight_});
 
     // 2. 丸い青枠と金色の縁で、持ち出すパーツを示す
     focusTextureHandle_ = textureManager_->LoadTexture("Resources/UI/adventure/inventory-focus.png");
-    focusSprite_ = std::make_unique<Sprite>();
-    focusSprite_->Initialize(spriteCommon_, focusTextureHandle_);
+    focusSprite_ = Sprite::Create(spriteCommon_, focusTextureHandle_);
     focusSprite_->SetColor({1, 1, 1, 1});
 
-    quickGuideSprite_ = std::make_unique<Sprite>();
-    quickGuideSprite_->Initialize(spriteCommon_,
-                                  textureManager_->LoadTexture("Resources/UI/adventure/inventory-guide.png"));
+    quickGuideSprite_ =
+        Sprite::Create(spriteCommon_, textureManager_->LoadTexture("Resources/UI/adventure/inventory-guide.png"));
     quickGuideSprite_->SetSize({220, 70});
 
     // 3. ブロックボタンの設定 (2列の美しいグリッドレイアウト)
@@ -66,8 +63,7 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         btn.sprite->SetSize(sizeVec);
         const auto font = textureManager_->LoadTexture("Resources/UI/inventory/labels.png");
         for (int i = 0; i < 28; ++i) {
-            auto glyph = std::make_unique<Sprite>();
-            glyph->Initialize(spriteCommon_, font);
+            auto glyph = Sprite::Create(spriteCommon_, font);
             glyph->SetSize({8.0f, 14.0f});
             glyph->SetColor({.09f, .25f, .44f, 1});
             btn.textSprites.push_back(std::move(glyph));
@@ -76,8 +72,8 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         // カスタムパーツは3x3x3の各セルを立体表示する。
         if (customId >= 1 && customId <= 5) {
             for (int i = 0; i < 27; ++i) {
-                auto s = std::make_unique<Sprite>();
-                s->Initialize(spriteCommon_, textureManager_->LoadTexture("Resources/UI/inventory/part-voxel.png"));
+                auto s = Sprite::Create(spriteCommon_,
+                                        textureManager_->LoadTexture("Resources/UI/inventory/part-voxel.png"));
                 s->SetSize({14.0f, 14.0f}); // 1セルのサイズ: 10x10
                 btn.silhouetteSprites.push_back(std::move(s));
             }
@@ -87,8 +83,7 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         {
             uint32_t whiteTex = textureManager_->LoadTexture("Resources/UI/adventure/inventory-focus.png");
             for (int i = 0; i < 8; ++i) {
-                auto s = std::make_unique<Sprite>();
-                s->Initialize(spriteCommon_, whiteTex);
+                auto s = Sprite::Create(spriteCommon_, whiteTex);
                 s->SetSize({6.0f, 6.0f}); // ドットのサイズ: 6x6
                 btn.countSprites.push_back(std::move(s));
             }

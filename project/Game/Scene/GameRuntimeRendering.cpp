@@ -647,9 +647,8 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
         maxY = (std::max)(maxY, point.y);
     }
     if (!playerOcclusionMarker_) {
-        playerOcclusionMarker_ = std::make_unique<Sprite>();
-        playerOcclusionMarker_->Initialize(spriteCommon.get(),
-                                           textureManager->LoadTexture("Resources/UI/player-location.png"));
+        playerOcclusionMarker_ =
+            Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/player-location.png"));
     }
     const float uiScaleX = static_cast<float>(WinApp::kClientWidth) / WinApp::kWindowWidth;
     const float uiScaleY = static_cast<float>(WinApp::kClientHeight) / WinApp::kWindowHeight;

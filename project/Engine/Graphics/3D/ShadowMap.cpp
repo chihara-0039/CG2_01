@@ -1,4 +1,5 @@
 ﻿#include "ShadowMap.h"
+#include "GraphicsHelpers.h"
 #include <cassert>
 
 using namespace Microsoft::WRL;
@@ -72,13 +73,8 @@ void ShadowMap::Initialize(DirectXCommon *dxCommon, TextureManager *textureManag
 void ShadowMap::PreDraw(ID3D12GraphicsCommandList *commandList) {
     // 1. リソースバリアを張る（読み取り用から書き込み用へ）
     // 前のフレームでシェーダーが影を参照していた状態から、書き込みモードに切り替えます
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = resource_.Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    commandList->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList, resource_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                                D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
     // 2. レンダーターゲット（RTV）は使わず、DSVのみセットする
     // 第1引数を 0、第2引数を nullptr にするのがポイントです
@@ -98,11 +94,6 @@ void ShadowMap::PreDraw(ID3D12GraphicsCommandList *commandList) {
 // 影の深度マップを、通常描画のシェーダーから読める状態へ戻す。
 void ShadowMap::PostDraw(ID3D12GraphicsCommandList *commandList) {
     // 描画後は、リソースバリアを戻す（書き込み用から読み取り用へ）
-    D3D12_RESOURCE_BARRIER barrier = {};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Transition.pResource = resource_.Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    commandList->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList, resource_.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }

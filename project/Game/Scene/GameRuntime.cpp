@@ -525,21 +525,15 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
                                             {1.0f, 0.98f, 0.92f},
                                             {0.5f, -1.0f, 0.5f},
                                             1.08f}};
-            const auto lerp3 = [blend](const Vector3 &a, const Vector3 &b) {
-                return Vector3{a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend};
-            };
-            const auto lerp4 = [blend](const Vector4 &a, const Vector4 &b) {
-                return Vector4{a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend,
-                               a.w + (b.w - a.w) * blend};
-            };
+
             const EnvironmentKey &from = keys[keyIndex];
             const EnvironmentKey &to = keys[keyIndex + 1];
-            stageMap_.SetClearColor(lerp4(from.clear, to.clear));
-            stageMap_.SetLightColor(lerp3(from.lightColor, to.lightColor));
-            stageMap_.SetLightDirection(lerp3(from.lightDirection, to.lightDirection));
+            stageMap_.SetClearColor(Math::Lerp(from.clear, to.clear, blend));
+            stageMap_.SetLightColor(Math::Lerp(from.lightColor, to.lightColor, blend));
+            stageMap_.SetLightDirection(Math::Lerp(from.lightDirection, to.lightDirection, blend));
             stageMap_.SetLightIntensity(from.lightIntensity + (to.lightIntensity - from.lightIntensity) * blend);
-            gameplaySkyTint_ = lerp4(from.sky, to.sky);
-            particleManager->SetAmbientCloudColor(lerp4(from.cloud, to.cloud));
+            gameplaySkyTint_ = Math::Lerp(from.sky, to.sky, blend);
+            particleManager->SetAmbientCloudColor(Math::Lerp(from.cloud, to.cloud, blend));
         }
     } else {
         gameplayDayNightActive_ = false;

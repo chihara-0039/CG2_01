@@ -2,9 +2,7 @@
 #include <cstring>
 
 namespace {
-Vector3 Mix(const Vector3 &a, const Vector3 &b, float t) {
-    return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
-}
+using Math::Lerp;
 }
 
 // 短い上昇和音を合成し、星を受け取る明るい響きを作る。
@@ -34,7 +32,7 @@ Sound::SoundData StarGetPresentation::MakeChime() {
 // 注視点からカメラへの経路を検査し、地形の手前へ収まる割合を返す。
 float StarGetPresentation::ClearFraction(const StageMap &map, const Vector3 &target, const Vector3 &offset) {
     for (float t = .12f; t <= 1; t += .025f) {
-        const auto p = Mix(target, {target.x + offset.x, target.y + offset.y, target.z + offset.z}, t);
+        const auto p = Math::Lerp(target, {target.x + offset.x, target.y + offset.y, target.z + offset.z}, t);
         const auto *c = map.GetCell(static_cast<int>(std::floor(p.x + .5f)), static_cast<int>(std::floor(p.y + .5f)),
                                     static_cast<int>(std::floor(p.z + .5f)));
         if (c && c->isSolid && !c->isHidden && c->type != BlockType::MovingFloor) {
@@ -50,9 +48,7 @@ void StarGetPresentation::Begin(Object3dCommon *common, Player &player, const Ca
     if (!object_) {
         model_ = Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/star", "star.obj",
                                       common->GetTextureManager());
-        object_ = std::make_unique<Object3d>();
-        object_->Initialize(common);
-        object_->SetModel(model_.get());
+        object_ = Object3d::Create(common, model_.get());
         object_->SetEnableLighting(false);
         object_->SetColor({1.0f, .78f, .24f, 1});
         object_->SetEmissive(.25f);
@@ -113,9 +109,9 @@ void StarGetPresentation::Update(float time, Player &player, Camera &camera, con
         const Vector3 offset{std::sin(angle) * 6.0f, 2, std::cos(angle) * 6.0f};
         const float fraction = ClearFraction(map, target, offset);
         const Vector3 position =
-            Mix(cameraStart_,
-                {target.x + offset.x * fraction, target.y + offset.y * fraction, target.z + offset.z * fraction},
-                f.cameraBlend);
+            Math::Lerp(cameraStart_,
+                       {target.x + offset.x * fraction, target.y + offset.y * fraction, target.z + offset.z * fraction},
+                       f.cameraBlend);
         const Vector3 aim{target.x - position.x, target.y - position.y, target.z - position.z};
         camera.SetPosition(position);
         const Vector3 desired{-std::atan2(aim.y, std::hypot(aim.x, aim.z)), std::atan2(aim.x, aim.z), 0};
@@ -136,7 +132,7 @@ void StarGetPresentation::Update(float time, Player &player, Camera &camera, con
     const Vector3 trophy{foot_.x - (.72f * std::cos(facing) + .10f * std::sin(facing)) * modelScale,
                          foot_.y + 1.65f * modelScale + f.hop,
                          foot_.z + (.72f * std::sin(facing) - .10f * std::cos(facing)) * modelScale};
-    starPosition_ = Mix(source_, trophy, f.lift);
+    starPosition_ = Math::Lerp(source_, trophy, f.lift);
     object_->SetPosition(starPosition_);
     object_->SetRotation({.08f * std::sin(time * 3), angle + f.spin, .08f * std::sin(time * 4)});
     object_->SetScale({f.scale * .65f, f.scale * .65f, f.scale * .65f});

@@ -1,4 +1,5 @@
 ﻿#include "StageRenderer.h"
+#include "GraphicsHelpers.h"
 #include "BlockMaterialCatalog.h"
 #include "CellVisualCatalog.h"
 #include "SwitchColorCatalog.h"
@@ -134,16 +135,8 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
                                             object3dCommon_->GetTextureManager());
 
     // インスタンシング描画時に全インスタンスで共有する ViewProjection 定数バッファを作成する。
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = (sizeof(ViewProjectionMatrix) + 0xff) & ~0xff;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
+    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(ViewProjectionMatrix) + 0xff) & ~0xff);
 
     HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
@@ -239,14 +232,12 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
 
         // 3Dオブジェクトの作成
         for (int partIndex = 0; partIndex < partCount; ++partIndex) {
-            std::unique_ptr<Object3d> cloudPartObject = std::make_unique<Object3d>();
-            cloudPartObject->Initialize(object3dCommon_);
-            cloudPartObject->SetModel(UsesDioramaStyle(stageMap)
-                                          ? dioramaCloud_.get()
-                                          : bubbleModel_.get()); // 球体モデルを雲のパーツとして使用
-            cloudPartObject->SetEnableLighting(true);            // ライティングで立体感（ローポリ雲の綺麗な陰影）を出す
-            cloudPartObject->SetShininess(0.03f);                // テカらせない
-            cloudPartObject->SetMetallic(0.0f);                  // テカらせない
+            std::unique_ptr<Object3d> cloudPartObject = Object3d::Create(
+                object3dCommon_, UsesDioramaStyle(stageMap) ? dioramaCloud_.get()
+                                                            : bubbleModel_.get()); // 球体モデルを雲のパーツとして使用
+            cloudPartObject->SetEnableLighting(true); // ライティングで立体感（ローポリ雲の綺麗な陰影）を出す
+            cloudPartObject->SetShininess(0.03f);     // テカらせない
+            cloudPartObject->SetMetallic(0.0f);       // テカらせない
             cloudPartObject->SetEnvironmentCoefficient(0.0f);
             cloudPartObject->SetEmissive(0.25f);
 
@@ -270,26 +261,29 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
 // セルの種類と編集モードから、表示オブジェクトと更新対象の索引を構築する。
 void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
     // 所有中のモデルと更新先を一度だけ束ね、各セルは定義の番号で参照する。
-    const std::array<Model *, static_cast<size_t>(CellVisuals::ModelSource::Count)> models{{
-        nullptr, wallModel_.get(), ladderModel_.get(), bubbleModel_.get(), goalModel_.get(), doorModel_.get(),
-        pSwichModel_.get(), pBlockOnModel_.get(), crumbleModel_.get(), iceBlockModel_.get(), movingFloorModel_.get(),
-        keyModel_.get(), keyBlockModel_.get(), checkpointModel_.get(), spikeModel_.get(), onOffSwichModel_.get(),
-        onBlockModel_.get(), offBlockModel_.get(), collectibleKeyModel_.get()
-    }};
+    const std::array<Model *, static_cast<size_t>(CellVisuals::ModelSource::Count)> models{
+        {nullptr, wallModel_.get(), ladderModel_.get(), bubbleModel_.get(), goalModel_.get(), doorModel_.get(),
+         pSwichModel_.get(), pBlockOnModel_.get(), crumbleModel_.get(), iceBlockModel_.get(), movingFloorModel_.get(),
+         keyModel_.get(), keyBlockModel_.get(), checkpointModel_.get(), spikeModel_.get(), onOffSwichModel_.get(),
+         onBlockModel_.get(), offBlockModel_.get(), collectibleKeyModel_.get()}};
     using Tint = decltype(&StageRenderer::ApplyPartTint);
-    static constexpr std::array<Tint, 5> tints{{nullptr, &StageRenderer::ApplyPartTint,
-        &StageRenderer::ApplyBubbleTint, &StageRenderer::ApplySwitchTint, &StageRenderer::ApplyKeyTint}};
+    static constexpr std::array<Tint, 5> tints{{nullptr, &StageRenderer::ApplyPartTint, &StageRenderer::ApplyBubbleTint,
+                                                &StageRenderer::ApplySwitchTint, &StageRenderer::ApplyKeyTint}};
     using Register = void (*)(StageRenderer &, Object3d *, const Vector3 &, const Int3 &);
     static constexpr std::array<Register, 9> registrations{{
         nullptr,
         [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.wallObjects_.push_back(o); },
         [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.goalObjects_.push_back(o); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pSwitchObjects_.push_back({o,s,i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pBlockObjects_.push_back({o,s,i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.timedBlockInstances_.push_back({o,i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.crumblingFloorInstances_.push_back({o,i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.movingFloorInstances_.push_back({o,i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.enemyInstances_.push_back({o,i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pSwitchObjects_.push_back({o, s, i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pBlockObjects_.push_back({o, s, i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.timedBlockInstances_.push_back({o, i}); },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) {
+            r.crumblingFloorInstances_.push_back({o, i});
+        },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) {
+            r.movingFloorInstances_.push_back({o, i});
+        },
+        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.enemyInstances_.push_back({o, i}); },
     }};
 
     // ステージマップの全セルを走査して、ブロックがある場所に対応するモデルのオブジェクトを生成していく
@@ -339,12 +333,13 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                     source = *definition->alternate;
                 }
                 Model *model = source == CellVisuals::ModelSource::Terrain
-                                   ? ResolveTerrainModel(stageMap, *cell, {x,y,z})
+                                   ? ResolveTerrainModel(stageMap, *cell, {x, y, z})
                                    : models[static_cast<size_t>(source)];
-                const Vector3 base = definition->relativeScale ? blockScale_ : Vector3{1,1,1};
+                const Vector3 base = definition->relativeScale ? blockScale_ : Vector3{1, 1, 1};
                 const Vector3 scale{base.x * definition->scale, base.y * definition->scale, base.z * definition->scale};
                 const Vector3 rotation{0, definition->rotate ? cell->rotationY : 0, 0};
-                auto *object = CreateStageObject(model, position, scale, rotation, definition->material.value_or(cell->type));
+                auto *object =
+                    CreateStageObject(model, position, scale, rotation, definition->material.value_or(cell->type));
                 if (!object) {
                     continue;
                 }
@@ -355,9 +350,8 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                     std::invoke(tint, *this, stageMap, *cell, *object);
                 }
                 if (const auto record = registrations[static_cast<size_t>(definition->track)]) {
-                    record(*this, object, scale, {x,y,z});
+                    record(*this, object, scale, {x, y, z});
                 }
-
             }
         }
     }
@@ -367,16 +361,20 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
 void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Object3d &object) {
     if (cell.variant >= 1 && cell.variant <= 5) {
         if (const auto *part = map.GetCustomPart(cell.variant)) {
-            const bool miniatureBridge = cell.type == BlockType::Wall && UsesDioramaStyle(map) &&
-                                         cell.variant == 1 && part->name == "RUIN-BRIDGE";
-            object.SetColor(miniatureBridge ? Vector4{1,1,1,1} : Vector4{part->colorR,part->colorG,part->colorB,1});
+            const bool miniatureBridge = cell.type == BlockType::Wall && UsesDioramaStyle(map) && cell.variant == 1 &&
+                                         part->name == "RUIN-BRIDGE";
+            object.SetColor(miniatureBridge ? Vector4{1, 1, 1, 1}
+                                            : Vector4{part->colorR, part->colorG, part->colorB, 1});
         }
         return;
     }
-    struct VariantColor { BlockType type; int variant; Vector4 color; };
-    static constexpr std::array<VariantColor, 2> colors{{
-        {BlockType::Wall, 6, {1,.4f,.4f,1}}, {BlockType::Ladder, 7, {.4f,1,.4f,1}}
-    }};
+    struct VariantColor {
+        BlockType type;
+        int variant;
+        Vector4 color;
+    };
+    static constexpr std::array<VariantColor, 2> colors{
+        {{BlockType::Wall, 6, {1, .4f, .4f, 1}}, {BlockType::Ladder, 7, {.4f, 1, .4f, 1}}}};
     for (const auto &entry : colors) {
         if (entry.type == cell.type && entry.variant == cell.variant) {
             object.SetColor(entry.color);
@@ -390,14 +388,13 @@ void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Ob
     const int id = UnpackBubbleCustomId(cell.variant);
     if (id >= 1 && id <= 5) {
         if (const auto *part = map.GetCustomPart(id)) {
-            object.SetColor({part->colorR,part->colorG,part->colorB,1});
+            object.SetColor({part->colorR, part->colorG, part->colorB, 1});
         }
         return;
     }
-    static constexpr std::array<std::pair<BlockType, Vector4>, 2> colors{{
-        {BlockType::Wall, {1,.5f,.5f,.95f}}, {BlockType::Ladder, {.5f,1,.5f,.95f}}
-    }};
-    Vector4 color{1,1,1,.95f};
+    static constexpr std::array<std::pair<BlockType, Vector4>, 2> colors{
+        {{BlockType::Wall, {1, .5f, .5f, .95f}}, {BlockType::Ladder, {.5f, 1, .5f, .95f}}}};
+    Vector4 color{1, 1, 1, .95f};
     for (const auto &[type, value] : colors) {
         if (type == UnpackBubbleType(cell.variant)) {
             color = value;
@@ -416,10 +413,11 @@ void StageRenderer::ApplySwitchTint(const StageMap &map, const MapCell &cell, Ob
 
 // 収集鍵と旧ギミック鍵で異なる色・発光だけを選び、設定手順を共有する。
 void StageRenderer::ApplyKeyTint(const StageMap &, const MapCell &cell, Object3d &object) {
-    struct Appearance { Vector4 color; float emissive; };
-    static constexpr std::array<Appearance, 2> colors{{
-        {{.60f,.80f,1,1}, .02f}, {{1,.78f,.25f,1}, .12f}
-    }};
+    struct Appearance {
+        Vector4 color;
+        float emissive;
+    };
+    static constexpr std::array<Appearance, 2> colors{{{{.60f, .80f, 1, 1}, .02f}, {{1, .78f, .25f, 1}, .12f}}};
     const auto &appearance = colors[cell.variant == 1];
     object.SetColor(appearance.color);
     object.SetMetallic(.3f);
@@ -637,15 +635,7 @@ void StageRenderer::DrawShadow(const Matrix4x4 &lightVP) {
             }
 
             // Dirtyならキャッシュ内容をGPUバッファに転送する
-            if (group.isDirty) {
-                InstanceData *dataBegin = nullptr;
-                HRESULT hr = group.buffer->Map(0, nullptr, (void **)&dataBegin);
-                if (SUCCEEDED(hr)) {
-                    std::memcpy(dataBegin, group.instanceData.data(), sizeof(InstanceData) * numInstances);
-                    group.buffer->Unmap(0, nullptr);
-                }
-                group.isDirty = false; // 転送完了
-            }
+            UploadInstanceGroup(group, numInstances);
 
             // 5: InstanceBuffer (VS t2)
             commandList->SetGraphicsRootShaderResourceView(5, group.buffer->GetGPUVirtualAddress());
@@ -712,15 +702,7 @@ void StageRenderer::DrawTransparent() {
             }
 
             // Dirtyならキャッシュ内容をGPUバッファに転送する
-            if (group.isDirty) {
-                InstanceData *dataBegin = nullptr;
-                HRESULT hr = group.buffer->Map(0, nullptr, (void **)&dataBegin);
-                if (SUCCEEDED(hr)) {
-                    std::memcpy(dataBegin, group.instanceData.data(), sizeof(InstanceData) * numInstances);
-                    group.buffer->Unmap(0, nullptr);
-                }
-                group.isDirty = false; // 転送完了
-            }
+            UploadInstanceGroup(group, numInstances);
 
             // 3: Texture (PS t0)
             if (object3dCommon_->GetTextureManager()) {
@@ -791,15 +773,7 @@ void StageRenderer::Draw() {
             }
 
             // Dirtyならキャッシュ内容をGPUバッファに転送する
-            if (group.isDirty) {
-                InstanceData *dataBegin = nullptr;
-                HRESULT hr = group.buffer->Map(0, nullptr, (void **)&dataBegin);
-                if (SUCCEEDED(hr)) {
-                    std::memcpy(dataBegin, group.instanceData.data(), sizeof(InstanceData) * numInstances);
-                    group.buffer->Unmap(0, nullptr);
-                }
-                group.isDirty = false; // 転送完了
-            }
+            UploadInstanceGroup(group, numInstances);
 
             // 3: Texture (PS t0)
             if (object3dCommon_->GetTextureManager()) {
@@ -831,7 +805,8 @@ void StageRenderer::Draw() {
 }
 
 // 指定したモデルのインスタンス描画用バッファを取得、または必要に応じて作成する
-ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview, bool transparent) {
+ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview,
+                                                          bool transparent) {
     auto &cache = preview ? previewInstancedBuffers_ : transparent ? transparentInstancedBuffers_ : instancedBuffers_;
     auto &info = cache[model];
     // 既存のバッファがない、または必要なインスタンス数が現在の最大数を超える場合、新しいバッファを作成する
@@ -839,24 +814,16 @@ ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT num
         info.maxInstances = numInstances + 64;
 
         // D3D12_HEAP_PROPERTIES と D3D12_RESOURCE_DESC を使ってバッファを作成
-        D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                           D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-        D3D12_RESOURCE_DESC resDesc = {};
-        resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-        resDesc.Width = sizeof(InstanceData) * info.maxInstances;
-        resDesc.Height = 1;
-        resDesc.DepthOrArraySize = 1;
-        resDesc.MipLevels = 1;
-        resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-        resDesc.SampleDesc.Count = 1;
+        auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+        auto resDesc = GraphicsHelpers::BufferDescription(sizeof(InstanceData) * info.maxInstances);
 
         // 既存のバッファがある場合は解放する
         HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
             &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
             IID_PPV_ARGS(&info.buffer));
         if (FAILED(hr)) {
-            throw std::runtime_error(std::format("Stage instance buffer allocation failed: 0x{:08X}",
-                                                 static_cast<unsigned>(hr)));
+            throw std::runtime_error(
+                std::format("Stage instance buffer allocation failed: 0x{:08X}", static_cast<unsigned>(hr)));
         }
     }
     return info.buffer.Get();
@@ -1485,4 +1452,17 @@ Model *StageRenderer::ResolveTerrainModel(const StageMap &map, const MapCell &ce
         return wallModel_.get();
     }
     return cell.variant == 1 ? dioramaBridge_.get() : dioramaStone_.get();
+}
+
+// 影・通常・透過描画が共有するインスタンス転送。Map成否とDirty更新の規則を保つ。
+void StageRenderer::UploadInstanceGroup(RenderGroup &group, UINT count) {
+    if (group.isDirty) {
+        InstanceData *dataBegin = nullptr;
+        HRESULT hr = group.buffer->Map(0, nullptr, (void **)&dataBegin);
+        if (SUCCEEDED(hr)) {
+            std::memcpy(dataBegin, group.instanceData.data(), sizeof(InstanceData) * count);
+            group.buffer->Unmap(0, nullptr);
+        }
+        group.isDirty = false; // 転送完了
+    }
 }

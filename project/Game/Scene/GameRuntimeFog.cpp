@@ -68,8 +68,7 @@ void GameRuntime::BeginFogTrial() {
     playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
     player_->SetStageCollisionEnabled(true);
     blockInventory_.Initialize(0);
-    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    InitializeBlockControllers();
     isGoalReached_ = isGoalBlocked_ = isGamePaused_ = false;
     useFirstPersonCamera_ = false;
     objectiveGuideActive_ = false;

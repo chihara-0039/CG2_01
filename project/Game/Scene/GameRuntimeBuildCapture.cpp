@@ -57,8 +57,7 @@ void GameRuntime::BeginBuildTrial() {
     backupMap_ = stageMap_;
     stageRenderer_->BuildFromStageMap(stageMap_);
     blockInventory_.Initialize(0);
-    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    InitializeBlockControllers();
     player_->SetPosition({7, .5f, 3});
     // 箱庭全体を見回す視点。配置モードへ入っても注視点を維持する。
     gameplayCameraController_.SetFollowPlayerMode(false);
@@ -108,16 +107,10 @@ void GameRuntime::UpdateBuildTrial() {
         if (o.name.empty()) {
             o.name = "building";
         }
-        const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-        if (!output.empty()) {
-            o.directory = output;
-        }
         o.gifSeconds = static_cast<int>(duration);
-        if (!dxCommon->Recorder().Start(o)) {
-            PostQuitMessage(2);
+        if (!StartComparisonRecording(o)) {
             return;
         }
-        comparisonRecordingStarted_ = true;
     }
     if (shot == "collision") {
         const Int3 cursor{4, 0, 6};

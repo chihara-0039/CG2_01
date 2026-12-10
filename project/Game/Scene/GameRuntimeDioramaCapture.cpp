@@ -33,8 +33,7 @@ void GameRuntime::BeginDiorama() {
     stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
     playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
     blockInventory_.Initialize(0);
-    bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-    blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+    InitializeBlockControllers();
     blockInventoryUI_->SetSelectedBlockType(BlockType::Wall);
     blockInventoryUI_->SetSelectedCustomId(1);
     gameplayCameraController_.ConfigureDiorama();
@@ -73,15 +72,9 @@ void GameRuntime::UpdateDioramaCapture() {
         FrameRecorder::Options o;
         o.name = "diorama-ruins";
         o.gifSeconds = 15;
-        const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-        if (!output.empty()) {
-            o.directory = output;
-        }
-        if (!dxCommon->Recorder().Start(o)) {
-            PostQuitMessage(2);
+        if (!StartComparisonRecording(o)) {
             return;
         }
-        comparisonRecordingStarted_ = true;
         lock = !bubblePickupController_.AreAllPickupsCollected();
     }
     if (!isGoalReached_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
@@ -203,15 +196,9 @@ void GameRuntime::UpdateDioramaDetail(const std::string &shot) {
         FrameRecorder::Options o;
         o.name = "diorama-" + shot;
         o.gifSeconds = 10;
-        const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-        if (!output.empty()) {
-            o.directory = output;
-        }
-        if (!dxCommon->Recorder().Start(o)) {
-            PostQuitMessage(2);
+        if (!StartComparisonRecording(o)) {
             return;
         }
-        comparisonRecordingStarted_ = true;
     }
     if (!overview && rotation) {
         if (t < 6) {
@@ -380,15 +367,9 @@ void GameRuntime::UpdateComplexCapture() {
         FrameRecorder::Options o;
         o.name = "diorama-complex";
         o.gifSeconds = 15;
-        const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-        if (!output.empty()) {
-            o.directory = output;
-        }
-        if (!dxCommon->Recorder().Start(o)) {
-            PostQuitMessage(2);
+        if (!StartComparisonRecording(o)) {
             return;
         }
-        comparisonRecordingStarted_ = true;
     }
     if (t < 12) {
         const int group = static_cast<int>(t / 4), slot = group + 2;
@@ -456,15 +437,9 @@ void GameRuntime::UpdateComplexRouteCapture() {
         FrameRecorder::Options o;
         o.name = "diorama-complexroute";
         o.gifSeconds = 15;
-        const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-        if (!output.empty()) {
-            o.directory = output;
-        }
-        if (!dxCommon->Recorder().Start(o)) {
-            PostQuitMessage(2);
+        if (!StartComparisonRecording(o)) {
             return;
         }
-        comparisonRecordingStarted_ = true;
     }
     // Reframe smoothly before the high part enters the shot. No post-capture crop.
     const float cameraPhase = std::clamp((t - 8.5f) / 3.0f, 0.0f, 1.0f);

@@ -37,9 +37,9 @@ void GameRuntime::InitializeCaptureTools() {
 
     const char *captions[] = {"baseline", "bubble", "scan", "trial_hint", "recording"};
     for (int i = 0; i < 5; ++i) {
-        fogLabels_[i] = std::make_unique<Sprite>();
-        fogLabels_[i]->Initialize(spriteCommon.get(), textureManager->LoadTexture(std::string("Resources/UI/PR1_01/") +
-                                                                                  captions[i] + ".png"));
+        fogLabels_[i] =
+            Sprite::Create(spriteCommon.get(),
+                           textureManager->LoadTexture(std::string("Resources/UI/PR1_01/") + captions[i] + ".png"));
         fogLabels_[i]->SetPosition({36, 28});
         fogLabels_[i]->SetSize({1200, 130});
         fogLabels_[i]->Update();
@@ -47,23 +47,21 @@ void GameRuntime::InitializeCaptureTools() {
     fogLabels_[4]->SetPosition({1550, 30});
     fogLabels_[4]->SetSize({320, 65});
     fogLabels_[4]->Update();
-    scanMeter_ = std::make_unique<Sprite>();
-    scanMeter_->Initialize(spriteCommon.get(), 0);
+    scanMeter_ = Sprite::Create(spriteCommon.get(), 0);
     scanMeter_->SetPosition({38, 164});
     scanMeter_->SetColor({.12f, .85f, 1, 1});
     const auto comparison = CaptureEnvironment("CG2_COMPARE");
     for (int i = 0; i < 12; ++i) {
-        buildLabels_[i] = std::make_unique<Sprite>();
-        buildLabels_[i]->Initialize(
+        buildLabels_[i] = Sprite::Create(
             spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-" + std::to_string(i) + ".png"));
         buildLabels_[i]->SetPosition({20, 20});
         buildLabels_[i]->SetSize({950, 110});
         buildLabels_[i]->Update();
     }
     for (int i = 0; i < 2; ++i) {
-        buildCounts_[i] = std::make_unique<Sprite>();
-        buildCounts_[i]->Initialize(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-count-" +
-                                                                                    std::to_string(i) + ".png"));
+        buildCounts_[i] =
+            Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-count-" +
+                                                                           std::to_string(i) + ".png"));
         buildCounts_[i]->SetPosition({990, 25});
         buildCounts_[i]->SetSize({270, 65});
         buildCounts_[i]->Update();
@@ -101,8 +99,7 @@ void GameRuntime::InitializeCaptureTools() {
             stageRenderer_->BuildFromStageMap(stageMap_);
             stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
             playerBasePosition_.ApplyFromStageMap(stageMap_, player_.get());
-            bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-            blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+            InitializeBlockControllers();
             gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
             if (CaptureEnvironment("CG2_CINEMATIC_SHOT") == "arrival_transition") {
                 sceneManager_->ChangeScene(SceneType::StageSelect, *this);
@@ -170,8 +167,7 @@ void GameRuntime::InitializeCaptureTools() {
         stageEditorController_.ResetPlayerToStartCell(stageMap_, player_.get());
         gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
         blockInventory_.Initialize(0);
-        bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-        blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+        InitializeBlockControllers();
         RefreshGoalGuideTarget();
         startIntroPending_ = false;
         sceneManager_->ChangeScene(SceneType::GamePlay, *this);
@@ -394,13 +390,10 @@ void GameRuntime::UpdateCaptureTools() {
             options.gifSeconds = campaignShot == "motions"                                 ? 23
                                  : (campaignShot == "star" || campaignShot == "particles") ? 12
                                                                                            : 8;
-            const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-            options.directory = output.empty() ? "../generated/campaign-review" : output;
-            if (!dxCommon->Recorder().Start(options)) {
-                PostQuitMessage(2);
+            options.directory = "../generated/campaign-review";
+            if (!StartComparisonRecording(options)) {
                 return;
             }
-            comparisonRecordingStarted_ = true;
             // シーンや録画の準備時間を含めず、演出を撮る時間を確保する。
             comparisonStarted_ = std::chrono::steady_clock::now();
         }
@@ -591,15 +584,9 @@ void GameRuntime::UpdateCaptureTools() {
             FrameRecorder::Options options;
             options.name = "cinematic-" + cinematic;
             options.gifSeconds = 10;
-            const auto output = CaptureEnvironment("CG2_CAPTURE_DIR");
-            if (!output.empty()) {
-                options.directory = output;
-            }
-            if (!dxCommon->Recorder().Start(options)) {
-                PostQuitMessage(2);
+            if (!StartComparisonRecording(options)) {
                 return;
             }
-            comparisonRecordingStarted_ = true;
         }
         if (cinematic != "arrival" && cinematic != "arrival_transition" && cinematic != "title" &&
             cinematic != "headlamp" && cinematic != "occlusion" && cinematic != "expedition" &&
@@ -727,4 +714,18 @@ void GameRuntime::UpdateCaptureTools() {
         ImGui::End();
     }
 #endif
+}
+
+// 撮影ごとの設定を保ち、出力先・開始失敗・開始済み状態を共通に扱う。
+bool GameRuntime::StartComparisonRecording(FrameRecorder::Options options) {
+    const auto directory = CaptureEnvironment("CG2_CAPTURE_DIR");
+    if (!directory.empty()) {
+        options.directory = directory;
+    }
+    if (!dxCommon->Recorder().Start(options)) {
+        PostQuitMessage(2);
+        return false;
+    }
+    comparisonRecordingStarted_ = true;
+    return true;
 }

@@ -532,8 +532,7 @@ bool GameRuntime::UpdateStageSelect() {
             placeMouseWasDown_ = input->GetMouseState().buttons[0];
             useFirstPersonCamera_ = false;
             isGamePaused_ = false;
-            bubblePickupController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
-            blockPlacementController_.Initialize(&stageMap_, stageRenderer_.get(), &blockInventory_);
+            InitializeBlockControllers();
             isGoalReached_ = false;
             isGoalBlocked_ = false;
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();

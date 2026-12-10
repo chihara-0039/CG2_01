@@ -1,4 +1,5 @@
 ﻿#include "DirectXCommon.h"
+#include "GraphicsHelpers.h"
 #include "WinApp.h"
 #include "LifecycleTrace.h"
 #include "RuntimeDiagnostics.h"
@@ -598,14 +599,8 @@ void DirectXCommon::PreDraw(bool clearDepth) {
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
     // リソースバリア（Present -> RenderTarget）
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = swapChainResources_[backBufferIndex].Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    commandList_->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList_.Get(), swapChainResources_[backBufferIndex].Get(),
+                                D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     // RTV / DSV セット
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
@@ -676,14 +671,8 @@ void DirectXCommon::PostDraw() {
     recorder_.Prepare(device_.Get(), commandList_.Get(), swapChainResources_[backBufferIndex].Get());
 
     // リソースバリア（RenderTarget -> Present）
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = swapChainResources_[backBufferIndex].Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    commandList_->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(commandList_.Get(), swapChainResources_[backBufferIndex].Get(),
+                                D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 
     // コマンドクローズ & 実行
     if (performanceQueries_) {

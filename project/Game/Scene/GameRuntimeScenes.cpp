@@ -96,13 +96,7 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
                                     {1.0f, 0.91f, 0.72f},
                                     {-0.32f, -0.58f, -0.75f},
                                     1.18f}};
-    const auto lerp3 = [blend](const Vector3 &a, const Vector3 &b) {
-        return Vector3{a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend};
-    };
-    const auto lerp4 = [blend](const Vector4 &a, const Vector4 &b) {
-        return Vector4{a.x + (b.x - a.x) * blend, a.y + (b.y - a.y) * blend, a.z + (b.z - a.z) * blend,
-                       a.w + (b.w - a.w) * blend};
-    };
+
     // 4つのキーの間で補間する。最後のキーは最初のキーと同じ値なので、ループが途切れない。
     const EnvironmentKey &from = keys[keyIndex];
     const EnvironmentKey &to = keys[keyIndex + 1];
@@ -114,8 +108,8 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     const float sunWeight = std::clamp((sunAltitude + 0.10f) / 0.20f, 0.0f, 1.0f);
     const Vector3 sunDirection = {-std::cos(sunAngle) * 0.78f, -(std::max)(sunAltitude, 0.12f), -0.42f};
     const Vector3 moonDirection = {-std::cos(moonAngle) * 0.68f, -(std::max)(moonAltitude, 0.18f), 0.32f};
-    stageMap_.SetClearColor(lerp4(from.clear, to.clear));
-    const Vector3 celestialColor = lerp3(from.lightColor, to.lightColor);
+    stageMap_.SetClearColor(Math::Lerp(from.clear, to.clear, blend));
+    const Vector3 celestialColor = Math::Lerp(from.lightColor, to.lightColor, blend);
     const Vector3 celestialDirection = {moonDirection.x + (sunDirection.x - moonDirection.x) * sunWeight,
                                         moonDirection.y + (sunDirection.y - moonDirection.y) * sunWeight,
                                         moonDirection.z + (sunDirection.z - moonDirection.z) * sunWeight};
@@ -123,11 +117,11 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     stageMap_.SetLightColor(celestialColor);
     stageMap_.SetLightDirection(celestialDirection);
     stageMap_.SetLightIntensity(celestialIntensity);
-    gameplaySkyTint_ = lerp4(from.sky, to.sky);
+    gameplaySkyTint_ = Math::Lerp(from.sky, to.sky, blend);
 
     // 雲の色は、タイトルの昼夜サイクルが有効な場合のみ反映する。シーン遷移時に
     if (particleManager) {
-        Vector4 cloudColor = lerp4(from.cloud, to.cloud);
+        Vector4 cloudColor = Math::Lerp(from.cloud, to.cloud, blend);
         cloudColor.w = (std::min)(cloudColor.w * 1.65f, 0.80f);
         particleManager->SetAmbientCloudColor(cloudColor);
         particleManager->SetAmbientCloudLighting(celestialDirection, celestialColor, celestialIntensity,

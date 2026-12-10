@@ -35,9 +35,11 @@
 #include "HarborActionEditorChecks.h"
 #include "DataDrivenChecks.h"
 #include "FullDataDrivenChecks.h"
+#include "FunctionReuseChecks.h"
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    VerifyFunctionReuse();
     VerifyDataDrivenInventory();
     VerifyDataDrivenBlocks();
     VerifyDataDrivenGraphicsDefinitions();

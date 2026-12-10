@@ -16,9 +16,7 @@ void MapCursor::Initialize(Object3dCommon *object3dCommon) {
     cursorModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/choice", "choice.obj",
                                         object3dCommon_->GetTextureManager());
 
-    cursorObject_ = std::make_unique<Object3d>();
-    cursorObject_->Initialize(object3dCommon_);
-    cursorObject_->SetModel(cursorModel_.get());
+    cursorObject_ = Object3d::Create(object3dCommon_, cursorModel_.get());
 
     // ブロックより少し小さくし、選択中セルが見やすいようにする。
     cursorObject_->SetScale({0.5f, 0.5f, 0.5f});

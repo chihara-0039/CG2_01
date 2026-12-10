@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <memory>
 #include "Object3dCommon.h"
 #include "Model.h"
 #include "MyMath.h"
@@ -27,6 +28,9 @@ struct Material {
 // signature state are owned by Object3dCommon.
 class Object3d {
   public:
+    // 生成と初期化を一組にし、未初期化の描画部品を呼出側へ渡さない。
+    static std::unique_ptr<Object3d> Create(Object3dCommon *common, Model *model);
+
     // Creates constant buffers and writes default material values.
     void Initialize(Object3dCommon *object3dCommon);
     // 一括描画では個別のGPU定数バッファを作らず、CPU側の値だけを保持する。

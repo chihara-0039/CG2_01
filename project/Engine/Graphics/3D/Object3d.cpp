@@ -1,4 +1,5 @@
 ﻿#include "Object3d.h"
+#include "GraphicsHelpers.h"
 #include "TextureManager.h" // GetSrvHandleGPUを使うために必要
 #include <cassert>
 #include <stdexcept>
@@ -34,16 +35,8 @@ void Object3d::Initialize(Object3dCommon *object3dCommon) {
     auto device = object3dCommon_->GetDxCommon()->GetDevice();
 
     // Transform Buffer
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = (sizeof(TransformationMatrix) + 0xff) & ~0xff;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
+    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(TransformationMatrix) + 0xff) & ~0xff);
 
     HRESULT hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
         D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&transformationResource_));
@@ -147,4 +140,12 @@ void Object3d::DrawShadow(const Matrix4x4 &lightViewProjection) {
 
     // モデル（頂点バッファ）の描画。引数に commandList が必要です
     model_->Draw(commandList);
+}
+
+// 共通の初期化手順で生成し、呼出側へ所有権を渡す。
+std::unique_ptr<Object3d> Object3d::Create(Object3dCommon *common, Model *model) {
+    auto object = std::make_unique<Object3d>();
+    object->Initialize(common);
+    object->SetModel(model);
+    return object;
 }

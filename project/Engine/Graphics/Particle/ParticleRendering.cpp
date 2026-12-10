@@ -1,4 +1,5 @@
 ﻿#include "ParticleManager.h"
+#include "GraphicsHelpers.h"
 #include "ParticleRenderCatalog.h"
 #include "ParticleBillboard.h"
 #include "IParticleCollisionWorld.h"
@@ -26,42 +27,13 @@ constexpr uint32_t ToRootIndex(GPUParticleComputeRoot root) {
     return static_cast<uint32_t>(root);
 }
 
-// GPUリソースの用途に合うヒープ属性を組み立てる。
-D3D12_HEAP_PROPERTIES MakeHeapProperties(D3D12_HEAP_TYPE type) {
-    D3D12_HEAP_PROPERTIES heapProps = {};
-    heapProps.Type = type;
-    heapProps.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-    heapProps.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-    heapProps.CreationNodeMask = 1;
-    heapProps.VisibleNodeMask = 1;
-    return heapProps;
-}
-
-// バッファのサイズと用途から、リソース記述を組み立てる。
-D3D12_RESOURCE_DESC MakeBufferDesc(UINT64 width, D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE) {
-    D3D12_RESOURCE_DESC desc = {};
-    desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    desc.Width = width;
-    desc.Height = 1;
-    desc.DepthOrArraySize = 1;
-    desc.MipLevels = 1;
-    desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    desc.SampleDesc.Count = 1;
-    desc.Flags = flags;
-    return desc;
-}
-
-UINT64 AlignConstantBufferSize(size_t size) {
-    return (static_cast<UINT64>(size) + 0xff) & ~0xffull;
-}
-
 // 指定サイズのGPUバッファを作成し、利用可能な状態で返す。
 ComPtr<ID3D12Resource> CreateBufferResource(ID3D12Device *device, D3D12_HEAP_TYPE heapType, UINT64 byteSize,
                                             D3D12_RESOURCE_STATES initialState,
                                             D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE) {
 
-    auto heapProps = MakeHeapProperties(heapType);
-    auto desc = MakeBufferDesc(byteSize, flags);
+    auto heapProps = GraphicsHelpers::HeapProperties(heapType);
+    auto desc = GraphicsHelpers::BufferDescription(byteSize, flags);
 
     ComPtr<ID3D12Resource> resource;
     HRESULT hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr,
@@ -108,13 +80,16 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
         group.cylinderInstanceCount = 0;
 
         // グループごとの出力先を束ね、粒子の描画方式だけで参照先を選ぶ。
-        struct Batch { uint32_t *count; uint32_t *groupCount; InstanceData *data; };
-        const std::array<Batch, 4> batches{{
-            {&planeInstanceCount_, &group.planeInstanceCount, instancingDataMapped_},
-            {&cloudInstanceCount_, &group.cloudInstanceCount, cloudInstancingDataMapped_},
-            {&ringInstanceCount_, &group.ringInstanceCount, ringInstancingDataMapped_},
-            {&cylinderInstanceCount_, &group.cylinderInstanceCount, cylinderInstancingDataMapped_}
-        }};
+        struct Batch {
+            uint32_t *count;
+            uint32_t *groupCount;
+            InstanceData *data;
+        };
+        const std::array<Batch, 4> batches{
+            {{&planeInstanceCount_, &group.planeInstanceCount, instancingDataMapped_},
+             {&cloudInstanceCount_, &group.cloudInstanceCount, cloudInstancingDataMapped_},
+             {&ringInstanceCount_, &group.ringInstanceCount, ringInstancingDataMapped_},
+             {&cylinderInstanceCount_, &group.cylinderInstanceCount, cylinderInstancingDataMapped_}}};
         // 透過粒子は奥から描く。作業領域を再利用し、奥行きの再計算も避ける。
         drawOrder_.Build(group.particles, viewMatrix);
         for (const auto &entry : drawOrder_.Entries()) {
@@ -140,12 +115,11 @@ void ParticleManager::BuildInstanceData(const Matrix4x4 &viewMatrix, const Matri
                     {cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2]});
                 rotation = 0;
             }
-            Matrix4x4 worldMat =
-                useBillboard
-                    ? ParticleBillboard::World(particle.transform.scale, rotation, particleBillboard,
-                                               particle.transform.translate)
-                    : Math::MakeAffineMatrix(particle.transform.scale, particle.transform.rotate,
-                                             particle.transform.translate);
+            Matrix4x4 worldMat = useBillboard
+                                     ? ParticleBillboard::World(particle.transform.scale, rotation, particleBillboard,
+                                                                particle.transform.translate)
+                                     : Math::MakeAffineMatrix(particle.transform.scale, particle.transform.rotate,
+                                                              particle.transform.translate);
             Matrix4x4 wvp = Math::Multiply(worldMat, viewProjection);
 
             instancingData[index].WVP = wvp;
@@ -335,10 +309,8 @@ void ParticleManager::CreatePipelineState() {
     assert(primitivePsBlob != nullptr && "Primitive PS Compile Failed");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-    psoDesc.pRootSignature = rootSignature_.Get();
-    psoDesc.InputLayout = {inputLayout, _countof(inputLayout)};
-    psoDesc.VS = {vsBlob->GetBufferPointer(), vsBlob->GetBufferSize()};
-    psoDesc.PS = {psBlob->GetBufferPointer(), psBlob->GetBufferSize()};
+    GraphicsHelpers::SetMeshShaders(psoDesc, rootSignature_.Get(), {inputLayout, _countof(inputLayout)}, vsBlob.Get(),
+                                    psBlob.Get());
 
     // ブレンド設定 (加算合成)
     auto &blend = psoDesc.BlendState.RenderTarget[0];
@@ -423,15 +395,16 @@ void ParticleManager::CreateGPUParticleResources() {
         CreateBufferResource(device, D3D12_HEAP_TYPE_DEFAULT, sizeof(uint32_t) * kMaxGPUParticles,
                              D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
-    perViewResource_ = CreateBufferResource(device, D3D12_HEAP_TYPE_UPLOAD, AlignConstantBufferSize(sizeof(PerView)),
-                                            D3D12_RESOURCE_STATE_GENERIC_READ);
+    perViewResource_ =
+        CreateBufferResource(device, D3D12_HEAP_TYPE_UPLOAD, GraphicsHelpers::ConstantBufferSize(sizeof(PerView)),
+                             D3D12_RESOURCE_STATE_GENERIC_READ);
     perViewResource_->Map(0, nullptr, reinterpret_cast<void **>(&perViewData_));
     perViewData_->viewProjection = Math::MakeIdentity4x4();
     perViewData_->billboardMatrix = Math::MakeIdentity4x4();
 
-    gpuParticleEmitterResource_ =
-        CreateBufferResource(device, D3D12_HEAP_TYPE_UPLOAD, AlignConstantBufferSize(sizeof(GPUParticleEmitterSphere)),
-                             D3D12_RESOURCE_STATE_GENERIC_READ);
+    gpuParticleEmitterResource_ = CreateBufferResource(
+        device, D3D12_HEAP_TYPE_UPLOAD, GraphicsHelpers::ConstantBufferSize(sizeof(GPUParticleEmitterSphere)),
+        D3D12_RESOURCE_STATE_GENERIC_READ);
     gpuParticleEmitterResource_->Map(0, nullptr, reinterpret_cast<void **>(&gpuParticleEmitterData_));
     gpuParticleEmitter_.translate = {0.0f, 0.0f, 0.0f};
     gpuParticleEmitter_.radius = 1.0f;
@@ -439,9 +412,9 @@ void ParticleManager::CreateGPUParticleResources() {
     gpuParticleEmitter_.frequency = kGPUParticleEmitFrequency;
     *gpuParticleEmitterData_ = gpuParticleEmitter_;
 
-    gpuParticlePerFrameResource_ =
-        CreateBufferResource(device, D3D12_HEAP_TYPE_UPLOAD, AlignConstantBufferSize(sizeof(GPUParticlePerFrame)),
-                             D3D12_RESOURCE_STATE_GENERIC_READ);
+    gpuParticlePerFrameResource_ = CreateBufferResource(
+        device, D3D12_HEAP_TYPE_UPLOAD, GraphicsHelpers::ConstantBufferSize(sizeof(GPUParticlePerFrame)),
+        D3D12_RESOURCE_STATE_GENERIC_READ);
     gpuParticlePerFrameResource_->Map(0, nullptr, reinterpret_cast<void **>(&gpuParticlePerFrameData_));
     *gpuParticlePerFrameData_ = gpuParticlePerFrame_;
 }
@@ -546,19 +519,7 @@ void ParticleManager::EmitGPUParticles() {
     }
 
     auto commandList = dxCommon_->GetCommandList();
-    TransitionGPUParticleResource(D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    commandList->SetComputeRootSignature(initializeParticleRootSignature_.Get());
-    commandList->SetPipelineState(emitParticlePipelineState_.Get());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::ParticlesUAV),
-                                                   gpuParticleResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListIndexUAV),
-                                                   gpuParticleFreeListIndexResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::EmitterCBV),
-                                                  gpuParticleEmitterResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::PerFrameCBV),
-                                                  gpuParticlePerFrameResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListUAV),
-                                                   gpuParticleFreeListResource_->GetGPUVirtualAddress());
+    BindParticleCompute(commandList, emitParticlePipelineState_.Get());
     commandList->Dispatch(1, 1, 1);
 
     D3D12_RESOURCE_BARRIER barrier = {};
@@ -580,19 +541,7 @@ void ParticleManager::UpdateGPUParticles() {
     }
 
     auto commandList = dxCommon_->GetCommandList();
-    TransitionGPUParticleResource(D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    commandList->SetComputeRootSignature(initializeParticleRootSignature_.Get());
-    commandList->SetPipelineState(updateParticlePipelineState_.Get());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::ParticlesUAV),
-                                                   gpuParticleResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListIndexUAV),
-                                                   gpuParticleFreeListIndexResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::EmitterCBV),
-                                                  gpuParticleEmitterResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::PerFrameCBV),
-                                                  gpuParticlePerFrameResource_->GetGPUVirtualAddress());
-    commandList->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListUAV),
-                                                   gpuParticleFreeListResource_->GetGPUVirtualAddress());
+    BindParticleCompute(commandList, updateParticlePipelineState_.Get());
     commandList->Dispatch(1, 1, 1);
 }
 
@@ -644,32 +593,7 @@ void ParticleManager::CreateMesh() {
     };
 
     planeVertexCount_ = static_cast<uint32_t>(_countof(vertices));
-    UINT size = sizeof(vertices);
-
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = size;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
-
-    HRESULT hr = dxCommon_->GetDevice()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                                                 D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                                 IID_PPV_ARGS(&vertexBuffer_));
-    assert(SUCCEEDED(hr));
-
-    VertexData *data = nullptr;
-    vertexBuffer_->Map(0, nullptr, (void **)&data);
-    memcpy(data, vertices, size);
-    vertexBuffer_->Unmap(0, nullptr);
-
-    vertexBufferView_.BufferLocation = vertexBuffer_->GetGPUVirtualAddress();
-    vertexBufferView_.SizeInBytes = size;
-    vertexBufferView_.StrideInBytes = sizeof(VertexData);
+    CreateMeshBuffer(vertices, vertexBuffer_, vertexBufferView_);
 }
 
 // リング状のパーティクル形状を頂点列へ展開する。
@@ -707,32 +631,7 @@ void ParticleManager::CreateRingMesh() {
     }
 
     ringVertexCount_ = static_cast<uint32_t>(vertices.size());
-    UINT size = static_cast<UINT>(sizeof(VertexData) * vertices.size());
-
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = size;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
-
-    HRESULT hr = dxCommon_->GetDevice()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                                                 D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                                 IID_PPV_ARGS(&ringVertexBuffer_));
-    assert(SUCCEEDED(hr));
-
-    VertexData *data = nullptr;
-    ringVertexBuffer_->Map(0, nullptr, (void **)&data);
-    memcpy(data, vertices.data(), size);
-    ringVertexBuffer_->Unmap(0, nullptr);
-
-    ringVertexBufferView_.BufferLocation = ringVertexBuffer_->GetGPUVirtualAddress();
-    ringVertexBufferView_.SizeInBytes = size;
-    ringVertexBufferView_.StrideInBytes = sizeof(VertexData);
+    CreateMeshBuffer(vertices, ringVertexBuffer_, ringVertexBufferView_);
 }
 
 // 円柱状のパーティクル形状を頂点列へ展開する。
@@ -771,30 +670,22 @@ void ParticleManager::CreateCylinderMesh() {
     }
 
     cylinderVertexCount_ = static_cast<uint32_t>(vertices.size());
-    UINT size = static_cast<UINT>(sizeof(VertexData) * vertices.size());
+    CreateMeshBuffer(vertices, cylinderVertexBuffer_, cylinderVertexBufferView_);
+}
 
-    D3D12_HEAP_PROPERTIES heapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                       D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
-    D3D12_RESOURCE_DESC resDesc = {};
-    resDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resDesc.Width = size;
-    resDesc.Height = 1;
-    resDesc.DepthOrArraySize = 1;
-    resDesc.MipLevels = 1;
-    resDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resDesc.SampleDesc.Count = 1;
-
-    HRESULT hr = dxCommon_->GetDevice()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
-                                                                 D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                                 IID_PPV_ARGS(&cylinderVertexBuffer_));
-    assert(SUCCEEDED(hr));
-
-    VertexData *data = nullptr;
-    cylinderVertexBuffer_->Map(0, nullptr, (void **)&data);
-    memcpy(data, vertices.data(), size);
-    cylinderVertexBuffer_->Unmap(0, nullptr);
-
-    cylinderVertexBufferView_.BufferLocation = cylinderVertexBuffer_->GetGPUVirtualAddress();
-    cylinderVertexBufferView_.SizeInBytes = size;
-    cylinderVertexBufferView_.StrideInBytes = sizeof(VertexData);
+// 発生・更新カーネルが共有する、粒子・空きリスト・定数の接続。
+void ParticleManager::BindParticleCompute(ID3D12GraphicsCommandList *commands, ID3D12PipelineState *pipeline) {
+    TransitionGPUParticleResource(D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    commands->SetComputeRootSignature(initializeParticleRootSignature_.Get());
+    commands->SetPipelineState(pipeline);
+    commands->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::ParticlesUAV),
+                                                gpuParticleResource_->GetGPUVirtualAddress());
+    commands->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListIndexUAV),
+                                                gpuParticleFreeListIndexResource_->GetGPUVirtualAddress());
+    commands->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::EmitterCBV),
+                                               gpuParticleEmitterResource_->GetGPUVirtualAddress());
+    commands->SetComputeRootConstantBufferView(ToRootIndex(GPUParticleComputeRoot::PerFrameCBV),
+                                               gpuParticlePerFrameResource_->GetGPUVirtualAddress());
+    commands->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListUAV),
+                                                gpuParticleFreeListResource_->GetGPUVirtualAddress());
 }

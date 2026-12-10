@@ -60,9 +60,7 @@ void StageSelect::Initialize(Object3dCommon *common, Input *input, int startInde
     std::mt19937 rng(3911);
     std::uniform_real_distribution<float> scatter(-14, 14);
     for (int i = 0; i < 8; ++i) {
-        auto cloud = std::make_unique<Object3d>();
-        cloud->Initialize(common);
-        cloud->SetModel(skyCloudModel_.get());
+        auto cloud = Object3d::Create(common, skyCloudModel_.get());
         cloud->SetEnableLighting(false);
         cloud->SetScale({2.0f + i * .12f, .7f, 2.0f});
         cloud->SetColor({.86f, .91f, .95f, 1});

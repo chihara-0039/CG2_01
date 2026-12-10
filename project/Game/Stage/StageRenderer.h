@@ -216,7 +216,7 @@ class StageRenderer {
 
     // StructuredBuffer を動的に生成・取得するヘルパー
     ID3D12Resource *GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview = false,
-                                             bool transparent = false);
+                                               bool transparent = false);
 
     // --- 高速インスタンシング描画用グループ管理構造とメソッド ---
   public:
@@ -243,6 +243,7 @@ class StageRenderer {
     // オブジェクトの生ポインタから、renderGroups_ 内の [グループインデックス, インスタンスインデックス] を高速に引くためのマップ
     std::unordered_map<Object3d *, std::pair<size_t, size_t>> objectToInstanceMap_;
 
+    static void UploadInstanceGroup(RenderGroup &group, UINT count);
     void BuildRenderGroups();
     void BuildPreviewRenderGroups();
     void MarkDirty(Object3d *obj);

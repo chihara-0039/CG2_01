@@ -5,9 +5,7 @@
 
 // GPU資源から独立した姿勢計算。通常再生とブレンド再生で同じ補間規則を使う。
 namespace MotionSampling {
-inline Vector3 Lerp(const Vector3 &a, const Vector3 &b, float rate) {
-    return {a.x + (b.x - a.x) * rate, a.y + (b.y - a.y) * rate, a.z + (b.z - a.z) * rate};
-}
+using Math::Lerp;
 
 // 逆再生も同じ周期へ収め、不正な時間・長さは先頭の姿勢へ戻す。
 inline float LoopTime(float time, float duration) {

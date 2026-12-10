@@ -2,6 +2,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 #include <vector>
+#include <span>
 #include <list>
 #include <string>
 #include <unordered_map>
@@ -368,6 +369,12 @@ class ParticleManager {
     void CreateCylinderMesh();
     void EmitStormRainSplash(const Vector3 &pos, const Vector4 &color);
     void EmitSnowImpact(const Vector3 &pos, const Vector4 &color);
+    void CreateUploadBuffer(UINT bytes, Microsoft::WRL::ComPtr<ID3D12Resource> &buffer);
+    void CreateInstanceBuffer(Microsoft::WRL::ComPtr<ID3D12Resource> &buffer, InstanceData *&mapped,
+                              D3D12_VERTEX_BUFFER_VIEW &view);
+    void CreateMeshBuffer(std::span<const VertexData> vertices, Microsoft::WRL::ComPtr<ID3D12Resource> &buffer,
+                          D3D12_VERTEX_BUFFER_VIEW &view);
+    void BindParticleCompute(ID3D12GraphicsCommandList *commands, ID3D12PipelineState *pipeline);
     void CreateGPUParticleResources();
     void CreateGPUParticlePipeline();
     void InitializeGPUParticles();

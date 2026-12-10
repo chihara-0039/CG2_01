@@ -44,13 +44,6 @@ float Clamp01(float value) {
     return std::max(0.0f, std::min(1.0f, value));
 }
 
-float LerpFloat(float start, float end, float rate) {
-    return start + (end - start) * rate;
-}
-
-Vector3 LerpVector3(const Vector3 &start, const Vector3 &end, float rate) {
-    return {LerpFloat(start.x, end.x, rate), LerpFloat(start.y, end.y, rate), LerpFloat(start.z, end.z, rate)};
-}
 
 // 関節の基準姿勢から、アニメーションの初期キーフレームを作る。
 JointKeyframe MakeRestKeyframe(const Joint &joint) {
@@ -226,8 +219,8 @@ void SkinnedModel::ApplyMotionBlend(int fromMotionIndex, int toMotionIndex, floa
         const auto poseB = MotionSampling::SampleJoint(toMotion, joints_[jointIndex], jointIndex, toTime);
         auto &joint = joints_[jointIndex];
 
-        joint.translation = LerpVector3(poseA.translation, poseB.translation, rate);
-        joint.scale = LerpVector3(poseA.scale, poseB.scale, rate);
+        joint.translation = Math::Lerp(poseA.translation, poseB.translation, rate);
+        joint.scale = Math::Lerp(poseA.scale, poseB.scale, rate);
 
         Quaternion rotA = poseA.isQuaternion ? poseA.rotationQuat : Math::MakeQuaternionFromEuler(poseA.rotation);
         Quaternion rotB = poseB.isQuaternion ? poseB.rotationQuat : Math::MakeQuaternionFromEuler(poseB.rotation);

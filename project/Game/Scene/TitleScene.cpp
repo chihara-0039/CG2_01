@@ -18,9 +18,7 @@ void TitleScene::Initialize(GameRuntime &game) {
     Object3dCommon *object3dCommon = game.GetObject3dCommon();
     titleModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/title", "title.obj",
                                        object3dCommon->GetTextureManager());
-    titleObject_ = std::make_unique<Object3d>();
-    titleObject_->Initialize(object3dCommon);
-    titleObject_->SetModel(titleModel_.get());
+    titleObject_ = Object3d::Create(object3dCommon, titleModel_.get());
     titleObject_->SetEnableLighting(true);
     titleObject_->SetColor({1.0f, 0.93f, 0.68f, 1.0f});
     titleObject_->SetShininess(0.72f);
@@ -30,17 +28,13 @@ void TitleScene::Initialize(GameRuntime &game) {
     titleObject_->SetScale({1.5f, 1.5f, 1.5f});
 
     // 同じ立体文字を少し奥へずらして描き、青空でも読めるドロップシャドウにする。
-    titleShadowObject_ = std::make_unique<Object3d>();
-    titleShadowObject_->Initialize(object3dCommon);
-    titleShadowObject_->SetModel(titleModel_.get());
+    titleShadowObject_ = Object3d::Create(object3dCommon, titleModel_.get());
     titleShadowObject_->SetEnableLighting(false);
     titleShadowObject_->SetColor({0.055f, 0.09f, 0.20f, 1.0f});
 
     pressSpaceModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/UI/pressSpace", "pressSpace.obj",
                                             object3dCommon->GetTextureManager());
-    pressSpaceObject_ = std::make_unique<Object3d>();
-    pressSpaceObject_->Initialize(object3dCommon);
-    pressSpaceObject_->SetModel(pressSpaceModel_.get());
+    pressSpaceObject_ = Object3d::Create(object3dCommon, pressSpaceModel_.get());
     pressSpaceObject_->SetEnableLighting(false);
     pressSpaceObject_->SetColor({0.88f, 0.96f, 1.0f, 1.0f});
 
@@ -52,23 +46,17 @@ void TitleScene::Initialize(GameRuntime &game) {
                                      object3dCommon->GetTextureManager());
     moonModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/moon", "moon.obj",
                                       object3dCommon->GetTextureManager());
-    sunObject_ = std::make_unique<Object3d>();
-    sunObject_->Initialize(object3dCommon);
-    sunObject_->SetModel(sunModel_.get());
+    sunObject_ = Object3d::Create(object3dCommon, sunModel_.get());
     sunObject_->SetEnableLighting(false);
     sunObject_->SetColor({1.0f, 0.62f, 0.08f, 1.0f});
     sunObject_->SetEmissive(8.5f);
 
-    moonObject_ = std::make_unique<Object3d>();
-    moonObject_->Initialize(object3dCommon);
-    moonObject_->SetModel(moonModel_.get());
+    moonObject_ = Object3d::Create(object3dCommon, moonModel_.get());
     moonObject_->SetEnableLighting(false);
     moonObject_->SetColor({0.42f, 0.66f, 1.0f, 1.0f});
     moonObject_->SetEmissive(3.6f);
     for (size_t i = 0; i < decorationStars_.size(); ++i) {
-        decorationStars_[i] = std::make_unique<Object3d>();
-        decorationStars_[i]->Initialize(object3dCommon);
-        decorationStars_[i]->SetModel(decorationStarModel_.get());
+        decorationStars_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
         decorationStars_[i]->SetEnableLighting(true);
         decorationStars_[i]->SetColor(i % 2 == 0 ? Vector4{1.0f, 0.90f, 0.48f, 1.0f}
                                                  : Vector4{0.72f, 0.90f, 1.0f, 1.0f});
@@ -90,9 +78,7 @@ void TitleScene::Initialize(GameRuntime &game) {
 
     // 飛び回る装飾星とは別に、夜だけ見える小さな遠景星を用意する。
     for (size_t i = 0; i < backgroundStars_.size(); ++i) {
-        backgroundStars_[i] = std::make_unique<Object3d>();
-        backgroundStars_[i]->Initialize(object3dCommon);
-        backgroundStars_[i]->SetModel(decorationStarModel_.get());
+        backgroundStars_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
         backgroundStars_[i]->SetEnableLighting(false);
         backgroundStars_[i]->SetColor(i % 3 == 0 ? Vector4{0.62f, 0.78f, 1.0f, 1.0f}
                                                  : Vector4{1.0f, 0.91f, 0.62f, 1.0f});
@@ -102,9 +88,7 @@ void TitleScene::Initialize(GameRuntime &game) {
 
     // タイトルが所定位置へ到着した瞬間だけ、交差する二本の星型フレアを走らせる。
     for (size_t i = 0; i < titleFlares_.size(); ++i) {
-        titleFlares_[i] = std::make_unique<Object3d>();
-        titleFlares_[i]->Initialize(object3dCommon);
-        titleFlares_[i]->SetModel(decorationStarModel_.get());
+        titleFlares_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
         titleFlares_[i]->SetEnableLighting(false);
         titleFlares_[i]->SetColor(i == 0 ? Vector4{1.0f, 0.72f, 0.16f, 1.0f} : Vector4{0.42f, 0.78f, 1.0f, 1.0f});
         titleFlares_[i]->SetEmissive(4.5f);

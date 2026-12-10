@@ -1,4 +1,5 @@
 ﻿#include "PostProcessRenderer.h"
+#include "GraphicsHelpers.h"
 #include "externals/imgui/imgui.h"
 #include <DirectXTex.h>
 #include <cassert>
@@ -190,8 +191,7 @@ void PostProcessRenderer::Initialize(DirectXCommon *dxCommon, const Vector4 &cle
     //    Upload ヒープで CPU から毎フレーム書き換え可能にする
     //    サイズは 256バイト境界にアライン (D3D12 の制約)
     // ----------------------------------------------------------
-    D3D12_HEAP_PROPERTIES cbHeapProps = {D3D12_HEAP_TYPE_UPLOAD, D3D12_CPU_PAGE_PROPERTY_UNKNOWN,
-                                         D3D12_MEMORY_POOL_UNKNOWN, 1, 1};
+    auto cbHeapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     D3D12_RESOURCE_DESC cbResDesc{};
     cbResDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
     cbResDesc.Width = (sizeof(VignetteParams) + 0xff) & ~0xff; // 256バイトアライン
@@ -296,14 +296,8 @@ void PostProcessRenderer::BeginRender(ID3D12GraphicsCommandList *cmdList, Direct
 // ==========================================================
 void PostProcessRenderer::EndRender(ID3D12GraphicsCommandList *cmdList) {
     // コピーパスでシェーダーからサンプリングするために状態を遷移させる
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = renderTexture_.Get();
-    barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-    barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    cmdList->ResourceBarrier(1, &barrier);
+    GraphicsHelpers::Transition(cmdList, renderTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET,
+                                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     renderTextureState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 }
 
@@ -324,14 +318,8 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
     const auto &effect = PostEffects::Catalog[effectIndex];
     const bool usesDepth = effect.usesDepth && depthStencilResource_;
     if (usesDepth) {
-        D3D12_RESOURCE_BARRIER depthBarrier{};
-        depthBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        depthBarrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-        depthBarrier.Transition.pResource = depthStencilResource_;
-        depthBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-        depthBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-        depthBarrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-        cmdList->ResourceBarrier(1, &depthBarrier);
+        GraphicsHelpers::Transition(cmdList, depthStencilResource_, D3D12_RESOURCE_STATE_DEPTH_WRITE,
+                                    D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     }
 
     cmdList->SetGraphicsRootSignature(copyRootSignature_.Get());
@@ -354,14 +342,8 @@ void PostProcessRenderer::DrawToBackBuffer(ID3D12GraphicsCommandList *cmdList, c
     cmdList->DrawInstanced(3, 1, 0, 0);
 
     if (usesDepth) {
-        D3D12_RESOURCE_BARRIER depthBarrier{};
-        depthBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        depthBarrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-        depthBarrier.Transition.pResource = depthStencilResource_;
-        depthBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-        depthBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_DEPTH_WRITE;
-        depthBarrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-        cmdList->ResourceBarrier(1, &depthBarrier);
+        GraphicsHelpers::Transition(cmdList, depthStencilResource_, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+                                    D3D12_RESOURCE_STATE_DEPTH_WRITE);
     }
 }
 
