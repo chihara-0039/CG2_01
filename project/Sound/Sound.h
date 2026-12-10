@@ -14,6 +14,7 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+namespace Engine {
 class Sound {
   public:
     // 初期化
@@ -99,3 +100,5 @@ class Sound {
     IXAudio2SourceVoice *bgmSourceVoice = nullptr;
     float bgmVolume_ = 0.5f;
 };
+
+} // namespace Engine

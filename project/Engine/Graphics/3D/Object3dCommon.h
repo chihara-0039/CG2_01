@@ -5,6 +5,7 @@
 #include <wrl.h>
 #include "MyMath.h"
 
+namespace Engine {
 // GPU に渡すライト情報。
 // Object3d.PS.hlsl の LightBuffer(register b1) と同じ並びで保持する。
 static constexpr uint32_t kMaxPointLights = 8;
@@ -192,3 +193,5 @@ class Object3dCommon {
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedShadowPipelineState_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedAlphaPipelineState_;
 };
+
+} // namespace Engine

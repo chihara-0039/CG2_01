@@ -14,7 +14,7 @@
 
 // タイトル画面の案内を更新し、終了入力を受け付ける。
 void GameRuntime::UpdateTitle() {
-    titleTimer_ += SimulationTime::kFixedDeltaSeconds;
+    titleTimer_ += Engine::SimulationTime::kFixedDeltaSeconds;
 
     if (menuExitKeyboardSprite_) {
         menuExitKeyboardSprite_->Update();
@@ -54,7 +54,7 @@ void GameRuntime::UpdateGamePlay() {
     if (stageRenderer_ && stageRenderer_->IsTurning()) {
         return;
     }
-    const Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
+    const Engine::Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
     const int selectedRotation = player_ ? RotationIsland::NearestControl(stageMap_, player_->GetPosition()) : -1;
     const bool rotationControlInReach = selectedRotation >= 0;
     EnsurePostProcessInitialized();
@@ -106,17 +106,17 @@ void GameRuntime::UpdateGamePlay() {
             float clientWidth = static_cast<float>(rect.right - rect.left);
             float clientHeight = static_cast<float>(rect.bottom - rect.top);
             if (clientWidth > 0.0f && clientHeight > 0.0f) {
-                float screenScaleX = static_cast<float>(WinApp::kWindowWidth) / clientWidth;
-                float screenScaleY = static_cast<float>(WinApp::kWindowHeight) / clientHeight;
+                float screenScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / clientWidth;
+                float screenScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / clientHeight;
                 float scaledMouseX = static_cast<float>(mouse.posX) * screenScaleX;
                 float scaledMouseY = static_cast<float>(mouse.posY) * screenScaleY;
 
                 const float edgeRatio = 0.15f;
                 const float rotateSpeed = 0.03f;
-                float leftEdge = WinApp::kWindowWidth * edgeRatio;
-                float rightEdge = WinApp::kWindowWidth * (1.0f - edgeRatio);
-                float topEdge = WinApp::kWindowHeight * edgeRatio;
-                float bottomEdge = WinApp::kWindowHeight * (1.0f - edgeRatio);
+                float leftEdge = Engine::WinApp::kWindowWidth * edgeRatio;
+                float rightEdge = Engine::WinApp::kWindowWidth * (1.0f - edgeRatio);
+                float topEdge = Engine::WinApp::kWindowHeight * edgeRatio;
+                float bottomEdge = Engine::WinApp::kWindowHeight * (1.0f - edgeRatio);
 
                 if (scaledMouseX < leftEdge) {
                     fpsCameraYaw_ -= rotateSpeed;
@@ -145,7 +145,7 @@ void GameRuntime::UpdateGamePlay() {
         if (input->PushKey(DIK_DOWN)) {
             fpsCameraPitch_ += keyRotateSpeed;
         }
-        const GamePadState &gamePad = input->GetGamePadState();
+        const Engine::GamePadState &gamePad = input->GetGamePadState();
         if (gamePad.connected) {
             fpsCameraYaw_ += gamePad.rightStickX * keyRotateSpeed * 1.5f;
             fpsCameraPitch_ -= gamePad.rightStickY * keyRotateSpeed * 1.5f;
@@ -153,7 +153,7 @@ void GameRuntime::UpdateGamePlay() {
         fpsCameraPitch_ = std::clamp(fpsCameraPitch_, -1.4f, 1.4f);
 
         if (player_) {
-            Vector3 playerPosition = player_->GetPosition();
+            Engine::Vector3 playerPosition = player_->GetPosition();
             camera->SetPosition({playerPosition.x, playerPosition.y + 1.2f, playerPosition.z});
             camera->SetRotation({fpsCameraPitch_, fpsCameraYaw_, 0.0f});
         }
@@ -175,19 +175,19 @@ void GameRuntime::UpdateGamePlay() {
             stageRenderer_->BuildFromStageMap(stageMap_);
             stageMap_.ClearRebuildFlag();
             stageRenderer_->BeginRegionTurn(stageMap_, region, reverse);
-            const Vector3 focus{region.x + (region.size - 1) * .5f, position.y + 6,
-                                region.z + (region.size - 1) * .5f};
+            const Engine::Vector3 focus{region.x + (region.size - 1) * .5f, position.y + 6,
+                                        region.z + (region.size - 1) * .5f};
             islandTurnCamera_.Begin({camera->GetPosition(), camera->GetRotation(), camera->GetFov()}, focus, region.size);
             if (particleManager) {
-                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Switch, position);
+                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, position);
             }
             return;
         }
     }
 
-    float fixedDeltaTime = SimulationTime::kFixedDeltaSeconds;
+    float fixedDeltaTime = Engine::SimulationTime::kFixedDeltaSeconds;
     totalTime_ += fixedDeltaTime;
-    stageMap_.Update(fixedDeltaTime, player_ ? player_->GetPosition() : Vector3{0, 0, 0});
+    stageMap_.Update(fixedDeltaTime, player_ ? player_->GetPosition() : Engine::Vector3{0, 0, 0});
     stageRenderer_->UpdateEffect(stageMap_);
 
     if (player_) {
@@ -206,10 +206,10 @@ void GameRuntime::UpdateGamePlay() {
         if (particleManager) {
             const auto p = player_->GetPosition();
             if (wasOnLadder != player_->IsOnLadder()) {
-                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Ladder, p);
+                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Ladder, p);
             }
             if (switchWasActive != stageMap_.IsPSwitchActive()) {
-                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Switch, p);
+                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Switch, p);
             }
             // 近くの目標だけを低頻度で調べ、常時エフェクトの数と探索範囲を制限する。
             if (std::floor(totalTime_ * 3) != std::floor((totalTime_ - fixedDeltaTime) * 3)) {
@@ -229,7 +229,7 @@ void GameRuntime::UpdateGamePlay() {
                                               player_->GetCollectedLevelKeys() >= objectiveKeyTotal_;
                             if (key || goal || cell->type == BlockType::BubblePickup) {
                                 particleManager->EmitSceneEffect(
-                                    ParticleManager::SceneEffect::Glow,
+                                    Engine::ParticleManager::SceneEffect::Glow,
                                     {static_cast<float>(x), y + .3f, static_cast<float>(z)}, key || goal);
                                 ++emitted;
                             }
@@ -259,12 +259,12 @@ void GameRuntime::UpdateGamePlay() {
             // ダッシュ開始時だけ風の輪を出し、大跳びの踏み切りには強めの砂埃を足す。
             const std::string_view action = player_->GetActionName();
             if (action == "AirDash" && beforeAction != action) {
-                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Dash,
+                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Dash,
                                                  {position.x, position.y + .5f, position.z});
             }
             if (action == "WallJump" && beforeAction != action) {
                 particleManager->EmitSurfaceContact({position.x, position.y + .6f, position.z}, {}, .65f,
-                                                    ContactSurface::Stone);
+                                                    Engine::ContactSurface::Stone);
             }
             if (action == "LongJump" && wasGrounded && !grounded) {
                 particleManager->EmitSurfaceContact(beforePosition,
@@ -275,7 +275,7 @@ void GameRuntime::UpdateGamePlay() {
                 particleManager->EmitSurfaceContact(position, step->motion, step->strength, surface);
             }
             if (player_->GetCollectedLevelKeys() > beforeKeys) {
-                particleManager->EmitAdventureEffect(ParticleManager::AdventureEffect::Key,
+                particleManager->EmitAdventureEffect(Engine::ParticleManager::AdventureEffect::Key,
                                                      {position.x, position.y + .7f, position.z});
             }
         }
@@ -296,7 +296,7 @@ void GameRuntime::UpdateGamePlay() {
                                    &bubblePickupController_, &blockPlacementController_, &stageEditorController_,
                                    false);
 
-    Vector3 pPos = player_ ? player_->GetPosition() : Vector3{};
+    Engine::Vector3 pPos = player_ ? player_->GetPosition() : Engine::Vector3{};
     if (player_) {
         bubblePickupController_.Update(pPos);
     }
@@ -372,7 +372,7 @@ bool GameRuntime::IsResultAnimationVisible() {
 
 // 手帳演出の完了を待ち、ステージ選択またはタイトルへ戻る入力を受け付ける。
 void GameRuntime::UpdateGameClear(bool celebrationReady) {
-    gameClearTimer_ += SimulationTime::kFixedDeltaSeconds;
+    gameClearTimer_ += Engine::SimulationTime::kFixedDeltaSeconds;
 
     // 手帳の打刻が終わった後、画面を離れるまで背景の花火を繰り返す。
     if (!celebrationReady) {
@@ -380,7 +380,7 @@ void GameRuntime::UpdateGameClear(bool celebrationReady) {
     }
 
     // 次の打ち上げまでの待ち時間を使い、決まった拍子や左右対称の繰り返しを避ける。
-    gameClearFireworkTimer_ -= SimulationTime::kFixedDeltaSeconds;
+    gameClearFireworkTimer_ -= Engine::SimulationTime::kFixedDeltaSeconds;
     if (particleManager && (!gameClearCelebrationStarted_ || gameClearFireworkTimer_ <= 0)) {
         static std::mt19937 random(std::random_device{}());
         std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -413,7 +413,7 @@ bool GameRuntime::UpdateGamePlayBlockPlace() {
     postEffectShowcaseController_.UpdateGameplay(*input, postProcess_);
 
     if (input->TriggerKey(DIK_R) || input->TriggerControllerButton(XINPUT_GAMEPAD_X)) {
-        placeRotationY_ += Math::kHalfPi;
+        placeRotationY_ += Engine::Math::kHalfPi;
         if (placeRotationY_ >= 6.0f) {
             placeRotationY_ = 0.0f;
         }
@@ -488,7 +488,7 @@ bool GameRuntime::UpdateStageSelect() {
     if (stageSelectAccentSprite_) {
         static const auto started = std::chrono::steady_clock::now();
         const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - started).count();
-        const float pulse = std::sin(std::fmod(time, Math::kTwoPi) * 3.0f);
+        const float pulse = std::sin(std::fmod(time, Engine::Math::kTwoPi) * 3.0f);
         stageSelectAccentSprite_->SetPosition({28 + pulse * 3, 258.0f + stageSelect_->GetSelectedIndex() * 76});
         stageSelectAccentSprite_->SetSize({40 + pulse * 2, 40 + pulse * 2});
         stageSelectAccentSprite_->Update();
@@ -725,7 +725,7 @@ void GameRuntime::BeginGameOver(bool fall, float fallVelocity) {
     bgmController_.Update(false);
     if (!fall && particleManager) {
         // 失敗時の一発だけ。主人公を覆わない小さな星色の破片と衝撃波に絞る。
-        ParticleManager::HitEffectSettings hit{};
+        Engine::ParticleManager::HitEffectSettings hit{};
         hit.size = .55f;
         hit.brightness = .65f;
         hit.lifeScale = .7f;
@@ -761,7 +761,8 @@ void GameRuntime::SetResultMenuSelection(int selection) {
 }
 
 // キーボードとパッドの表示をまとめて更新し、選択枠のずれを防ぐ。
-void GameRuntime::RefreshMenuSprites(const std::string &texturePrefix, Sprite *keyboardSprite, Sprite *gamepadSprite) {
+void GameRuntime::RefreshMenuSprites(const std::string &texturePrefix, Engine::Sprite *keyboardSprite,
+                                     Engine::Sprite *gamepadSprite) {
     if (keyboardSprite) {
         keyboardSprite->SetTexture(textureManager->LoadTexture(texturePrefix + ".png"));
         keyboardSprite->Update();

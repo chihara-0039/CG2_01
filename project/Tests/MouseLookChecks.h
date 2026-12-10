@@ -9,9 +9,9 @@
 #include <limits>
 
 // 自分のウィンドウの四辺で視点を動かし、戻し処理とAlt/UI解除を実際のWin32座標で確認する。
-inline bool VerifyMouseLook(WinApp &window, Player &player, const std::string &output) {
+inline bool VerifyMouseLook(Engine::WinApp &window, Player &player, const std::string &output) {
     // 再生APIだけで境界値とトリガー遷移を検証し、内部バッファへ直接アクセスしない。
-    Input replay;
+    Engine::Input replay;
     replay.ApplyPlaybackFrame(2, std::numeric_limits<float>::quiet_NaN(), {DIK_W});
     bool playback = replay.GetGamePadState().leftStickX == 1 && replay.GetGamePadState().leftStickY == 0 &&
                     replay.TriggerKey(DIK_W);
@@ -23,11 +23,11 @@ inline bool VerifyMouseLook(WinApp &window, Player &player, const std::string &o
     POINT saved{};
     GetCursorPos(&saved);
     SetForegroundWindow(window.GetHwnd());
-    Input probe;
+    Engine::Input probe;
     probe.Initialize(&window);
     GameplayCameraController controller;
     controller.Initialize();
-    Camera camera;
+    Engine::Camera camera;
     camera.Update();
     const RECT region = probe.CameraMouseRegion();
     const POINT center{(region.left + region.right) / 2, (region.top + region.bottom) / 2};
@@ -87,8 +87,8 @@ inline bool VerifyMouseLook(WinApp &window, Player &player, const std::string &o
 #endif
     SendMessageW(window.GetHwnd(), WM_SETCURSOR, reinterpret_cast<WPARAM>(window.GetHwnd()),
                  MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
-    const bool cursor = (GetCursor() != nullptr) ==
-                        MouseLookPolicy::Visible(release, foreground, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
+    const bool cursor = (GetCursor() != nullptr) == Engine::MouseLookPolicy::Visible(
+                                                        release, foreground, (GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
     UINT count = 0;
     GetRegisteredRawInputDevices(nullptr, &count, sizeof(RAWINPUTDEVICE));
     std::vector<RAWINPUTDEVICE> devices(count);

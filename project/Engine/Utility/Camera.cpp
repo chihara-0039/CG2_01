@@ -8,6 +8,7 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace Engine {
 // カメラの初期姿勢と投影設定を用意する。
 Camera::Camera() {
     transform_ = {{1.0f, 1.0f, 1.0f}, {0.3f, 0.0f, 0.0f}, {0.0f, 5.0f, -10.0f}};
@@ -101,3 +102,5 @@ void Camera::DrawImGui() {
     }
 #endif
 }
+
+} // namespace Engine

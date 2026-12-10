@@ -7,7 +7,7 @@
 #include <string_view>
 
 // GPU喪失を意図的に発生させ、NULL参照と終了時の待ち続けが起きないことを確認する。
-inline bool VerifyTextureFailureProtection(TextureManager &textures, DirectXCommon &graphics) {
+inline bool VerifyTextureFailureProtection(Engine::TextureManager &textures, Engine::DirectXCommon &graphics) {
     const auto before = textures.GetTextureCount();
     const auto first = textures.LoadTexture("Resources/UI/adventure/pause-0.png");
     const auto alias = textures.LoadTexture("Resources\\UI\\adventure\\.\\pause-0.png");

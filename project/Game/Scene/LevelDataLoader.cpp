@@ -13,10 +13,10 @@
 namespace {
 using json = nlohmann::json;
 
-constexpr float kDegreesToRadians = Math::kPi / 180.0f;
+constexpr float kDegreesToRadians = Engine::Math::kPi / 180.0f;
 
 // JSON配列を3成分のベクトルへ変換し、足りない要素を補う。
-Vector3 ReadVector3Array(const json &value, const Vector3 &fallback) {
+Engine::Vector3 ReadVector3Array(const json &value, const Engine::Vector3 &fallback) {
     if (!value.is_array() || value.size() < 3) {
         return fallback;
     }
@@ -43,29 +43,30 @@ int CountIndentTabs(const std::string &line) {
     return count;
 }
 
-Vector3 ConvertBlenderVector(const Vector3 &value) {
+Engine::Vector3 ConvertBlenderVector(const Engine::Vector3 &value) {
     return {value.x, value.z, value.y};
 }
 
 // Blenderの角度表現を、エンジンで使う回転値へ変換する。
-Vector3 ConvertBlenderEulerDegrees(const Vector3 &degrees) {
-    const Vector3 radians = {degrees.x * kDegreesToRadians, degrees.y * kDegreesToRadians,
-                             degrees.z * kDegreesToRadians};
+Engine::Vector3 ConvertBlenderEulerDegrees(const Engine::Vector3 &degrees) {
+    const Engine::Vector3 radians = {degrees.x * kDegreesToRadians, degrees.y * kDegreesToRadians,
+                                     degrees.z * kDegreesToRadians};
     return {-radians.x, -radians.z, radians.y};
 }
 
 // Blenderから出力された位置・回転・拡縮を読み取る。
-Transform ReadBlenderTransform(const json &object) {
-    Transform transform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+Engine::Transform ReadBlenderTransform(const json &object) {
+    Engine::Transform transform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
     if (!object.contains("transform") || !object.at("transform").is_object()) {
         return transform;
     }
 
     const json &source = object.at("transform");
-    const Vector3 translation = ReadVector3Array(source.value("translation", json::array()), transform.translate);
-    const Vector3 rotation = ReadVector3Array(source.value("rotation", json::array()), transform.rotate);
-    const Vector3 scaling = ReadVector3Array(source.value("scaling", json::array()), transform.scale);
+    const Engine::Vector3 translation =
+        ReadVector3Array(source.value("translation", json::array()), transform.translate);
+    const Engine::Vector3 rotation = ReadVector3Array(source.value("rotation", json::array()), transform.rotate);
+    const Engine::Vector3 scaling = ReadVector3Array(source.value("scaling", json::array()), transform.scale);
 
     // Blender is Z-up while this game uses Y-up.
     // Mapping follows the assignment slides:
@@ -106,16 +107,17 @@ LevelColliderData ReadColliderFromJson(const json &object) {
 LevelSpawnPointData ReadSpawnPointFromJson(const json &object);
 
 // 点へ変換行列を適用し、変換後の座標を求める。
-Vector3 TransformPoint(const Vector3 &point, const Transform &transform) {
-    const Matrix4x4 matrix = Math::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+Engine::Vector3 TransformPoint(const Engine::Vector3 &point, const Engine::Transform &transform) {
+    const Engine::Matrix4x4 matrix =
+        Engine::Math::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
     return {point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0],
             point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1],
             point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2]};
 }
 
 // 親と子の移動・回転・拡縮を合成する。
-Transform ComposeTransform(const Transform &parent, const Transform &local) {
-    Transform world = {};
+Engine::Transform ComposeTransform(const Engine::Transform &parent, const Engine::Transform &local) {
+    Engine::Transform world = {};
 
     // This engine stores Object3d transforms as separate scale / Euler rotation / translation values.
     // For level placement we keep that format and bake parent influence into the child at load time.
@@ -127,7 +129,7 @@ Transform ComposeTransform(const Transform &parent, const Transform &local) {
 }
 
 // JSONの親子階層をたどり、レベルオブジェクトを再帰的に読み取る。
-LevelObjectData ReadObjectRecursive(const json &object, const Transform &parentTransform) {
+LevelObjectData ReadObjectRecursive(const json &object, const Engine::Transform &parentTransform) {
     assert(object.is_object());
     assert(object.contains("type"));
 
@@ -155,7 +157,7 @@ LevelObjectData ReadObjectRecursive(const json &object, const Transform &parentT
 }
 
 // テキスト行の数値を3成分のベクトルとして取り出す。
-bool ReadVector3FromLine(const std::string &line, const std::string &prefix, Vector3 &outValue) {
+bool ReadVector3FromLine(const std::string &line, const std::string &prefix, Engine::Vector3 &outValue) {
     std::istringstream stream(line);
     std::string token;
     stream >> token;
@@ -203,48 +205,62 @@ LevelSpawnPointData ReadSpawnPointFromJson(const json &object) {
 }
 
 // テキスト形式の各項目を、共通の照合・変換の入口へ登録する。
-void ApplySceneProperty(const std::string &line, LevelObjectData &object, Transform &transform) {
-    using Apply = void (*)(LevelObjectData &, Transform &, const std::string &, const Vector3 &, const char *);
+void ApplySceneProperty(const std::string &line, LevelObjectData &object, Engine::Transform &transform) {
+    using Apply =
+        void (*)(LevelObjectData &, Engine::Transform &, const std::string &, const Engine::Vector3 &, const char *);
     struct Property { const char *key; bool vector; Apply apply; };
-    static constexpr Apply disabled = [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+    static constexpr Apply disabled = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
+                                         const Engine::Vector3 &, const char *key) {
         o.disabled = ReadBoolText(ReadTextValueFromLine(line,key));
     };
-    static constexpr Apply spawn = [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
+    static constexpr Apply spawn = [](LevelObjectData &o, Engine::Transform &, const std::string &line,
+                                      const Engine::Vector3 &, const char *key) {
         const auto value = ReadTextValueFromLine(line,key);
         o.spawnPoint.enabled = true;
         o.spawnPoint.type = value.empty() ? "Player" : value;
     };
     static constexpr std::array<Property, 11> properties{{
-        {"T", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
-            t.translate = ConvertBlenderVector(v);
-        }},
-        {"R", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
-            t.rotate = ConvertBlenderEulerDegrees(v);
-        }},
-        {"S", true, [](LevelObjectData &, Transform &t, const std::string &, const Vector3 &v, const char *) {
-            t.scale = ConvertBlenderVector(v);
-        }},
-        {"N", false, [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
-            o.fileName = ReadTextValueFromLine(line,key);
-            o.name = o.fileName.empty() ? o.name : o.fileName;
-        }},
-        {"C", false, [](LevelObjectData &o, Transform &, const std::string &line, const Vector3 &, const char *key) {
-            o.collider.enabled = true;
-            o.collider.type = ReadTextValueFromLine(line,key);
-        }},
-        {"CC", true, [](LevelObjectData &o, Transform &, const std::string &, const Vector3 &v, const char *) {
-            o.collider.center = ConvertBlenderVector(v);
-            o.collider.enabled = true;
-        }},
-        {"CS", true, [](LevelObjectData &o, Transform &, const std::string &, const Vector3 &v, const char *) {
-            o.collider.size = ConvertBlenderVector(v);
-            o.collider.enabled = true;
-        }},
-        {"D", false, disabled}, {"DISABLED", false, disabled},
-        {"SP", false, spawn}, {"SPAWN", false, spawn},
+        {"T", true,
+         [](LevelObjectData &, Engine::Transform &t, const std::string &, const Engine::Vector3 &v, const char *) {
+             t.translate = ConvertBlenderVector(v);
+         }},
+        {"R", true,
+         [](LevelObjectData &, Engine::Transform &t, const std::string &, const Engine::Vector3 &v, const char *) {
+             t.rotate = ConvertBlenderEulerDegrees(v);
+         }},
+        {"S", true,
+         [](LevelObjectData &, Engine::Transform &t, const std::string &, const Engine::Vector3 &v, const char *) {
+             t.scale = ConvertBlenderVector(v);
+         }},
+        {"N", false,
+         [](LevelObjectData &o, Engine::Transform &, const std::string &line, const Engine::Vector3 &,
+            const char *key) {
+             o.fileName = ReadTextValueFromLine(line, key);
+             o.name = o.fileName.empty() ? o.name : o.fileName;
+         }},
+        {"C", false,
+         [](LevelObjectData &o, Engine::Transform &, const std::string &line, const Engine::Vector3 &,
+            const char *key) {
+             o.collider.enabled = true;
+             o.collider.type = ReadTextValueFromLine(line, key);
+         }},
+        {"CC", true,
+         [](LevelObjectData &o, Engine::Transform &, const std::string &, const Engine::Vector3 &v, const char *) {
+             o.collider.center = ConvertBlenderVector(v);
+             o.collider.enabled = true;
+         }},
+        {"CS", true,
+         [](LevelObjectData &o, Engine::Transform &, const std::string &, const Engine::Vector3 &v, const char *) {
+             o.collider.size = ConvertBlenderVector(v);
+             o.collider.enabled = true;
+         }},
+        {"D", false, disabled},
+        {"DISABLED", false, disabled},
+        {"SP", false, spawn},
+        {"SPAWN", false, spawn},
     }};
     for (const auto &property : properties) {
-        Vector3 value{};
+        Engine::Vector3 value{};
         const bool matches = property.vector ? ReadVector3FromLine(line,property.key,value)
                                              : line.rfind(std::string(property.key)+" ",0) == 0;
         if (matches) {
@@ -256,13 +272,13 @@ void ApplySceneProperty(const std::string &line, LevelObjectData &object, Transf
 
 // シーンの親子構造と変換を引き継ぎ、オブジェクト一覧へ展開する。
 LevelObjectData ReadSceneObjectRecursive(const std::vector<std::string> &lines, size_t &index, int level,
-                                         const Transform &parentTransform) {
+                                         const Engine::Transform &parentTransform) {
 
     LevelObjectData result;
     result.type = Trim(lines[index].substr(level));
     result.name = result.type;
 
-    Transform localTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+    Engine::Transform localTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
     ++index;
     while (index < lines.size()) {
@@ -324,7 +340,7 @@ bool LoadSceneText(const std::string &filePath, LevelData &outLevelData, std::st
     }
 
     outLevelData.name = std::filesystem::path(filePath).stem().string();
-    const Transform rootTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+    const Engine::Transform rootTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
     size_t index = 1;
     while (index < lines.size()) {
@@ -370,7 +386,7 @@ bool LevelDataLoader::Load(const std::string &filePath, LevelData &outLevelData,
         outLevelData.name = deserialized.at("name").get<std::string>();
         const json &objects = deserialized.at("objects");
         outLevelData.objects.reserve(objects.size());
-        const Transform rootTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+        const Engine::Transform rootTransform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 
         for (const json &object : objects) {
             if (!object.is_object() || !object.contains("type")) {

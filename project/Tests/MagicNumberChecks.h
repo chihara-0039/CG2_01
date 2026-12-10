@@ -8,9 +8,9 @@
 
 // 初期値だけでなく、編集した設定が状態・地形・粒子の実処理へ届くことを検証する。
 inline void VerifyTuningConsumers() {
-    CameraControlFlow flow;
-    CameraControlPose pose{{}, {}, 10};
-    CameraControlInput input;
+    Engine::CameraControlFlow flow;
+    Engine::CameraControlPose pose{{}, {}, 10};
+    Engine::CameraControlInput input;
     input.middle = true;
     input.mouseX = 10;
     input.tuning.mouseOrbit = .01f;
@@ -34,17 +34,17 @@ inline void VerifyTuningConsumers() {
     map.Update(.3f, {});
     assert(!map.GetCell(1, 1, 1)->isHidden);
 
-    Particle p{};
-    p.type = Particle::Type::Debris;
+    Engine::Particle p{};
+    p.type = Engine::Particle::Type::Debris;
     p.maxTime = 1;
     p.lifeTime = .5f;
     p.baseScale = {1, 1, 1};
-    ParticleMotionTuning motion;
+    Engine::ParticleMotionTuning motion;
     motion.debrisGravity = 8;
-    SelectParticleMotion(p).Update(p, 0, motion);
+    Engine::SelectParticleMotion(p).Update(p, 0, motion);
     assert(p.transform.translate.y == -2);
     motion.debrisGravity = 0;
-    SelectParticleMotion(p).Update(p, 0, motion);
+    Engine::SelectParticleMotion(p).Update(p, 0, motion);
     assert(p.transform.translate.y == 0);
     std::cout << "PASS: edited camera, independent cell timing and particle trajectories reach real behavior\n";
 }

@@ -1,9 +1,9 @@
 #pragma once
 
 // 本編の地形とPlayerを使い、大跳びとダッシュの両方で谷を渡る。
-template<class Tick>
+template <class Tick>
 // 途中で座標を変更せず、入力による踏み切りと対岸への着地を観測する。
-bool CrossHarborGap(StageMap &map, Player &p, Input &in, Tick &tick, bool dash) {
+bool CrossHarborGap(StageMap &map, Player &p, Engine::Input &in, Tick &tick, bool dash) {
     bool sawAction = false;
     for (int frame = 0; frame < 80; ++frame) {
         const bool ok = frame == 0
@@ -23,9 +23,9 @@ bool CrossHarborGap(StageMap &map, Player &p, Input &in, Tick &tick, bool dash) 
 }
 
 // 梯子経由で最後の鍵へ進み、星まで連続して到達する。
-template<class Tick, class Move>
+template <class Tick, class Move>
 // 谷越えから梯子・最後の鍵・星までを、同じPlayerで通過する。
-bool FinishHarborRoute(StageMap &map, Player &p, Input &in, Tick &tick, Move &move) {
+bool FinishHarborRoute(StageMap &map, Player &p, Engine::Input &in, Tick &tick, Move &move) {
     if (!move(map, p, in, {29.2f, 1.5f, 12}, false) ||
         !move(map, p, in, {31.2f, 1.5f, 12}, true) ||
         !move(map, p, in, {35.2f, 1.5f, 12}, false) || !CrossHarborGap(map, p, in, tick, false) ||
@@ -52,7 +52,7 @@ bool FinishHarborRoute(StageMap &map, Player &p, Input &in, Tick &tick, Move &mo
 template<class Trial, class Tick, class Move>
 // 補助経路とアクション経路の両方を、完成コースの衝突判定で試す。
 void VerifyHarborActions(Trial &trial, Tick &tick, Move &move) {
-    const auto setup = [&](StageMap &map, Player &p, Input &in, const Vector3 &start) {
+    const auto setup = [&](StageMap &map, Player &p, Engine::Input &in, const Engine::Vector3 &start) {
         if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
             return false;
         }
@@ -63,16 +63,16 @@ void VerifyHarborActions(Trial &trial, Tick &tick, Move &move) {
         }
         return p.IsGrounded();
     };
-    trial("harbor stepping stone reachable by normal jump", [&](StageMap &map, Player &p, Input &in) {
+    trial("harbor stepping stone reachable by normal jump", [&](StageMap &map, Player &p, Engine::Input &in) {
         return setup(map, p, in, {29.2f, 1.5f, 12}) && move(map, p, in, {31.2f, 1.5f, 12}, true);
     });
     for (bool dash : {false, true}) {
         trial(dash ? "harbor four-cell gap crossed by air dash" : "harbor four-cell gap crossed by long jump",
-              [&](StageMap &map, Player &p, Input &in) {
+              [&](StageMap &map, Player &p, Engine::Input &in) {
                   return setup(map, p, in, {35.2f, 1.5f, 12}) && CrossHarborGap(map, p, in, tick, dash);
               });
     }
-    trial("harbor lookout wall allows a wall kick", [&](StageMap &map, Player &p, Input &in) {
+    trial("harbor lookout wall allows a wall kick", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!setup(map, p, in, {45, 1.5f, 6.9f})) {
             return false;
         }
@@ -85,7 +85,7 @@ void VerifyHarborActions(Trial &trial, Tick &tick, Move &move) {
         return std::string_view(p.GetActionName()) == "WallJump" && p.GetPosition().y > before.y + .2f &&
                p.GetPosition().z > before.z;
     });
-    trial("harbor ground pound lands on lower island", [&](StageMap &map, Player &p, Input &in) {
+    trial("harbor ground pound lands on lower island", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!setup(map, p, in, {45, 3.5f, 4})) {
             return false;
         }
@@ -100,7 +100,7 @@ void VerifyHarborActions(Trial &trial, Tick &tick, Move &move) {
         return active && p.IsGrounded() && p.GetPosition().y > 1.49f && p.GetPosition().y < 1.6f &&
                p.ConsumePoundLanding();
     });
-    trial("harbor checkpoint returns player to nearby runway", [&](StageMap &map, Player &p, Input &in) {
+    trial("harbor checkpoint returns player to nearby runway", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!setup(map, p, in, {24, 1.5f, 12}) || !move(map, p, in, {25, 1.5f, 12}, false) ||
             !move(map, p, in, {29.2f, 1.5f, 12}, false)) {
             return false;

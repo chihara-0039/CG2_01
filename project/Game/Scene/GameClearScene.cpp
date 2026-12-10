@@ -5,8 +5,8 @@
 #include <cstring>
 
 // 演出の用途に合わせたPCM波形を生成し、再生用の音声データへまとめる。
-Sound::SoundData GameClearScene::MakeSound(bool stamp) {
-    Sound::SoundData data{};
+Engine::Sound::SoundData GameClearScene::MakeSound(bool stamp) {
+    Engine::Sound::SoundData data{};
     data.wfex.wFormatTag = WAVE_FORMAT_PCM;
     data.wfex.nChannels = 1;
     data.wfex.nSamplesPerSec = 44100;
@@ -23,7 +23,7 @@ Sound::SoundData GameClearScene::MakeSound(bool stamp) {
         const float noise = static_cast<float>((seed >> 8) & 65535) / 32767.5f - 1;
         filtered += .19f * (noise - filtered);
         const float sample = stamp ? (.65f * std::sin(t * 590) * std::exp(-t * 35) + filtered * .7f * std::exp(-t * 55))
-                                   : (noise - filtered) * .18f * std::sin(t / .40f * Math::kPi);
+                                   : (noise - filtered) * .18f * std::sin(t / .40f * Engine::Math::kPi);
         const int16_t value = static_cast<int16_t>(std::clamp(sample, -1.0f, 1.0f) * 23000);
         std::memcpy(data.buffer.data() + i * 2, &value, 2);
     }
@@ -48,16 +48,16 @@ void GameClearScene::Initialize(GameRuntime &game) {
                                       "shadow",
                                       "stamp"};
     for (int i = 0; i < Count; ++i) {
-        models_[i] = Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/Journal", names[i] + ".obj",
-                                          common->GetTextureManager());
-        objects_[i] = Object3d::Create(common, models_[i].get());
+        models_[i] = Engine::Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/Journal", names[i] + ".obj",
+                                                  common->GetTextureManager());
+        objects_[i] = Engine::Object3d::Create(common, models_[i].get());
         objects_[i]->SetEnableLighting(false);
     }
     camera_.SetPosition({0, 1.8f, -18});
     camera_.SetRotation({.10f, 0, 0});
     camera_.SetFov(.56f);
     camera_.Update();
-    stampParticles_ = std::make_unique<ParticleManager>();
+    stampParticles_ = std::make_unique<Engine::ParticleManager>();
     stampParticles_->Initialize(common->GetDxCommon(), common->GetTextureManager());
     stampParticles_->SetAmbientCloudEmitterActive(false);
     stampParticles_->SetWeatherEmitterActive(false);
@@ -81,7 +81,7 @@ void GameClearScene::Update(GameRuntime &game, const SceneUpdateContext &context
     }
     if (JournalResult::Crossed(previous, elapsed_, JournalResult::kImpact)) {
         sound_.SoundPlay(stampSound_, .8f);
-        stampParticles_->EmitSceneEffect(ParticleManager::SceneEffect::Stamp, {3.65f, -1.65f, -.12f});
+        stampParticles_->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Stamp, {3.65f, -1.65f, -.12f});
     }
     frame_ = JournalResult::Evaluate(elapsed_);
     if (frame_.ready && game.IsResultAnimationVisible()) {
@@ -97,7 +97,7 @@ void GameClearScene::Update(GameRuntime &game, const SceneUpdateContext &context
         frame_.open = inspection_.Open();
     }
     sound_.CleanupFinishedSoundEffects();
-    const Vector3 root{-3.2f * (1 - frame_.open), -9.5f * (1 - frame_.rise) + frame_.shake * .055f, 0};
+    const Engine::Vector3 root{-3.2f * (1 - frame_.open), -9.5f * (1 - frame_.rise) + frame_.shake * .055f, 0};
     for (auto &obj : objects_) {
         obj->SetPosition(root);
         obj->SetRotation({0, 0, frame_.shake * .006f});
@@ -105,7 +105,7 @@ void GameClearScene::Update(GameRuntime &game, const SceneUpdateContext &context
         obj->SetColor({1, 1, 1, 1});
     }
     for (const int part : {Cover, CoverArt, Inside}) {
-        objects_[part]->SetRotation({0, frame_.open * Math::kPi, frame_.shake * .006f});
+        objects_[part]->SetRotation({0, frame_.open * Engine::Math::kPi, frame_.shake * .006f});
     }
     objects_[Ink]->SetPosition({root.x + 3.65f, root.y - 1.65f, -.055f});
     objects_[Ink]->SetRotation({0, 0, -.13f});

@@ -17,6 +17,7 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
+namespace Engine {
 class WinApp;
 
 // ==============================================================
@@ -228,3 +229,5 @@ class DirectXCommon {
     ComPtr<ID3D12Resource> performanceReadback_;
     uint64_t performanceFrequency_ = 0;
 };
+
+} // namespace Engine

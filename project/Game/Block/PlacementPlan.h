@@ -28,13 +28,13 @@ struct Plan {
 };
 // パーツを回転して配置セルへ展開し、範囲・既存地形・プレイヤーとの重なりを調べる。
 inline Plan Make(const StageMap &map, const Int3 &origin, BlockType type, int customId, float rotationY,
-                 const Vector3 *player = nullptr) {
+                 const Engine::Vector3 *player = nullptr) {
     Plan plan;
     if (type == BlockType::None) {
         plan.reason = Reason::EmptyPart;
         return plan;
     }
-    int turns = static_cast<int>(std::round(rotationY / Math::kHalfPi)) % StageGrid::kQuarterTurnsPerRevolution;
+    int turns = static_cast<int>(std::round(rotationY / Engine::Math::kHalfPi)) % StageGrid::kQuarterTurnsPerRevolution;
     if (turns < 0) {
         turns += StageGrid::kQuarterTurnsPerRevolution;
     }
@@ -65,7 +65,7 @@ inline Plan Make(const StageMap &map, const Int3 &origin, BlockType type, int cu
                         rz = StageGrid::kCustomPartLastIndex - x;
                     }
                     plan.cells.push_back(
-                        {{origin.x + rx, origin.y + y, origin.z + rz}, t, customId, turns * Math::kHalfPi});
+                        {{origin.x + rx, origin.y + y, origin.z + rz}, t, customId, turns * Engine::Math::kHalfPi});
                 }
             }
         }

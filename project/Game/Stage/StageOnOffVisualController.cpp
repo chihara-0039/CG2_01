@@ -4,11 +4,11 @@
 #include "SwitchColorCatalog.h"
 
 // StageMapのON/OFF状態に応じて、描画オブジェクトの色を更新する。
-std::vector<Object3d *> StageOnOffVisualController::Apply(const StageMap &stageMap,
-                                                          const std::vector<std::unique_ptr<Object3d>> &objects) {
+std::vector<Engine::Object3d *> StageOnOffVisualController::Apply(
+    const StageMap &stageMap, const std::vector<std::unique_ptr<Engine::Object3d>> &objects) {
 
     // 変更があったオブジェクトのポインタを返す。
-    std::vector<Object3d *> dirtyObjects;
+    std::vector<Engine::Object3d *> dirtyObjects;
     const bool isOn = stageMap.IsOnState();
     size_t objIndex = 0;
 
@@ -26,7 +26,7 @@ std::vector<Object3d *> StageOnOffVisualController::Apply(const StageMap &stageM
                     return dirtyObjects;
                 }
 
-                Object3d *obj = objects[objIndex].get();
+                Engine::Object3d *obj = objects[objIndex].get();
                 if (!obj) {
                     // 空きスロットがあっても、セルとオブジェクトの対応順は崩さない。
                     ++objIndex;

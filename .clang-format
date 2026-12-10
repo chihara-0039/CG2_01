@@ -15,3 +15,4 @@ ReflowComments: Never
 FixNamespaceComments: false
 SkipMacroDefinitionBody: true
 LineEnding: DeriveCRLF
+NamespaceIndentation: None

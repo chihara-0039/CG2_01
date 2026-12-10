@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 
+namespace Engine {
 namespace Math {
 
 // 単位行列を作成する。何も変換しない初期値として使う。
@@ -381,3 +382,5 @@ Vector3 ToEuler(const Quaternion &quaternion) {
 }
 
 }
+
+} // namespace Engine

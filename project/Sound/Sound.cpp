@@ -5,7 +5,8 @@
 #include <combaseapi.h>
 #include <algorithm>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 namespace {
 // 音声処理の失敗箇所と結果コードをログへ残す。
@@ -461,3 +462,5 @@ void Sound::CleanupFinishedSoundEffects() {
         ++it;
     }
 }
+
+} // namespace Engine

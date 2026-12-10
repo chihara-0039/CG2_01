@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 
+namespace Engine {
 namespace PostEffects {
 // 1行が1エフェクト。生成するシェーダーと、描画時に必要な入力を対応させる。
 struct Definition {
@@ -45,3 +46,5 @@ constexpr const Definition &Get(int mode) {
     return Catalog[Index(mode)];
 }
 } // namespace PostEffects
+
+} // namespace Engine

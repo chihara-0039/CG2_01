@@ -13,7 +13,7 @@
 namespace {
 // ポストエフェクト番号をUI表示名へ変換する。
 const char *GetPostEffectShowcaseName(int mode) {
-    return PostEffects::Get(mode).name;
+    return Engine::PostEffects::Get(mode).name;
 }
 }
 
@@ -235,7 +235,7 @@ void GameRuntime::DrawEditorNavigationImGui(const EditorWorkspaceLayout &layout)
         if (ImGui::CollapsingHeader("Camera Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::Checkbox("Use First-Person Camera", &useFirstPersonCamera_);
             if (currentMode_ == AppMode::StageEditor && ImGui::Button("Frame Stage / Player", ImVec2(-FLT_MIN, 0.0f))) {
-                const Vector3 focus = player_ ? player_->GetPosition() : Vector3{8.0f, 1.0f, 8.0f};
+                const Engine::Vector3 focus = player_ ? player_->GetPosition() : Engine::Vector3{8.0f, 1.0f, 8.0f};
                 camera->ForceReset(focus, 18.0f, {0.35f, 0.0f, 0.0f});
             }
             if (useFirstPersonCamera_) {
@@ -409,7 +409,7 @@ void GameRuntime::DrawGameplayStatusImGui() {
 
     ImGui::NextColumn();
     ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "[ Player Debug ]");
-    Vector3 playerPosition = player_->GetPosition();
+    Engine::Vector3 playerPosition = player_->GetPosition();
     ImGui::Text("Pos: X:%.2f Y:%.2f Z:%.2f", playerPosition.x, playerPosition.y, playerPosition.z);
     if (isGoalReached_) {
         ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), "STAGE CLEAR!");
@@ -460,7 +460,7 @@ void GameRuntime::DrawPlacementStatusImGui() {
     if (blockInventoryUI_) {
         ImGui::Text("Selected: %s", BlockTypeToString(blockInventoryUI_->GetSelectedBlockType()));
     }
-    ImGui::Text("Rotation Y: %.1f deg", placeRotationY_ * Math::kRadiansToDegrees);
+    ImGui::Text("Rotation Y: %.1f deg", placeRotationY_ * Engine::Math::kRadiansToDegrees);
     ImGui::Columns(1);
 }
 

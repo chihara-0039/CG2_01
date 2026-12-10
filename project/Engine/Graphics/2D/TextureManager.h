@@ -8,6 +8,7 @@
 #include "SrvManager.h"
 #include "MyMath.h"
 
+namespace Engine {
 class TextureManager {
   public:
     void Initialize(DirectXCommon *dxCommon, SrvManager *srvManager);
@@ -45,3 +46,5 @@ class TextureManager {
 
     bool capacityWarningReported_ = false;
 };
+
+} // namespace Engine

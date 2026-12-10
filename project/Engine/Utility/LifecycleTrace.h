@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 
+namespace Engine {
 namespace LifecycleTrace {
 // 明示した計測実行だけに時刻を記録し、通常プレイではファイルを作らない。
 inline void Mark(const char *phase) {
@@ -32,3 +33,5 @@ inline void Mark(const char *phase) {
     }
 }
 }
+
+} // namespace Engine

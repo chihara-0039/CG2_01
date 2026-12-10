@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 
+namespace Engine {
 namespace LightningDirections {
 inline constexpr float Pi = Math::kPi;
 struct Definition {
@@ -28,3 +29,5 @@ constexpr float DirectedAngle(const Definition &definition, float slash, float c
     return sources[definition.source] + (index % 2) * definition.alternatingAngle;
 }
 } // namespace LightningDirections
+
+} // namespace Engine

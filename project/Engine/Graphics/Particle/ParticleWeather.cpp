@@ -6,6 +6,7 @@
 #include <cmath>
 #include <random>
 
+namespace Engine {
 // 嵐の有効状態を切り替え、雨や雷の発生状態を調整する。
 void ParticleManager::SetStormActive(bool active, const Vector3 &center) {
     if (stormActive_ == active &&
@@ -336,3 +337,5 @@ void ParticleManager::UpdateStormEmitter(float deltaTime) {
         }
     }
 }
+
+} // namespace Engine

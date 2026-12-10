@@ -6,6 +6,7 @@
 #include <limits>
 #include <vector>
 
+namespace Engine {
 // 更新後の粒子を借用する作業領域。確保した容量は次フレームにも使う。
 class ParticleDrawOrder {
   public:
@@ -39,3 +40,5 @@ class ParticleDrawOrder {
   private:
     std::vector<Entry> entries_;
 };
+
+} // namespace Engine

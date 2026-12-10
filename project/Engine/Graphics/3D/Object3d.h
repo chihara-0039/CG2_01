@@ -4,6 +4,7 @@
 #include "Model.h"
 #include "MyMath.h"
 
+namespace Engine {
 // Constant buffer data bound to Object3d.VS.hlsl b0.
 struct TransformationMatrix {
     Matrix4x4 WVP;
@@ -130,3 +131,5 @@ class Object3d {
     Material *materialData_ = nullptr;
     Material instanceMaterial_{};
 };
+
+} // namespace Engine

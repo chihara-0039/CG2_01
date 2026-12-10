@@ -116,7 +116,7 @@ void GameRuntime::UpdateExplorationFog() {
         const float t = (std::max)(0.0f, elapsed - 1.5f);
         const auto shot = CaptureEnvironment("CG2_SHOT");
         float yaw = -.8f * std::sin(t * .7f), distance = 20, height = 14, pitch = .55f;
-        Vector3 p{22, .5f, 10 + std::clamp(t, 0.0f, 8.0f) * 1.4f};
+        Engine::Vector3 p{22, .5f, 10 + std::clamp(t, 0.0f, 8.0f) * 1.4f};
         if (shot == "footpath") {
             p = {22, .5f, 14 + std::clamp(t, 0.0f, 8.0f) * 1.5f};
             yaw = .25f;
@@ -137,11 +137,13 @@ void GameRuntime::UpdateExplorationFog() {
             distance = 3.8f;
             height = 1.65f;
             pitch = .22f;
-            player_->SetRotation({0, Math::kPi, 0});
+            player_->SetRotation({0, Engine::Math::kPi, 0});
         }
         if (shot == "route") {
             // 未回収の星、分岐の回収アイテム、回収後の星を順に確認する再現配置。
-            p = t < 3 ? Vector3{22, .5f, 54} : t < 6 ? Vector3{8, .5f, 27} : Vector3{22, .5f, 54};
+            p = t < 3   ? Engine::Vector3{22, .5f, 54}
+                : t < 6 ? Engine::Vector3{8, .5f, 27}
+                        : Engine::Vector3{22, .5f, 54};
             yaw = .25f;
             distance = 12;
             height = 8;
@@ -153,7 +155,7 @@ void GameRuntime::UpdateExplorationFog() {
         camera->SetFov(.9f);
         camera->Update();
         if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
-            FrameRecorder::Options options;
+            Engine::FrameRecorder::Options options;
             options.name = comparisonMode_ == 0 ? "baseline" : comparisonMode_ == 1 ? "bubble" : "scan";
             if (!shot.empty()) {
                 options.name = shot + "-" + options.name;

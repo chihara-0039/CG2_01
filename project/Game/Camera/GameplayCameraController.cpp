@@ -22,8 +22,8 @@ void GameplayCameraController::Initialize() {
 }
 
 // 追従設定と視点入力から、目標の注視点・角度・距離を更新する。
-void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winApp, Player *player,
-                                      bool placementMode) {
+void GameplayCameraController::Update(Engine::Input *input, Engine::Camera *camera, Engine::WinApp *winApp,
+                                      Player *player, bool placementMode) {
     if (!input || !camera || !winApp || !player) {
         return;
     }
@@ -41,11 +41,11 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
     isGuiCaptured = !input->PrepareCameraMouseLook(isGuiCaptured);
 
     bool hasCameraParameterChanged = false;
-    const GamePadState &gamePad = input->GetGamePadState();
+    const Engine::GamePadState &gamePad = input->GetGamePadState();
 
     if (followPlayerMode_) {
         // プレイヤー追従時は、上半身付近をカメラの注視点にする。
-        Vector3 targetPivot = player->GetPosition();
+        Engine::Vector3 targetPivot = player->GetPosition();
         targetPivot.y += controls_.targetHeight;
 
         if (std::abs(cameraPivot_.x - targetPivot.x) > 0.001f || std::abs(cameraPivot_.y - targetPivot.y) > 0.001f ||
@@ -79,25 +79,26 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
         float currentClientHeight = static_cast<float>(clientRect.bottom - clientRect.top);
 
         if (currentClientWidth > 0.0f && currentClientHeight > 0.0f) {
-            float windowScaleX = static_cast<float>(WinApp::kWindowWidth) / currentClientWidth;
-            float windowScaleY = static_cast<float>(WinApp::kWindowHeight) / currentClientHeight;
+            float windowScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
+            float windowScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
             float scaledMouseX = static_cast<float>(mouse.posX) * windowScaleX;
             float scaledMouseY = static_cast<float>(mouse.posY) * windowScaleY;
 
 #ifdef NDEBUG
-            float mouseX =
-                static_cast<float>(mouse.posX) * (static_cast<float>(WinApp::kClientWidth) / currentClientWidth);
+            float mouseX = static_cast<float>(mouse.posX) *
+                           (static_cast<float>(Engine::WinApp::kClientWidth) / currentClientWidth);
 
-            float mouseY =
-                static_cast<float>(mouse.posY) * (static_cast<float>(WinApp::kClientHeight) / currentClientHeight);
+            float mouseY = static_cast<float>(mouse.posY) *
+                           (static_cast<float>(Engine::WinApp::kClientHeight) / currentClientHeight);
 #else
-            float debugViewportOffsetX = static_cast<float>(WinApp::kWindowWidth - WinApp::kClientWidth) / 2.0f;
+            float debugViewportOffsetX =
+                static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
             float mouseX = scaledMouseX - debugViewportOffsetX;
             float mouseY = scaledMouseY;
 #endif
 
-            float screenWidth = static_cast<float>(WinApp::kClientWidth);
-            float screenHeight = static_cast<float>(WinApp::kClientHeight);
+            float screenWidth = static_cast<float>(Engine::WinApp::kClientWidth);
+            float screenHeight = static_cast<float>(Engine::WinApp::kClientHeight);
 
             float edgeRatio = 0.1f;
             float leftGuideX = screenWidth * edgeRatio * 0.5f;
@@ -121,15 +122,15 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
             const float halfHitSize = hitSize * 0.5f;
 
 #ifdef NDEBUG
-            Vector2 leftGuideOffset = {0.0f, 0.0f};
-            Vector2 rightGuideOffset = {-40.0f, 0.0f};
-            Vector2 upGuideOffset = {0.0f, 0.0f};
-            Vector2 downGuideOffset = {0.0f, -60.0f};
+            Engine::Vector2 leftGuideOffset = {0.0f, 0.0f};
+            Engine::Vector2 rightGuideOffset = {-40.0f, 0.0f};
+            Engine::Vector2 upGuideOffset = {0.0f, 0.0f};
+            Engine::Vector2 downGuideOffset = {0.0f, -60.0f};
 #else
-            Vector2 leftGuideOffset = {0.0f, 0.0f};
-            Vector2 rightGuideOffset = {-20.0f, 0.0f};
-            Vector2 upGuideOffset = {0.0f, 0.0f};
-            Vector2 downGuideOffset = {0.0f, -20.0f};
+            Engine::Vector2 leftGuideOffset = {0.0f, 0.0f};
+            Engine::Vector2 rightGuideOffset = {-20.0f, 0.0f};
+            Engine::Vector2 upGuideOffset = {0.0f, 0.0f};
+            Engine::Vector2 downGuideOffset = {0.0f, -20.0f};
 #endif
 
             auto isMouseInsideGuide = [&](float guideCenterX, float guideCenterY) {
@@ -221,14 +222,14 @@ void GameplayCameraController::Update(Input *input, Camera *camera, WinApp *winA
 }
 
 // 目標角度と距離からカメラ位置を求め、現在の追従設定へ反映する。
-void GameplayCameraController::ApplyCamera(Camera *camera) {
+void GameplayCameraController::ApplyCamera(Engine::Camera *camera) {
     if (!camera) {
         return;
     }
 
-    Vector3 targetPosition = cameraPivot_;
+    Engine::Vector3 targetPosition = cameraPivot_;
 
-    Vector3 cameraPosition;
+    Engine::Vector3 cameraPosition;
     // 画角だけの拡大では距離フォグが晴れないため、実カメラも緩やかに寄せる。
     const float dolly = std::clamp(cameraFov_ / (std::max)(referenceFov_, .1f), .75f, 1.3f);
     cameraPosition.x = targetPosition.x - std::cos(cameraPitch_) * std::sin(cameraAngle_) * cameraDistance_ * dolly;
@@ -237,8 +238,8 @@ void GameplayCameraController::ApplyCamera(Camera *camera) {
 
     camera->SetPosition(cameraPosition);
 
-    Vector3 cameraToTarget = {targetPosition.x - cameraPosition.x, targetPosition.y - cameraPosition.y,
-                              targetPosition.z - cameraPosition.z};
+    Engine::Vector3 cameraToTarget = {targetPosition.x - cameraPosition.x, targetPosition.y - cameraPosition.y,
+                                      targetPosition.z - cameraPosition.z};
 
     float cameraYaw = std::atan2(cameraToTarget.x, cameraToTarget.z);
     float horizontalDistance = std::sqrt(cameraToTarget.x * cameraToTarget.x + cameraToTarget.z * cameraToTarget.z);
@@ -248,7 +249,8 @@ void GameplayCameraController::ApplyCamera(Camera *camera) {
 }
 
 // ステージとプレイヤーに合う注視点・角度・距離へカメラを戻す。
-void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const StageMap &stageMap, int stageIndex) {
+void GameplayCameraController::ResetCamera(Engine::Camera *camera, Player *player, const StageMap &stageMap,
+                                           int stageIndex) {
     if (!camera || !player) {
         return;
     }
@@ -267,7 +269,7 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
     const float unit = distanceUnits[static_cast<size_t>(preset.unit)];
 
     // ステージ開始時はプレイヤーの上半身付近を注視点にする。
-    Vector3 playerPivotPosition = player->GetPosition();
+    Engine::Vector3 playerPivotPosition = player->GetPosition();
     playerPivotPosition.y += controls_.targetHeight;
     cameraPivot_ = playerPivotPosition;
 
@@ -292,11 +294,11 @@ void GameplayCameraController::ResetCamera(Camera *camera, Player *player, const
 }
 
 // 高低差の大きいステージの制限も、すべてのズーム入力へ適用する。
-Vector2 GameplayCameraController::ZoomRange() const {
-    return currentStageIndex_ == 3 ? Vector2{.25f, .80f} : Vector2{minFov_, maxFov_};
+Engine::Vector2 GameplayCameraController::ZoomRange() const {
+    return currentStageIndex_ == 3 ? Engine::Vector2{.25f, .80f} : Engine::Vector2{minFov_, maxFov_};
 }
 // 画角の範囲制限とCameraへの反映を一度に行う。
-void GameplayCameraController::AddZoom(Camera *camera, float delta) {
+void GameplayCameraController::AddZoom(Engine::Camera *camera, float delta) {
     const auto [minimum, maximum] = ZoomRange();
     cameraFov_ = std::clamp(cameraFov_ + delta, minimum, maximum);
     camera->SetFov(cameraFov_);

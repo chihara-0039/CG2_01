@@ -8,7 +8,7 @@ struct Frame {
     float size;
     float rotation;
     float accentAlpha;
-    Vector4 accentColor;
+    Engine::Vector4 accentColor;
 };
 bool IsContestScene(SceneType scene);
 Frame Evaluate(float cover, bool opening, SceneType destination);

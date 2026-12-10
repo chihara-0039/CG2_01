@@ -14,7 +14,8 @@
 class StageSelect {
   public:
     // ステージ一覧とプレビュー表示用オブジェクトを初期化する。
-    void Initialize(Object3dCommon *objCommon, Input *input, int startIndex = 0, bool loadPreview = true);
+    void Initialize(Engine::Object3dCommon *objCommon, Engine::Input *input, int startIndex = 0,
+                    bool loadPreview = true);
 
     // 入力に応じて選択ステージとプレビュー回転を更新する。
     void Update();
@@ -40,9 +41,9 @@ class StageSelect {
     int GetStageCount() const { return static_cast<int>(stageFiles_.size()); }
 
   private:
-    Object3dCommon *object3dCommon_ = nullptr;
-    Input *input_ = nullptr;
-    Camera camera_;
+    Engine::Object3dCommon *object3dCommon_ = nullptr;
+    Engine::Input *input_ = nullptr;
+    Engine::Camera camera_;
 
     // 選択可能なステージファイル名の一覧。
     std::vector<std::string> stageFiles_;
@@ -51,10 +52,10 @@ class StageSelect {
     bool isFinished_ = false;
     bool loadFailed_ = false;
 
-    std::vector<std::unique_ptr<Model>> previewModels_;
-    std::unique_ptr<Object3d> previewObject_;
-    std::unique_ptr<Model> skyCloudModel_;
-    std::vector<std::unique_ptr<Object3d>> skyClouds_;
-    Camera previewCamera_;
+    std::vector<std::unique_ptr<Engine::Model>> previewModels_;
+    std::unique_ptr<Engine::Object3d> previewObject_;
+    std::unique_ptr<Engine::Model> skyCloudModel_;
+    std::vector<std::unique_ptr<Engine::Object3d>> skyClouds_;
+    Engine::Camera previewCamera_;
     float previewAngle_ = 0.0f, previewPitch_ = 0.0f;
 };

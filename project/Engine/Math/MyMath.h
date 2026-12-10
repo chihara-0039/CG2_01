@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 
+namespace Engine {
 //=======================
 // 型定義
 //=======================
@@ -95,3 +96,5 @@ Matrix4x4 MakeAffineMatrix(const Vector3 &scale, const Quaternion &rotate, const
 Quaternion MakeQuaternionFromEuler(const Vector3 &euler);
 Vector3 ToEuler(const Quaternion &q);
 }
+
+} // namespace Engine

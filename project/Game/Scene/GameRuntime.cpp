@@ -38,12 +38,12 @@ void GameRuntime::Update() {
 
     bool isGuiCaptured = IsGuiCapturingMouse();
 
-    Vector3 lightDir = UpdateLightCameraForFrame();
-    const Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
+    Engine::Vector3 lightDir = UpdateLightCameraForFrame();
+    const Engine::Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
 
     // 雷・ヒット発光の寿命は表示モードに関係なく毎フレーム減衰させる。
     // 以前はShowcase内だけで減衰していたため、通常ゲームでは次の雷まで残っていた。
-    effectShowcaseController_.TickLight(SimulationTime::kFixedDeltaSeconds);
+    effectShowcaseController_.TickLight(Engine::SimulationTime::kFixedDeltaSeconds);
 
     UpdateHitEffectShortcut();
 
@@ -84,19 +84,19 @@ void GameRuntime::Update() {
         !blenderStageActive_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace ||
                                  currentMode_ == AppMode::StageEditor);
     if (usesNativeStage) {
-        Vector3 minimum{-0.5f, -0.5f, -0.5f};
-        Vector3 maximum{stageMap_.GetWidth() - 0.5f, stageMap_.GetHeight() - 0.5f, stageMap_.GetDepth() - 0.5f};
+        Engine::Vector3 minimum{-0.5f, -0.5f, -0.5f};
+        Engine::Vector3 maximum{stageMap_.GetWidth() - 0.5f, stageMap_.GetHeight() - 0.5f, stageMap_.GetDepth() - 0.5f};
         if (player_) {
             const auto p = player_->GetPosition();
             minimum = {(std::min)(minimum.x, p.x - 2), (std::min)(minimum.y, p.y - 2), (std::min)(minimum.z, p.z - 2)};
             maximum = {(std::max)(maximum.x, p.x + 2), (std::max)(maximum.y, p.y + 3), (std::max)(maximum.z, p.z + 2)};
         }
-        camera->SetFarClip(CameraVisibility::RequiredFarClip(camera->GetPosition(), minimum, maximum));
+        camera->SetFarClip(Engine::CameraVisibility::RequiredFarClip(camera->GetPosition(), minimum, maximum));
         camera->Update();
     }
 
-    const Matrix4x4 &view = camera->GetViewMatrix();
-    const Matrix4x4 &proj = camera->GetProjectionMatrix();
+    const Engine::Matrix4x4 &view = camera->GetViewMatrix();
+    const Engine::Matrix4x4 &proj = camera->GetProjectionMatrix();
 
     UpdatePlayerCameraAndTransform(view, proj, lightVP);
     // Arrival and placement can move the camera during the scene update.
@@ -219,10 +219,10 @@ bool GameRuntime::IsGuiCapturingMouse() {
 }
 
 // 現在の光源方向から、影を描くためのカメラ行列を更新する。
-Vector3 GameRuntime::UpdateLightCameraForFrame() {
-    Vector3 lightDir = stageMap_.GetLightDirection();
+Engine::Vector3 GameRuntime::UpdateLightCameraForFrame() {
+    Engine::Vector3 lightDir = stageMap_.GetLightDirection();
     if (lightCamera_) {
-        const Vector3 targetPos = player_ ? player_->GetPosition() : camera->GetPosition();
+        const Engine::Vector3 targetPos = player_ ? player_->GetPosition() : camera->GetPosition();
         lightCamera_->Update(lightDir, targetPos);
     }
     return lightDir;
@@ -237,9 +237,9 @@ void GameRuntime::UpdateHitEffectShortcut() {
         return;
     }
 
-    Vector3 effectPos = effectPreviewPosition_;
+    Engine::Vector3 effectPos = effectPreviewPosition_;
     if (currentMode_ != AppMode::EffectPreview && currentMode_ != AppMode::EffectShowcase) {
-        effectPos = player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f};
+        effectPos = player_ ? player_->GetPosition() : Engine::Vector3{0.0f, 0.0f, 0.0f};
         effectPos.y += 0.9f;
     }
 
@@ -276,7 +276,7 @@ void GameRuntime::UpdateBackgroundObjects() {
     if (skydomeObject_ && debugFlags_.showSkybox && !showSkyboxCubemap_) {
         skydomeObject_->SetPosition(camera->GetPosition());
         skydomeObject_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-        skydomeObject_->Update(Math::MakeIdentity4x4());
+        skydomeObject_->Update(Engine::Math::MakeIdentity4x4());
     }
     if (skybox_ && debugFlags_.showSkybox && showSkyboxCubemap_) {
         skybox_->SetCamera(camera->GetViewMatrix(), camera->GetProjectionMatrix());
@@ -293,7 +293,7 @@ void GameRuntime::UpdateParticleDebugVisibility() {
 }
 
 // 現在のシーンへ更新処理を振り分ける。
-void GameRuntime::UpdateCurrentMode(const Matrix4x4 &lightVP, bool isGuiCaptured) {
+void GameRuntime::UpdateCurrentMode(const Engine::Matrix4x4 &lightVP, bool isGuiCaptured) {
     if (!sceneManager_) {
         return;
     }
@@ -318,8 +318,8 @@ void GameRuntime::UpdateCurrentMode(const Matrix4x4 &lightVP, bool isGuiCaptured
 }
 
 // 確定したカメラをプレイヤーへ渡し、描画用の変換を更新する。
-void GameRuntime::UpdatePlayerCameraAndTransform(const Matrix4x4 &view, const Matrix4x4 &proj,
-                                                 const Matrix4x4 &lightVP) {
+void GameRuntime::UpdatePlayerCameraAndTransform(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                                 const Engine::Matrix4x4 &lightVP) {
     if (!player_) {
         return;
     }
@@ -385,7 +385,8 @@ bool GameRuntime::IsWindowInactive() {
 }
 
 // デバッグ形状とエフェクト確認用オブジェクトの変換を更新する。
-void GameRuntime::UpdateDebugAndEffectObjects(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP) {
+void GameRuntime::UpdateDebugAndEffectObjects(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                              const Engine::Matrix4x4 &lightVP) {
     if (debugFlags_.show3DObjects && currentMode_ == AppMode::DebugView) {
         for (auto &obj : objectList) {
             if (obj) {
@@ -415,7 +416,8 @@ void GameRuntime::UpdateDebugAndEffectObjects(const Matrix4x4 &view, const Matri
 }
 
 // ステージの見た目やギミックの変化を、描画側へ反映する。
-void GameRuntime::UpdateStagePresentation(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP) {
+void GameRuntime::UpdateStagePresentation(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                          const Engine::Matrix4x4 &lightVP) {
     // ステージエディターで外部レベルを確認している間は、グリッドステージを重ねない。
     const bool showNativeStage = !(currentMode_ == AppMode::StageEditor && blenderStageActive_);
 
@@ -437,7 +439,7 @@ void GameRuntime::UpdateStagePresentation(const Matrix4x4 &view, const Matrix4x4
 }
 
 // 天候と地形の高さに合わせて、雨・雪などの粒子を更新する。
-void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 &proj) {
+void GameRuntime::UpdateWeatherParticles(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj) {
     if (debugFlags_.showSprite && currentMode_ == AppMode::DebugView) {
         sprite->Update();
     }
@@ -458,7 +460,7 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
             stageMap_.SetLightColor(preset->lightColor);
             stageMap_.SetLightDirection(preset->lightDirection);
         }
-        const Vector3 focusPosition = player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f};
+        const Engine::Vector3 focusPosition = player_ ? player_->GetPosition() : Engine::Vector3{0.0f, 0.0f, 0.0f};
         WeatherRuntimeController::UpdateContext context{
             *particleManager,
             *textureManager,
@@ -481,7 +483,7 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
                                   stageMap_.GetWeatherPresetName() != "Diorama" && !dioramaCapture_;
         if (gameplayDayNightActive_) {
             if (!isGamePaused_) {
-                gameplayDayNightTimer_ += (SimulationTime::kFixedDeltaSeconds)*environmentTimeScale_;
+                gameplayDayNightTimer_ += (Engine::SimulationTime::kFixedDeltaSeconds)*environmentTimeScale_;
             }
             constexpr float kCycleSeconds = 300.0f;
             const float cycle = std::fmod(gameplayDayNightTimer_, kCycleSeconds) / kCycleSeconds;
@@ -491,11 +493,11 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
             blend = blend * blend * (3.0f - 2.0f * blend);
 
             struct EnvironmentKey {
-                Vector4 clear;
-                Vector4 sky;
-                Vector4 cloud;
-                Vector3 lightColor;
-                Vector3 lightDirection;
+                Engine::Vector4 clear;
+                Engine::Vector4 sky;
+                Engine::Vector4 cloud;
+                Engine::Vector3 lightColor;
+                Engine::Vector3 lightDirection;
                 float lightIntensity;
             };
             const EnvironmentKey keys[] = {{{0.26f, 0.61f, 0.94f, 1.0f},
@@ -531,12 +533,12 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
 
             const EnvironmentKey &from = keys[keyIndex];
             const EnvironmentKey &to = keys[keyIndex + 1];
-            stageMap_.SetClearColor(Math::Lerp(from.clear, to.clear, blend));
-            stageMap_.SetLightColor(Math::Lerp(from.lightColor, to.lightColor, blend));
-            stageMap_.SetLightDirection(Math::Lerp(from.lightDirection, to.lightDirection, blend));
+            stageMap_.SetClearColor(Engine::Math::Lerp(from.clear, to.clear, blend));
+            stageMap_.SetLightColor(Engine::Math::Lerp(from.lightColor, to.lightColor, blend));
+            stageMap_.SetLightDirection(Engine::Math::Lerp(from.lightDirection, to.lightDirection, blend));
             stageMap_.SetLightIntensity(from.lightIntensity + (to.lightIntensity - from.lightIntensity) * blend);
-            gameplaySkyTint_ = Math::Lerp(from.sky, to.sky, blend);
-            particleManager->SetAmbientCloudColor(Math::Lerp(from.cloud, to.cloud, blend));
+            gameplaySkyTint_ = Engine::Math::Lerp(from.sky, to.sky, blend);
+            particleManager->SetAmbientCloudColor(Engine::Math::Lerp(from.cloud, to.cloud, blend));
         }
     } else {
         gameplayDayNightActive_ = false;
@@ -547,8 +549,8 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
             particleManager->SetAmbientCloudEmitterActive(false);
         }
         const StageParticleCollisionWorld collisionWorld(stageMap_);
-        particleManager->Update(SimulationTime::kFixedDeltaSeconds, view, proj,
-                                player_ ? player_->GetPosition() : Vector3{0.0f, 0.0f, 0.0f}, &collisionWorld);
+        particleManager->Update(Engine::SimulationTime::kFixedDeltaSeconds, view, proj,
+                                player_ ? player_->GetPosition() : Engine::Vector3{0.0f, 0.0f, 0.0f}, &collisionWorld);
         lightningFlashed = particleManager->ConsumeStormLightningFlash();
     }
 
@@ -557,10 +559,10 @@ void GameRuntime::UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 
     }
 }
 // シーンの天候・時間帯・プレイヤー状態から光源設定を適用する。
-void GameRuntime::ApplySceneLighting(const Vector3 &lightDir) {
+void GameRuntime::ApplySceneLighting(const Engine::Vector3 &lightDir) {
     object3dCommon->SetLightDirection(lightDir);
     object3dCommon->SetLightColor(
-        Vector4(stageMap_.GetLightColor().x, stageMap_.GetLightColor().y, stageMap_.GetLightColor().z, 1.0f));
+        Engine::Vector4(stageMap_.GetLightColor().x, stageMap_.GetLightColor().y, stageMap_.GetLightColor().z, 1.0f));
     const bool isEffectPresentation = currentMode_ == AppMode::EffectPreview || currentMode_ == AppMode::EffectShowcase;
     object3dCommon->SetLightIntensity(isEffectPresentation ? 0.18f : stageMap_.GetLightIntensity());
     object3dCommon->SetCameraPosition(camera->GetPosition());
@@ -575,15 +577,16 @@ void GameRuntime::ApplySceneLighting(const Vector3 &lightDir) {
         player_->SetGlow(playerGlow_);
         // The model faces -Z at yaw zero (movement adds PI to its yaw).
         const float yaw = player_->GetFacingYaw();
-        const Vector3 forward{std::sin(yaw), 0.0f, std::cos(yaw)};
-        Vector3 lampPosition = player_->GetPosition();
+        const Engine::Vector3 forward{std::sin(yaw), 0.0f, std::cos(yaw)};
+        Engine::Vector3 lampPosition = player_->GetPosition();
         lampPosition.x += forward.x * 0.22f * player_->GetVisualScale();
         lampPosition.y += 1.4f * player_->GetVisualScale();
         lampPosition.z += forward.z * 0.22f * player_->GetVisualScale();
-        const Vector3 lampDirection{forward.x, -0.22f, forward.z};
+        const Engine::Vector3 lampDirection{forward.x, -0.22f, forward.z};
         if (playerLightIntensity_ > 0.001f) {
             object3dCommon->AddSpotLight(lampPosition, lampDirection, playerLightIntensity_, playerLightColor_, 10.0f,
-                                         std::cos(16.0f * Math::kPi / 180.0f), std::cos(29.0f * Math::kPi / 180.0f));
+                                         std::cos(16.0f * Engine::Math::kPi / 180.0f),
+                                         std::cos(29.0f * Engine::Math::kPi / 180.0f));
         }
     }
 
@@ -591,16 +594,17 @@ void GameRuntime::ApplySceneLighting(const Vector3 &lightDir) {
         const bool isStorm = IsCurrentEffectStorm();
         const float remaining = effectShowcaseController_.GetLightRatio();
         const float lightEnvelope = remaining * remaining;
-        const Vector4 sourceColor = isStorm && particleManager ? particleManager->GetStormSettings().lightningColor
-                                    : effectPreviewHitSettings_.lightningCount > 0
-                                        ? effectPreviewHitSettings_.lightningColor
-                                        : effectPreviewHitSettings_.coreColor;
-        const Vector4 lightColor = {std::clamp(sourceColor.x, 0.0f, 1.0f), std::clamp(sourceColor.y, 0.0f, 1.0f),
-                                    std::clamp(sourceColor.z, 0.0f, 1.0f), 1.0f};
+        const Engine::Vector4 sourceColor =
+            isStorm && particleManager                     ? particleManager->GetStormSettings().lightningColor
+            : effectPreviewHitSettings_.lightningCount > 0 ? effectPreviewHitSettings_.lightningColor
+                                                           : effectPreviewHitSettings_.coreColor;
+        const Engine::Vector4 lightColor = {std::clamp(sourceColor.x, 0.0f, 1.0f),
+                                            std::clamp(sourceColor.y, 0.0f, 1.0f),
+                                            std::clamp(sourceColor.z, 0.0f, 1.0f), 1.0f};
         const float lightIntensity = isStorm && particleManager
                                          ? particleManager->GetStormSettings().pointLightPower * lightEnvelope
                                          : (1.8f + effectPreviewHitSettings_.brightness * 2.8f) * lightEnvelope;
-        const Vector3 lightPosition =
+        const Engine::Vector3 lightPosition =
             isStorm && particleManager ? particleManager->GetStormLightningPosition() : effectPreviewPosition_;
         object3dCommon->AddPointLight(lightPosition, lightIntensity, lightColor, 18.0f);
     } else if (weatherRuntimeController_.IsStormActive() && particleManager) {
@@ -625,7 +629,7 @@ void GameRuntime::UpdateClearColorForFrame() {
     if (stormBackdrop) {
         dxCommon->SetClearColor(0.012f, 0.018f, 0.045f, 1.0f);
     } else {
-        const Vector4 &clear = stageMap_.GetClearColor();
+        const Engine::Vector4 &clear = stageMap_.GetClearColor();
         dxCommon->SetClearColor(clear.x, clear.y, clear.z, clear.w);
     }
 }
@@ -638,15 +642,15 @@ void GameRuntime::UpdateGameplayUserInterface() {
             showControlHelp_
                 ? "Resources/UI/adventure/help.png"
                 : (rotationTrial_ ? "Resources/UI/campaign/rotation-play.png" : "Resources/UI/adventure/play.png")));
-        tutorialSprite_->SetPosition(showControlHelp_ ? Vector2{24, 24} : Vector2{24, 651});
-        tutorialSprite_->SetSize(showControlHelp_ ? Vector2{1000, 155} : Vector2{1000, 40});
+        tutorialSprite_->SetPosition(showControlHelp_ ? Engine::Vector2{24, 24} : Engine::Vector2{24, 651});
+        tutorialSprite_->SetSize(showControlHelp_ ? Engine::Vector2{1000, 155} : Engine::Vector2{1000, 40});
         controllerTutorialSprite_->SetTexture(textureManager->LoadTexture(
             showControlHelp_
                 ? "Resources/UI/adventure/help-pad.png"
                 : (rotationTrial_ ? "Resources/UI/campaign/rotation-play-pad.png"
                                   : "Resources/UI/adventure/play-pad.png")));
-        controllerTutorialSprite_->SetPosition(showControlHelp_ ? Vector2{24, 24} : Vector2{24, 651});
-        controllerTutorialSprite_->SetSize(showControlHelp_ ? Vector2{1000, 155} : Vector2{1000, 40});
+        controllerTutorialSprite_->SetPosition(showControlHelp_ ? Engine::Vector2{24, 24} : Engine::Vector2{24, 651});
+        controllerTutorialSprite_->SetSize(showControlHelp_ ? Engine::Vector2{1000, 155} : Engine::Vector2{1000, 40});
     }
     if (keyProgressSprite_ && player_ &&
         (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
@@ -688,7 +692,7 @@ void GameRuntime::UpdateGameplayUserInterface() {
     }
     if (currentMode_ == AppMode::GamePlay && player_ && hasGoalGuideTarget_ && !isGoalReached_ &&
         goalDirectionSprite_) {
-        const Vector3 playerPosition = player_->GetPosition();
+        const Engine::Vector3 playerPosition = player_->GetPosition();
         const float directionX = goalGuideTarget_.x - playerPosition.x;
         const float directionZ = goalGuideTarget_.z - playerPosition.z;
         const float worldAngle = std::atan2(directionX, directionZ);
@@ -731,7 +735,7 @@ void GameRuntime::UpdateGameplayUserInterface() {
             placeMouseWasDown_ = input->GetMouseState().buttons[0];
             const bool wasPlacing = currentMode_ == AppMode::GamePlay_BlockPlace;
             RequestSceneChange(SceneType::GamePlayBlockPlace);
-            Vector3 pPos = player_ ? player_->GetPosition() : Vector3{0, 0, 0};
+            Engine::Vector3 pPos = player_ ? player_->GetPosition() : Engine::Vector3{0, 0, 0};
             // Start the preview one cell ahead, at the supporting floor height, not inside the player.
             const float yaw = player_ ? player_->GetFacingYaw() : 0.0f;
             const float fx = std::sin(yaw), fz = std::cos(yaw);
@@ -788,7 +792,8 @@ void GameRuntime::UpdateDebugView() {
 
 // 編集を始める時と「全体を見る」で、現在の作業領域へステージ全体を収める。
 void GameRuntime::FrameEditorStage() {
-    float width = static_cast<float>(WinApp::kWindowWidth), height = static_cast<float>(WinApp::kWindowHeight);
+    float width = static_cast<float>(Engine::WinApp::kWindowWidth),
+          height = static_cast<float>(Engine::WinApp::kWindowHeight);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     if (ImGui::GetCurrentContext() && ImGui::GetIO().DisplaySize.x > 0) {
         width = ImGui::GetIO().DisplaySize.x;

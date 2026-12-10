@@ -15,12 +15,13 @@ inline constexpr float kTopEntryInputDeadZone = .2f;
 inline constexpr float kTopEntryDirectionCosine = .65f;
 inline constexpr float kTopEntryHeight = .38f;
 // 到着点だけでなく経路全体を検査し、梯子の出入り中に壁をすり抜けることを防ぐ。
-template <class Collision> bool ClearPath(const Vector3 &from, const Vector3 &to, const Collision &collision) {
+template <class Collision>
+bool ClearPath(const Engine::Vector3 &from, const Engine::Vector3 &to, const Collision &collision) {
     const float dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
     const int steps = static_cast<int>(std::ceil(std::sqrt(dx * dx + dy * dy + dz * dz) / kPathSampleSpacing));
     for (int i = 1; i <= steps; ++i) {
         const float t = static_cast<float>(i) / steps;
-        if (collision(Vector3{from.x + dx * t, from.y + dy * t, from.z + dz * t})) {
+        if (collision(Engine::Vector3{from.x + dx * t, from.y + dy * t, from.z + dz * t})) {
             return false;
         }
     }
@@ -30,13 +31,13 @@ inline bool IsLadder(const StageMap &map, int x, int y, int z) {
     const auto *cell = map.GetCell(x, y, z);
     return cell && cell->type == BlockType::Ladder;
 }
-inline Vector3 SideOffset(float input, float cameraYaw, float speed) {
+inline Engine::Vector3 SideOffset(float input, float cameraYaw, float speed) {
     return {input * speed * std::cos(cameraYaw), 0.0f, -input * speed * std::sin(cameraYaw)};
 }
 struct Movement {
     float vertical;
-    Vector3 side;
-    Vector3 world;
+    Engine::Vector3 side;
+    Engine::Vector3 world;
 };
 // 上端の足場へ向かう水平軸を登る方向にし、カメラ基準の入力を昇降と横移動へ分ける。
 inline Movement ResolveMovement(const StageMap &map, int x, int y, int z, float cameraYaw, float inputX, float inputZ) {
@@ -56,8 +57,8 @@ inline Movement ResolveMovement(const StageMap &map, int x, int y, int z, float 
         nz = -nz;
     }
     const float length = (std::max)(1.0f, std::hypot(inputX, inputZ));
-    const Vector3 world{(inputX * std::cos(cameraYaw) + inputZ * std::sin(cameraYaw)) / length, 0,
-                        (-inputX * std::sin(cameraYaw) + inputZ * std::cos(cameraYaw)) / length};
+    const Engine::Vector3 world{(inputX * std::cos(cameraYaw) + inputZ * std::sin(cameraYaw)) / length, 0,
+                                (-inputX * std::sin(cameraYaw) + inputZ * std::cos(cameraYaw)) / length};
     float vertical = world.x * nx + world.z * nz;
     if (std::abs(vertical) < kVerticalInputDeadZone) {
         vertical = 0;
@@ -67,8 +68,8 @@ inline Movement ResolveMovement(const StageMap &map, int x, int y, int z, float 
 }
 template <class Collision>
 // 梯子の下端から地面へ降りられるか、通路と接地先を確認する。
-bool TryBottomExit(const StageMap &map, int x, int y, int z, const Vector3 &position, float cameraYaw,
-                   const Collision &collision, Vector3 &result) {
+bool TryBottomExit(const StageMap &map, int x, int y, int z, const Engine::Vector3 &position, float cameraYaw,
+                   const Collision &collision, Engine::Vector3 &result) {
     while (IsLadder(map, x, y - 1, z)) {
         --y;
     }
@@ -88,16 +89,16 @@ bool TryBottomExit(const StageMap &map, int x, int y, int z, const Vector3 &posi
         if (position.y < floorY - kFloorSeparation || position.y > floorY + kExitAboveFloorTolerance) {
             continue;
         }
-        for (const auto &offset : {Vector3{static_cast<float>(dx), 0, static_cast<float>(dz)},
-                                   Vector3{static_cast<float>(normalX), 0, static_cast<float>(normalZ)},
-                                   Vector3{static_cast<float>(-normalX), 0, static_cast<float>(-normalZ)}}) {
+        for (const auto &offset : {Engine::Vector3{static_cast<float>(dx), 0, static_cast<float>(dz)},
+                                   Engine::Vector3{static_cast<float>(normalX), 0, static_cast<float>(normalZ)},
+                                   Engine::Vector3{static_cast<float>(-normalX), 0, static_cast<float>(-normalZ)}}) {
             const int tx = x + static_cast<int>(offset.x), tz = z + static_cast<int>(offset.z);
             const auto *support = map.GetCell(tx, floorCellY, tz);
             if (!support || !support->isSolid || support->type == BlockType::MovingFloor) {
                 continue;
             }
-            const Vector3 landed{position.x, floorY, position.z};
-            const Vector3 exit{static_cast<float>(tx), floorY, static_cast<float>(tz)};
+            const Engine::Vector3 landed{position.x, floorY, position.z};
+            const Engine::Vector3 exit{static_cast<float>(tx), floorY, static_cast<float>(tz)};
             if (ClearPath(position, landed, collision) && ClearPath(landed, exit, collision)) {
                 result = exit;
                 return true;
@@ -108,8 +109,8 @@ bool TryBottomExit(const StageMap &map, int x, int y, int z, const Vector3 &posi
 }
 template <class Collision>
 // 梯子の上端から移れる足場を探し、出口と移動経路の安全を確認する。
-bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, const Collision &collision,
-             Vector3 &result) {
+bool TryExit(const StageMap &map, int x, int y, int z, const Engine::Vector3 &position, const Collision &collision,
+             Engine::Vector3 &result) {
     while (IsLadder(map, x, y + 1, z)) {
         ++y;
     }
@@ -125,8 +126,8 @@ bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, 
         if (!support || !support->isSolid || support->type == BlockType::MovingFloor) {
             continue;
         }
-        const Vector3 raised{position.x, top, position.z};
-        const Vector3 exit{static_cast<float>(x + sign * dx), top, static_cast<float>(z + sign * dz)};
+        const Engine::Vector3 raised{position.x, top, position.z};
+        const Engine::Vector3 exit{static_cast<float>(x + sign * dx), top, static_cast<float>(z + sign * dz)};
         if (ClearPath(position, raised, collision) && ClearPath(raised, exit, collision)) {
             result = exit;
             return true;
@@ -136,8 +137,8 @@ bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, 
 }
 template <class Collision>
 // 足場の縁から降りられる梯子を探し、掴み直す位置を求める。
-bool TryEnterFromTop(const StageMap &map, const Vector3 &position, const Collision &collision, Vector3 &result,
-                     float cameraYaw = 0.0f, float inputX = 0.0f, float inputZ = -1.0f) {
+bool TryEnterFromTop(const StageMap &map, const Engine::Vector3 &position, const Collision &collision,
+                     Engine::Vector3 &result, float cameraYaw = 0.0f, float inputX = 0.0f, float inputZ = -1.0f) {
     const int x = static_cast<int>(std::floor(position.x + StageGrid::kHalfCell));
     const int z = static_cast<int>(std::floor(position.z + StageGrid::kHalfCell));
     const int y = static_cast<int>(std::round(position.y - StageGrid::kHalfCell));
@@ -150,7 +151,8 @@ bool TryEnterFromTop(const StageMap &map, const Vector3 &position, const Collisi
     }
     const float worldX = (inputX * std::cos(cameraYaw) + inputZ * std::sin(cameraYaw)) / length;
     const float worldZ = (-inputX * std::sin(cameraYaw) + inputZ * std::cos(cameraYaw)) / length;
-    for (const auto &offset : {Vector3{1, 0, 0}, Vector3{-1, 0, 0}, Vector3{0, 0, 1}, Vector3{0, 0, -1}}) {
+    for (const auto &offset :
+         {Engine::Vector3{1, 0, 0}, Engine::Vector3{-1, 0, 0}, Engine::Vector3{0, 0, 1}, Engine::Vector3{0, 0, -1}}) {
         // 通常歩行と同じ方向にある梯子だけを掴み、横や背後への吸い付きを防ぐ。
         const float toward = offset.x * worldX + offset.z * worldZ;
         if (toward < kTopEntryDirectionCosine) {
@@ -166,8 +168,8 @@ bool TryEnterFromTop(const StageMap &map, const Vector3 &position, const Collisi
         if (std::abs(lx - x) != std::abs(dx) || std::abs(lz - z) != std::abs(dz)) {
             continue;
         }
-        const Vector3 edge{static_cast<float>(lx), position.y, static_cast<float>(lz)};
-        const Vector3 down{edge.x, y + kTopEntryHeight, edge.z};
+        const Engine::Vector3 edge{static_cast<float>(lx), position.y, static_cast<float>(lz)};
+        const Engine::Vector3 down{edge.x, y + kTopEntryHeight, edge.z};
         if (ClearPath(position, edge, collision) && ClearPath(edge, down, collision)) {
             result = down;
             return true;

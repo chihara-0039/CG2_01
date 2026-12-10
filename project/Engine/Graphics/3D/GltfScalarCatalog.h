@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 
+namespace Engine {
 namespace GltfScalars {
 // バッファのアラインメントに依存せず、登録された符号なし整数をuint32_tへ読む。
 template<class Scalar>
@@ -33,3 +34,5 @@ constexpr const Definition *Get(int component) {
     return nullptr;
 }
 } // namespace GltfScalars
+
+} // namespace Engine

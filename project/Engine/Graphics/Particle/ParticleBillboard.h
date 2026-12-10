@@ -2,6 +2,7 @@
 #include "MyMath.h"
 #include <cmath>
 
+namespace Engine {
 namespace ParticleBillboard {
 // 拡縮・面内回転・ビルボードを直接合成し、粒子ごとの中間行列4回分を省く。
 inline Matrix4x4 World(const Vector3 &scale, float angle, const Matrix4x4 &basis, const Vector3 &position) {
@@ -44,3 +45,5 @@ inline Matrix4x4 AlongVelocity(const Vector3 &velocity, const Vector3 &position,
     return result;
 }
 }
+
+} // namespace Engine

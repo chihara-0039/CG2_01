@@ -74,10 +74,10 @@ void TitleScene::Initialize(GameRuntime &game) {
     game.OnSceneEntered(SceneType::Title);
     game.SetTitleCloudsEnabled(true);
 
-    Object3dCommon *object3dCommon = game.GetObject3dCommon();
-    titleModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/title", "title.obj",
-                                       object3dCommon->GetTextureManager());
-    titleObject_ = Object3d::Create(object3dCommon, titleModel_.get());
+    Engine::Object3dCommon *object3dCommon = game.GetObject3dCommon();
+    titleModel_ = Engine::Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/title", "title.obj",
+                                               object3dCommon->GetTextureManager());
+    titleObject_ = Engine::Object3d::Create(object3dCommon, titleModel_.get());
     titleObject_->SetEnableLighting(true);
     titleObject_->SetColor({1.0f, 0.93f, 0.68f, 1.0f});
     titleObject_->SetShininess(0.72f);
@@ -87,69 +87,71 @@ void TitleScene::Initialize(GameRuntime &game) {
     titleObject_->SetScale({1.5f, 1.5f, 1.5f});
 
     // 同じ立体文字を少し奥へずらして描き、青空でも読めるドロップシャドウにする。
-    titleShadowObject_ = Object3d::Create(object3dCommon, titleModel_.get());
+    titleShadowObject_ = Engine::Object3d::Create(object3dCommon, titleModel_.get());
     titleShadowObject_->SetEnableLighting(false);
     titleShadowObject_->SetColor({0.055f, 0.09f, 0.20f, 1.0f});
 
-    pressSpaceModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/UI/pressSpace", "pressSpace.obj",
-                                            object3dCommon->GetTextureManager());
-    pressSpaceObject_ = Object3d::Create(object3dCommon, pressSpaceModel_.get());
+    pressSpaceModel_ = Engine::Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/UI/pressSpace",
+                                                    "pressSpace.obj", object3dCommon->GetTextureManager());
+    pressSpaceObject_ = Engine::Object3d::Create(object3dCommon, pressSpaceModel_.get());
     pressSpaceObject_->SetEnableLighting(false);
     pressSpaceObject_->SetColor({0.88f, 0.96f, 1.0f, 1.0f});
 
-    decorationStarModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/star", "star.obj",
-                                                object3dCommon->GetTextureManager());
+    decorationStarModel_ = Engine::Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/star",
+                                                        "star.obj", object3dCommon->GetTextureManager());
 
     // タイトル背景を横切る太陽と月。専用OBJと表面テクスチャを使用する。
-    sunModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/sun", "sun.obj",
-                                     object3dCommon->GetTextureManager());
-    moonModel_ = Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/moon", "moon.obj",
-                                      object3dCommon->GetTextureManager());
-    sunObject_ = Object3d::Create(object3dCommon, sunModel_.get());
+    sunModel_ = Engine::Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/sun", "sun.obj",
+                                             object3dCommon->GetTextureManager());
+    moonModel_ = Engine::Model::CreateFromOBJ(object3dCommon->GetDxCommon(), "Resources/Models/moon", "moon.obj",
+                                              object3dCommon->GetTextureManager());
+    sunObject_ = Engine::Object3d::Create(object3dCommon, sunModel_.get());
     sunObject_->SetEnableLighting(false);
     sunObject_->SetColor({1.0f, 0.62f, 0.08f, 1.0f});
     sunObject_->SetEmissive(8.5f);
 
-    moonObject_ = Object3d::Create(object3dCommon, moonModel_.get());
+    moonObject_ = Engine::Object3d::Create(object3dCommon, moonModel_.get());
     moonObject_->SetEnableLighting(false);
     moonObject_->SetColor({0.42f, 0.66f, 1.0f, 1.0f});
     moonObject_->SetEmissive(3.6f);
     for (size_t i = 0; i < decorationStars_.size(); ++i) {
-        decorationStars_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
+        decorationStars_[i] = Engine::Object3d::Create(object3dCommon, decorationStarModel_.get());
         decorationStars_[i]->SetEnableLighting(true);
-        decorationStars_[i]->SetColor(i % 2 == 0 ? Vector4{1.0f, 0.90f, 0.48f, 1.0f}
-                                                 : Vector4{0.72f, 0.90f, 1.0f, 1.0f});
+        decorationStars_[i]->SetColor(i % 2 == 0 ? Engine::Vector4{1.0f, 0.90f, 0.48f, 1.0f}
+                                                 : Engine::Vector4{0.72f, 0.90f, 1.0f, 1.0f});
         decorationStars_[i]->SetShininess(0.85f);
         decorationStars_[i]->SetMetallic(0.18f);
         decorationStars_[i]->SetEmissive(2.2f);
 
         for (size_t trailIndex = 0; trailIndex < kTrailCount; ++trailIndex) {
-            starTrails_[i][trailIndex] = std::make_unique<Object3d>();
+            starTrails_[i][trailIndex] = std::make_unique<Engine::Object3d>();
             starTrails_[i][trailIndex]->Initialize(object3dCommon);
             starTrails_[i][trailIndex]->SetModel(decorationStarModel_.get());
             starTrails_[i][trailIndex]->SetEnableLighting(false);
             const float fade = 1.0f - static_cast<float>(trailIndex) / static_cast<float>(kTrailCount + 1);
-            starTrails_[i][trailIndex]->SetColor(i % 2 == 0 ? Vector4{1.0f * fade, 0.56f * fade, 0.10f * fade, 1.0f}
-                                                            : Vector4{0.10f * fade, 0.48f * fade, 1.0f * fade, 1.0f});
+            starTrails_[i][trailIndex]->SetColor(i % 2 == 0
+                                                     ? Engine::Vector4{1.0f * fade, 0.56f * fade, 0.10f * fade, 1.0f}
+                                                     : Engine::Vector4{0.10f * fade, 0.48f * fade, 1.0f * fade, 1.0f});
             starTrails_[i][trailIndex]->SetEmissive(1.7f - static_cast<float>(trailIndex) * 0.24f);
         }
     }
 
     // 飛び回る装飾星とは別に、夜だけ見える小さな遠景星を用意する。
     for (size_t i = 0; i < backgroundStars_.size(); ++i) {
-        backgroundStars_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
+        backgroundStars_[i] = Engine::Object3d::Create(object3dCommon, decorationStarModel_.get());
         backgroundStars_[i]->SetEnableLighting(false);
-        backgroundStars_[i]->SetColor(i % 3 == 0 ? Vector4{0.62f, 0.78f, 1.0f, 1.0f}
-                                                 : Vector4{1.0f, 0.91f, 0.62f, 1.0f});
+        backgroundStars_[i]->SetColor(i % 3 == 0 ? Engine::Vector4{0.62f, 0.78f, 1.0f, 1.0f}
+                                                 : Engine::Vector4{1.0f, 0.91f, 0.62f, 1.0f});
         backgroundStars_[i]->SetEmissive(2.4f);
         backgroundStars_[i]->SetScale({0.0f, 0.0f, 0.0f});
     }
 
     // タイトルが所定位置へ到着した瞬間だけ、交差する二本の星型フレアを走らせる。
     for (size_t i = 0; i < titleFlares_.size(); ++i) {
-        titleFlares_[i] = Object3d::Create(object3dCommon, decorationStarModel_.get());
+        titleFlares_[i] = Engine::Object3d::Create(object3dCommon, decorationStarModel_.get());
         titleFlares_[i]->SetEnableLighting(false);
-        titleFlares_[i]->SetColor(i == 0 ? Vector4{1.0f, 0.72f, 0.16f, 1.0f} : Vector4{0.42f, 0.78f, 1.0f, 1.0f});
+        titleFlares_[i]->SetColor(i == 0 ? Engine::Vector4{1.0f, 0.72f, 0.16f, 1.0f}
+                                         : Engine::Vector4{0.42f, 0.78f, 1.0f, 1.0f});
         titleFlares_[i]->SetEmissive(4.5f);
         titleFlares_[i]->SetScale({0.0f, 0.0f, 0.0f});
     }
@@ -194,12 +196,12 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         kNightKeys[titleCycleIndex] + (kNightKeys[titleCycleIndex + 1] - kNightKeys[titleCycleIndex]) * titleCycleBlend;
 
     // cycle=0 を昼の頂点とし、太陽と月を半周ずらして同じ空の軌道へ載せる。
-    constexpr float kPi = Math::kPi;
+    constexpr float kPi = Engine::Math::kPi;
     constexpr float kTwoPi = kPi * 2.0f;
     const float dayProgress = std::fmod(environmentTimer_, kTitleDayNightCycleSeconds) / kTitleDayNightCycleSeconds;
     const float sunAngle = kPi * 0.5f + dayProgress * kTwoPi;
     const float moonAngle = sunAngle + kPi;
-    const auto updateCelestial = [&](Object3d *object, float angle, float baseScale) {
+    const auto updateCelestial = [&](Engine::Object3d *object, float angle, float baseScale) {
         if (!object) {
             return;
         }
@@ -208,21 +210,21 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         // 縮小は雲海の底より下で行い、昇降中は天体の大きさを維持する。
         const float visibility = std::clamp((altitude + kCelestialHorizonTolerance) / kCelestialFadeWidth, 0.0f, 1.0f);
         const float easedVisibility = visibility * visibility * (3.0f - 2.0f * visibility);
-        const Vector3 position = {std::cos(angle) * kCelestialOrbitRadius,
-                                  kCelestialHorizonY + altitude * kCelestialOrbitHeight, kCelestialDepth};
+        const Engine::Vector3 position = {std::cos(angle) * kCelestialOrbitRadius,
+                                          kCelestialHorizonY + altitude * kCelestialOrbitHeight, kCelestialDepth};
         const float scale = baseScale * easedVisibility;
         object->SetPosition(position);
         object->SetRotation({0.0f, -angle * kCelestialYawRate, angle * kCelestialRollRate});
         object->SetScale({scale, scale, scale});
         object->SetCamera(camera_.GetViewMatrix(), camera_.GetProjectionMatrix());
-        object->Update(Math::MakeIdentity4x4());
+        object->Update(Engine::Math::MakeIdentity4x4());
     };
 
     if (titleArrivalFlareStarted_) {
         titleFlareTimer_ += deltaTime;
     }
 
-    if (!startRequested_ && spiralAngle_ < Math::kTwoPi) {
+    if (!startRequested_ && spiralAngle_ < Engine::Math::kTwoPi) {
         spiralAngle_ += kTitleSpiralSpeed * deltaTime;
         constexpr float kTitleStopY = -2.0f;
         if (titlePosition_.y < kTitleStopY) {
@@ -241,14 +243,14 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         showPressSpace_ = titlePosition_.y >= -2.0f;
         // 上昇中だけ回転し、到着時には正面へ滑らかに戻して固定する。
         const float arrivalProgress = std::clamp((titlePosition_.y - kTitleInitialY) / kTitleRiseDistance, 0.0f, 1.0f);
-        titleRotation_.y = showPressSpace_ ? 0.0f : std::sin(arrivalProgress * Math::kPi) * kArrivalYawSwing;
+        titleRotation_.y = showPressSpace_ ? 0.0f : std::sin(arrivalProgress * Engine::Math::kPi) * kArrivalYawSwing;
         if (showPressSpace_ && !titleArrivalFlareStarted_) {
             titleArrivalFlareStarted_ = true;
             titleFlareTimer_ = 0.0f;
         }
         pressSpaceTimer_ += kPromptPulseSpeed * deltaTime;
 
-        Input *input = game.GetInput();
+        Engine::Input *input = game.GetInput();
         if (showPressSpace_ && input &&
             (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) ||
              input->TriggerControllerButton(XINPUT_GAMEPAD_A))) {
@@ -273,8 +275,8 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     // 雲パーティクルとタイトルモデルが同じ視点から見えるよう、ランタイム側も同期する。
     game.SyncTitleCamera(camera_.GetPosition(), camera_.GetRotation());
 
-    const Matrix4x4 &view = camera_.GetViewMatrix();
-    const Matrix4x4 &projection = camera_.GetProjectionMatrix();
+    const Engine::Matrix4x4 &view = camera_.GetViewMatrix();
+    const Engine::Matrix4x4 &projection = camera_.GetProjectionMatrix();
     updateCelestial(sunObject_.get(), sunAngle, kSunScale);
     updateCelestial(moonObject_.get(), moonAngle, kMoonScale);
     if (sunObject_) {
@@ -283,8 +285,8 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     if (moonObject_) {
         moonObject_->SetEmissive(3.2f + std::sin(idleTimer_ * 0.8f) * 0.4f);
     }
-    Vector3 animatedTitlePosition = titlePosition_;
-    Vector3 titleScale = {1.5f, 1.5f, 1.5f};
+    Engine::Vector3 animatedTitlePosition = titlePosition_;
+    Engine::Vector3 titleScale = {1.5f, 1.5f, 1.5f};
     if (!startRequested_ && showPressSpace_) {
         animatedTitlePosition.y += std::sin(idleTimer_ * kIdleFloatFrequency) * kIdleFloatAmplitude;
         // 正面に固定しすぎず、厚みとベベルへ光が入る小さな角度を保つ。
@@ -298,7 +300,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         const float normalized = (std::min)(startAnimationTimer_ / kDepartSeconds, 1.0f);
         if (normalized < kDepartPopFraction) {
             const float pop = normalized / kDepartPopFraction;
-            const float scale = 1.5f + 0.35f * std::sin(pop * Math::kPi);
+            const float scale = 1.5f + 0.35f * std::sin(pop * Engine::Math::kPi);
             titleScale = {scale, scale, scale};
         } else {
             const float retreat = (normalized - kDepartPopFraction) / kDepartRetreatFraction;
@@ -313,9 +315,9 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     titleObject_->SetScale(titleScale);
     titleObject_->SetEmissive(0.14f + (std::sin(idleTimer_ * kBreathingFrequency) * 0.5f + 0.5f) * 0.025f);
     titleObject_->SetCamera(view, projection);
-    titleObject_->Update(Math::MakeIdentity4x4());
+    titleObject_->Update(Engine::Math::MakeIdentity4x4());
 
-    Vector3 shadowPosition = animatedTitlePosition;
+    Engine::Vector3 shadowPosition = animatedTitlePosition;
     shadowPosition.x += kShadowOffsetX;
     shadowPosition.y -= kShadowOffsetY;
     // 厚くした立体文字へ影モデルが交差しないよう、厚みより奥へ置く。
@@ -325,18 +327,19 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
     titleShadowObject_->SetScale(
         {titleScale.x * kShadowScale, titleScale.y * kShadowScale, titleScale.z * kShadowScale});
     titleShadowObject_->SetCamera(view, projection);
-    titleShadowObject_->Update(Math::MakeIdentity4x4());
+    titleShadowObject_->Update(Engine::Math::MakeIdentity4x4());
 
     const float transitionProgress = startRequested_ ? (std::min)(startAnimationTimer_ / kDepartSeconds, 1.0f) : 0.0f;
     const float orbitStarVisibility = GetOrbitStarVisibility();
     for (size_t i = 0; i < decorationStars_.size(); ++i) {
         const float orbitSpeed = kOrbitSpeed + static_cast<float>(i) * kOrbitSpeedStep;
-        const float phase = idleTimer_ * orbitSpeed +
-                            static_cast<float>(i) * (Math::kTwoPi / static_cast<float>(decorationStars_.size()));
+        const float phase =
+            idleTimer_ * orbitSpeed +
+            static_cast<float>(i) * (Engine::Math::kTwoPi / static_cast<float>(decorationStars_.size()));
         const float radius =
             kOrbitRadius + static_cast<float>(i % 3) * kOrbitRadiusStep + transitionProgress * kOrbitRetreatSpread;
-        Vector3 starPosition = {std::cos(phase) * radius, -1.8f + std::sin(phase * 1.7f) * 2.5f,
-                                11.8f + std::sin(phase) * 1.4f + transitionProgress * 8.0f};
+        Engine::Vector3 starPosition = {std::cos(phase) * radius, -1.8f + std::sin(phase * 1.7f) * 2.5f,
+                                        11.8f + std::sin(phase) * 1.4f + transitionProgress * 8.0f};
         const float baseScale = 0.28f + static_cast<float>(i % 3) * 0.09f;
         const float starScale = baseScale * orbitStarVisibility * (1.0f - transitionProgress * 0.72f) *
                                 (1.0f + std::sin(idleTimer_ * 2.0f + static_cast<float>(i)) * 0.10f);
@@ -347,14 +350,15 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
             (1.8f + (std::sin(idleTimer_ * 2.8f + static_cast<float>(i) * 0.9f) * 0.5f + 0.5f) * 1.8f) *
             orbitStarVisibility);
         decorationStars_[i]->SetCamera(view, projection);
-        decorationStars_[i]->Update(Math::MakeIdentity4x4());
+        decorationStars_[i]->Update(Engine::Math::MakeIdentity4x4());
 
         // 現在位置より少し前の軌道を小さな星で再現し、彗星のような残光にする。
         for (size_t trailIndex = 0; trailIndex < kTrailCount; ++trailIndex) {
             const float lagSeconds = kTrailLagSeconds * static_cast<float>(trailIndex + 1);
             const float trailPhase = phase - orbitSpeed * lagSeconds;
-            const Vector3 trailPosition = {std::cos(trailPhase) * radius, -1.8f + std::sin(trailPhase * 1.7f) * 2.5f,
-                                           11.8f + std::sin(trailPhase) * 1.4f + transitionProgress * 8.0f};
+            const Engine::Vector3 trailPosition = {std::cos(trailPhase) * radius,
+                                                   -1.8f + std::sin(trailPhase * 1.7f) * 2.5f,
+                                                   11.8f + std::sin(trailPhase) * 1.4f + transitionProgress * 8.0f};
             const float trailFade = 1.0f - static_cast<float>(trailIndex + 1) / static_cast<float>(kTrailCount + 1);
             const float trailScale = starScale * trailFade * kTrailScale;
             auto &trail = starTrails_[i][trailIndex];
@@ -363,7 +367,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
             trail->SetScale({trailScale, trailScale, trailScale});
             trail->SetEmissive((1.7f - static_cast<float>(trailIndex) * 0.24f) * orbitStarVisibility);
             trail->SetCamera(view, projection);
-            trail->Update(Math::MakeIdentity4x4());
+            trail->Update(Engine::Math::MakeIdentity4x4());
         }
     }
 
@@ -386,7 +390,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         backgroundStars_[i]->SetScale({visibleScale, visibleScale, visibleScale});
         backgroundStars_[i]->SetEmissive(2.0f + titleNightAmount_ * 3.0f * twinkle);
         backgroundStars_[i]->SetCamera(view, projection);
-        backgroundStars_[i]->Update(Math::MakeIdentity4x4());
+        backgroundStars_[i]->Update(Engine::Math::MakeIdentity4x4());
     }
 
     // 到着直後に素早く開き、余韻を残して縮むタイトルフレア。
@@ -403,14 +407,14 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
         titleFlares_[i]->SetScale({length, length * 0.13f, length * 0.10f});
         titleFlares_[i]->SetEmissive(3.2f + flareEnvelope * 5.8f);
         titleFlares_[i]->SetCamera(view, projection);
-        titleFlares_[i]->Update(Math::MakeIdentity4x4());
+        titleFlares_[i]->Update(Engine::Math::MakeIdentity4x4());
     }
 
     const float pulse = 1.0f + std::sin(pressSpaceTimer_) * kPromptPulseAmplitude;
     pressSpaceObject_->SetPosition({0.0f, -5.5f, 10.0f});
     pressSpaceObject_->SetScale({pulse, pulse, pulse});
     pressSpaceObject_->SetCamera(view, projection);
-    pressSpaceObject_->Update(Math::MakeIdentity4x4());
+    pressSpaceObject_->Update(Engine::Math::MakeIdentity4x4());
     game.RunTitleScene();
 }
 
@@ -418,7 +422,7 @@ void TitleScene::Update(GameRuntime &game, const SceneUpdateContext &context) {
 void TitleScene::Draw(GameRuntime &game) {
     const float orbitStarVisibility = GetOrbitStarVisibility();
     // タイトル専用の暖かなキーライト。文字の前面と側面へ明確な差を作る。
-    if (Object3dCommon *common = game.GetObject3dCommon()) {
+    if (Engine::Object3dCommon *common = game.GetObject3dCommon()) {
         common->SetCameraPosition(camera_.GetPosition());
         common->ClearPointLights();
         // 漂う星そのものを光源にして、タイトル表面へ色付きの光を落とす。
@@ -428,13 +432,13 @@ void TitleScene::Draw(GameRuntime &game) {
                 continue;
             }
             const float pulse = std::sin(idleTimer_ * 2.8f + static_cast<float>(i) * 0.9f) * 0.5f + 0.5f;
-            const Vector4 lightColor =
-                i % 2 == 0 ? Vector4{1.0f, 0.62f, 0.12f, 1.0f} : Vector4{0.12f, 0.55f, 1.0f, 1.0f};
+            const Engine::Vector4 lightColor =
+                i % 2 == 0 ? Engine::Vector4{1.0f, 0.62f, 0.12f, 1.0f} : Engine::Vector4{0.12f, 0.55f, 1.0f, 1.0f};
             common->AddPointLight(decorationStars_[i]->GetPosition(), (3.4f + pulse * 3.2f) * orbitStarVisibility,
                                   lightColor, 7.0f + pulse * 3.0f);
         }
         if (titleObject_) {
-            Vector3 keyPosition = titleObject_->GetPosition();
+            Engine::Vector3 keyPosition = titleObject_->GetPosition();
             keyPosition.y += 2.6f;
             keyPosition.z -= 5.0f;
             common->AddPointLight(keyPosition, 1.6f, {1.0f, 0.90f, 0.72f, 1.0f}, 12.0f);
@@ -442,8 +446,8 @@ void TitleScene::Draw(GameRuntime &game) {
         if (!startRequested_ && showPressSpace_ && titleObject_) {
             // 左端で現れ、文字面を横切って右端で消える柔らかなハイライト。
             const float sweep = std::fmod(idleTimer_, kHighlightSweepSeconds) / kHighlightSweepSeconds;
-            const float sweepEnvelope = std::sin(sweep * Math::kPi);
-            Vector3 sweepPosition = titleObject_->GetPosition();
+            const float sweepEnvelope = std::sin(sweep * Engine::Math::kPi);
+            Engine::Vector3 sweepPosition = titleObject_->GetPosition();
             sweepPosition.x += -5.4f + sweep * 10.8f;
             sweepPosition.y += 0.35f;
             sweepPosition.z -= 1.4f;

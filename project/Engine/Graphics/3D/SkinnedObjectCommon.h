@@ -5,6 +5,7 @@
 #include <wrl.h>
 #include "MyMath.h"
 
+namespace Engine {
 struct SkinnedPointLightData {
     Vector3 position;
     float intensity;
@@ -17,7 +18,7 @@ struct SkinnedPointLightData {
 static_assert(sizeof(SkinnedPointLightData) == 64, "Light layout must match the HLSL 16-byte packing");
 
 // スキニング描画用シェーダに渡すライト情報。
-struct DirectionalLight {
+struct SkinnedDirectionalLight {
     Vector4 color;          // 平行光源の色
     Vector3 direction;      // 平行光源の向き
     float intensity;        // 平行光源の強さ
@@ -127,7 +128,7 @@ class SkinnedObjectCommon {
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
-    DirectionalLight *lightData_ = nullptr;
+    SkinnedDirectionalLight *lightData_ = nullptr;
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipelineState_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> playerHighlightPipelineState_;
@@ -137,3 +138,5 @@ class SkinnedObjectCommon {
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedShadowPipelineState_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedAlphaPipelineState_;
 };
+
+} // namespace Engine

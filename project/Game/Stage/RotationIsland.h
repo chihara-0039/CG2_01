@@ -21,7 +21,7 @@ inline int RegionAt(const StageMap &map, const Int3 &p) {
     return -1;
 }
 // 複数の台座が操作範囲に入っても、最も近い操作点の島を一つだけ選ぶ。
-inline int NearestControl(const StageMap &map, const Vector3 &player) {
+inline int NearestControl(const StageMap &map, const Engine::Vector3 &player) {
     float nearest = 1000000;
     int result = -1;
     const auto &regions = map.GetRotationRegions();
@@ -51,7 +51,7 @@ inline void TurnCell(MapCell &c, bool reverse, const RotationRegion &r = legacy)
     if (c.type == BlockType::None) {
         return;
     }
-    constexpr float tau = Math::kTwoPi;
+    constexpr float tau = Engine::Math::kTwoPi;
     c.rotationY = std::fmod(c.rotationY + (reverse ? 1.57079632679f : -1.57079632679f) + tau, tau);
     const int dx = c.moveOffset.x, dz = c.moveOffset.z;
     c.moveOffset.x = reverse ? dz : -dz;
@@ -67,7 +67,7 @@ inline void TurnCell(MapCell &c, bool reverse, const RotationRegion &r = legacy)
     }
 }
 // プレイヤーの巻き込みを防ぎ、島内セルと関連する接続先をまとめて回転する。
-inline bool Apply(StageMap &map, const Vector3 &player, bool reverse, const RotationRegion &r = legacy) {
+inline bool Apply(StageMap &map, const Engine::Vector3 &player, bool reverse, const RotationRegion &r = legacy) {
     const int x0 = r.x, z0 = r.z, size = r.size;
     // Rotation is operated from the fixed landing, never under the player.
     if (player.x + .4f >= x0 - .5f && player.x - .4f < x0 + size - .5f && player.z + .4f >= z0 - .5f &&

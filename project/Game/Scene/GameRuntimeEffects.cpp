@@ -170,16 +170,16 @@ void GameRuntime::EmitEffectPreviewBurst() {
         effectShowcaseController_.NotifyImpact();
     }
 
-    ParticleManager::HitEffectSettings settings = effectPreviewHitSettings_;
+    Engine::ParticleManager::HitEffectSettings settings = effectPreviewHitSettings_;
     if (effectPreviewMirrorSlash_) {
         settings.slashAngle = -settings.slashAngle;
     }
 
     const int burstCount = effectPreviewBurstCount_ < 1 ? 1 : effectPreviewBurstCount_;
-    constexpr float kPi = Math::kPi;
+    constexpr float kPi = Engine::Math::kPi;
     static std::mt19937 randomEngine(std::random_device{}());
     for (int i = 0; i < burstCount; ++i) {
-        Vector3 burstPosition = effectPreviewPosition_;
+        Engine::Vector3 burstPosition = effectPreviewPosition_;
         if (burstCount > 1 && effectPreviewBurstRadius_ > 0.0f) {
             const float angle = (static_cast<float>(i) / static_cast<float>(burstCount)) * kPi * 2.0f;
             burstPosition.x += std::cos(angle) * effectPreviewBurstRadius_;
@@ -187,7 +187,7 @@ void GameRuntime::EmitEffectPreviewBurst() {
             burstPosition.z += std::sin(angle) * effectPreviewBurstRadius_;
         }
 
-        ParticleManager::HitEffectSettings burstSettings = settings;
+        Engine::ParticleManager::HitEffectSettings burstSettings = settings;
         if (burstSettings.randomizeAngle && burstSettings.angleRandomRange > 0.0f) {
             std::uniform_real_distribution<float> angleOffset(-burstSettings.angleRandomRange,
                                                               burstSettings.angleRandomRange);
@@ -230,7 +230,7 @@ void GameRuntime::UpdateEffectPreview() {
     }
 
     if (!effectPreviewStormMode_ && effectPreviewAutoPlay_ && particleManager) {
-        constexpr float kDeltaTime = SimulationTime::kFixedDeltaSeconds;
+        constexpr float kDeltaTime = Engine::SimulationTime::kFixedDeltaSeconds;
         effectPreviewTimer_ += kDeltaTime;
         if (effectPreviewTimer_ >= effectPreviewInterval_) {
             effectPreviewTimer_ = 0.0f;

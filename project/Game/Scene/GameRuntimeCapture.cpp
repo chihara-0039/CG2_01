@@ -39,8 +39,8 @@ void GameRuntime::InitializeCaptureTools() {
     const char *captions[] = {"baseline", "bubble", "scan", "trial_hint", "recording"};
     for (int i = 0; i < 5; ++i) {
         fogLabels_[i] =
-            Sprite::Create(spriteCommon.get(),
-                           textureManager->LoadTexture(std::string("Resources/UI/PR1_01/") + captions[i] + ".png"));
+            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture(std::string("Resources/UI/PR1_01/") +
+                                                                                   captions[i] + ".png"));
         fogLabels_[i]->SetPosition({36, 28});
         fogLabels_[i]->SetSize({1200, 130});
         fogLabels_[i]->Update();
@@ -48,12 +48,12 @@ void GameRuntime::InitializeCaptureTools() {
     fogLabels_[4]->SetPosition({1550, 30});
     fogLabels_[4]->SetSize({320, 65});
     fogLabels_[4]->Update();
-    scanMeter_ = Sprite::Create(spriteCommon.get(), 0);
+    scanMeter_ = Engine::Sprite::Create(spriteCommon.get(), 0);
     scanMeter_->SetPosition({38, 164});
     scanMeter_->SetColor({.12f, .85f, 1, 1});
     const auto comparison = CaptureEnvironment("CG2_COMPARE");
     for (int i = 0; i < 12; ++i) {
-        buildLabels_[i] = Sprite::Create(
+        buildLabels_[i] = Engine::Sprite::Create(
             spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-" + std::to_string(i) + ".png"));
         buildLabels_[i]->SetPosition({20, 20});
         buildLabels_[i]->SetSize({950, 110});
@@ -61,8 +61,8 @@ void GameRuntime::InitializeCaptureTools() {
     }
     for (int i = 0; i < 2; ++i) {
         buildCounts_[i] =
-            Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-count-" +
-                                                                           std::to_string(i) + ".png"));
+            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/PR1_01/build-count-" +
+                                                                                   std::to_string(i) + ".png"));
         buildCounts_[i]->SetPosition({990, 25});
         buildCounts_[i]->SetSize({270, 65});
         buildCounts_[i]->Update();
@@ -119,7 +119,7 @@ void GameRuntime::InitializeCaptureTools() {
         }
         if (CaptureEnvironment("CG2_CINEMATIC_SHOT") == "headlamp") {
             player_->SetPosition({3.0f, 0.5f, 1.0f});
-            player_->SetRotation({0, Math::kPi, 0});
+            player_->SetRotation({0, Engine::Math::kPi, 0});
             stageMap_.SetLightIntensity(0.12f);
             gameplayCameraController_.ResetCamera(camera.get(), player_.get(), stageMap_, 0);
         }
@@ -232,8 +232,8 @@ void GameRuntime::UpdateCaptureTools() {
         stageRenderer_->SetPlacementPreview(stageMap_, {15,1,14}, previews[(frame / 12) % previews.size()], 0, 0);
         if (particleManager && frame % 12 == 0) {
             for (int surface = 0; surface < 5; ++surface) {
-                particleManager->EmitSurfaceContact({10.f + surface * 2.f,1.5f,12.f}, {.08f,0,0}, .8f,
-                                                    static_cast<ContactSurface>(surface));
+                particleManager->EmitSurfaceContact({10.f + surface * 2.f, 1.5f, 12.f}, {.08f, 0, 0}, .8f,
+                                                    static_cast<Engine::ContactSurface>(surface));
             }
         }
         InputTestPlayback::Advance(*input, 0, 0, {});
@@ -292,7 +292,7 @@ void GameRuntime::UpdateCaptureTools() {
         auto next = [&](int value, const char *description) {
             phase = value;
             phaseFrames = 0;
-            RuntimeDiagnostics::Write("Stage entry test", description);
+            Engine::RuntimeDiagnostics::Write("Stage entry test", description);
         };
         if (phase == 0 && phaseFrames >= 180) {
             EnterStageSelectFromTitle();
@@ -329,7 +329,7 @@ void GameRuntime::UpdateCaptureTools() {
                     << "{\"success\":" << success << ",\"completedEntries\":" << completed
                     << ",\"introFrames\":" << introFrames << ",\"renderedFrames\":" << frame - 1
                     << ",\"maximumPoseUpdatesPerFrame\":" << maximumPoseUpdates << "}";
-                RuntimeDiagnostics::Write("Stage entry test", "finished");
+                Engine::RuntimeDiagnostics::Write("Stage entry test", "finished");
                 PostQuitMessage(success ? 0 : 3);
                 phase = 6;
             } else {
@@ -386,7 +386,7 @@ void GameRuntime::UpdateCaptureTools() {
             }
         }
         if (!comparisonRecordingStarted_) {
-            FrameRecorder::Options options;
+            Engine::FrameRecorder::Options options;
             options.name = "campaign-" + campaignShot;
             options.gifSeconds = campaignShot == "motions"                                 ? 23
                                  : (campaignShot == "star" || campaignShot == "particles") ? 12
@@ -403,10 +403,10 @@ void GameRuntime::UpdateCaptureTools() {
         if (campaignShot == "rain-orbit") {
             // 同じワールドの雨粒を上下・左右から見て、雨筋が画面の上へ固定されないことを撮る。
             const auto p = player_->GetPosition();
-            const float angle = Math::kPi + elapsed * .6f;
+            const float angle = Engine::Math::kPi + elapsed * .6f;
             const float height = 4 + 2 * std::sin(elapsed * .7f);
             camera->SetPosition({p.x + std::sin(angle) * 8, p.y + height, p.z + std::cos(angle) * 8});
-            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + Math::kPi, 0});
+            camera->SetRotation({std::atan2(height - .7f, 8.f), angle + Engine::Math::kPi, 0});
             camera->SetFov(.85f);
             camera->Update();
         }
@@ -481,10 +481,10 @@ void GameRuntime::UpdateCaptureTools() {
             const int phase = static_cast<int>(elapsed / 1.3f);
             if (phase != previous && phase < 8) {
                 const auto p = player_->GetPosition();
-                const Vector3 source{p.x + (phase >= 3 && phase <= 5 ? 1.3f : 0), p.y + (phase >= 6 ? 1.3f : .03f),
-                                     p.z};
-                particleManager->EmitAdventureEffect(static_cast<ParticleManager::AdventureEffect>(phase + 1), source,
-                                                     {p.x, p.y + .8f, p.z});
+                const Engine::Vector3 source{p.x + (phase >= 3 && phase <= 5 ? 1.3f : 0),
+                                             p.y + (phase >= 6 ? 1.3f : .03f), p.z};
+                particleManager->EmitAdventureEffect(static_cast<Engine::ParticleManager::AdventureEffect>(phase + 1),
+                                                     source, {p.x, p.y + .8f, p.z});
                 previous = phase;
             }
         }
@@ -565,7 +565,7 @@ void GameRuntime::UpdateCaptureTools() {
         const float elapsed =
             std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
         if (cinematic == "headlamp") {
-            player_->SetRotation({0, Math::kPi + std::sin(elapsed * 0.8f) * 0.65f, 0});
+            player_->SetRotation({0, Engine::Math::kPi + std::sin(elapsed * 0.8f) * 0.65f, 0});
         }
         if (cinematic == "occlusion" && elapsed > 4.0f) {
             static bool movedToClear = false;
@@ -582,7 +582,7 @@ void GameRuntime::UpdateCaptureTools() {
             gameplayCameraController_.SetAngle(5.55f + std::sin(elapsed * .7f) * .25f);
         }
         if (!comparisonRecordingStarted_) {
-            FrameRecorder::Options options;
+            Engine::FrameRecorder::Options options;
             options.name = "cinematic-" + cinematic;
             options.gifSeconds = 10;
             if (!StartComparisonRecording(options)) {
@@ -645,7 +645,7 @@ void GameRuntime::UpdateCaptureTools() {
         if (recorder.IsRecording()) {
             recorder.Stop();
         } else if (!recorder.IsBusy()) {
-            recorder.Start(FrameRecorder::Options{});
+            recorder.Start(Engine::FrameRecorder::Options{});
         }
     }
     if (input->TriggerKey(DIK_F9)) {
@@ -718,7 +718,7 @@ void GameRuntime::UpdateCaptureTools() {
 }
 
 // 撮影ごとの設定を保ち、出力先・開始失敗・開始済み状態を共通に扱う。
-bool GameRuntime::StartComparisonRecording(const FrameRecorder::Options &requestedOptions) {
+bool GameRuntime::StartComparisonRecording(const Engine::FrameRecorder::Options &requestedOptions) {
     // 出力先の上書き用にだけ複製し、呼出側の録画設定は変更しない。
     auto options = requestedOptions;
     const auto directory = CaptureEnvironment("CG2_CAPTURE_DIR");

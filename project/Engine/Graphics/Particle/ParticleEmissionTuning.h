@@ -1,5 +1,6 @@
 #pragma once
 
+namespace Engine {
 // 粒子の発生レシピ。単位を明示し、各演出を独立して調整できる。
 struct ParticleEmissionTuning {
     float landingCount = 12.f;              // 着地の煙の粒数（個）
@@ -80,3 +81,5 @@ struct ParticleEmissionTuning {
     float fireworkFlashAlpha = .9f;         // 花火の閃光の不透明度（0-1）
     float fireworkFlashLife = .42f;         // 花火の閃光の寿命（秒）
 };
+
+} // namespace Engine

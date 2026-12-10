@@ -1,5 +1,6 @@
 #include "LightCamera.h"
 
+namespace Engine {
 void LightCamera::Initialize() {
     // デフォルト値で一度計算しておく
     Update({0.2f, -1.0f, 0.5f}, {0.0f, 0.0f, 0.0f});
@@ -29,3 +30,5 @@ void LightCamera::Update(const Vector3 &lightDirection, const Vector3 &targetPos
     // 4. 行列の合成 (View * Projection)
     viewProjectionMatrix_ = Math::Multiply(viewMatrix_, projectionMatrix_);
 }
+
+} // namespace Engine

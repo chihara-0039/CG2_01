@@ -222,18 +222,20 @@ GameOverTimeline::Letter GameOverTimeline::EvaluateLetter(float seconds, int ind
             kLetterSeconds,
         0.0f, 1.0f);
     const float ease = 1 - std::pow(1 - t, 3.0f);
-    const float rebound = std::sin(t * Math::kPi) * (1 - t);
+    const float rebound = std::sin(t * Engine::Math::kPi) * (1 - t);
     return {Ease(t * 2), kLetterDropPixels * (1 - ease) - kLetterReboundPixels * rebound,
             1 + kLetterPopScale * (1 - ease), (index % 2 == 0 ? -kLetterTilt : kLetterTilt) * (1 - ease)};
 }
 // 失敗演出の進み具合から、プレイヤーとカメラの姿勢を計算する。
-GameOverTimeline::Pose GameOverTimeline::EvaluatePose(float seconds, bool fall, const Vector3 &initial,
-                                                      const Vector3 &rotation, const Vector3 &cameraPosition,
-                                                      const Vector3 &cameraRotation, float fov, float fallVelocity) {
+GameOverTimeline::Pose GameOverTimeline::EvaluatePose(float seconds, bool fall, const Engine::Vector3 &initial,
+                                                      const Engine::Vector3 &rotation,
+                                                      const Engine::Vector3 &cameraPosition,
+                                                      const Engine::Vector3 &cameraRotation, float fov,
+                                                      float fallVelocity) {
     const auto frame = Evaluate(seconds);
     const float m = frame.motion, b = fall ? Ease(seconds / kCameraBlendSeconds) : frame.cameraBlend;
     const float yaw = cameraRotation.y;
-    Vector3 position = initial, body = rotation;
+    Engine::Vector3 position = initial, body = rotation;
     // 敵接触だけヒットストップを使う。落下は直前の速度と通常プレイと同じ重力を引き継ぐ。
     const float kick = fall ? 0.0f : kKnockbackDistance * m;
     position.x -= std::sin(yaw) * kick;
@@ -244,27 +246,29 @@ GameOverTimeline::Pose GameOverTimeline::EvaluatePose(float seconds, bool fall, 
         const float velocity = std::isfinite(fallVelocity) ? (std::min)(fallVelocity, 0.0f) : kFallbackFallSpeed;
         position.y += velocity * time - kFallGravityHalf * time * time;
     } else {
-        position.y += kKnockbackHopHeight * std::sin(m * Math::kPi) - 2 * Ease((seconds - kKnockbackDropStart) / 1.0f);
+        position.y +=
+            kKnockbackHopHeight * std::sin(m * Engine::Math::kPi) - 2 * Ease((seconds - kKnockbackDropStart) / 1.0f);
     }
-    body.z += fall ? 0.0f : kBodyRoll * std::sin(m * Math::kPi);
+    body.z += fall ? 0.0f : kBodyRoll * std::sin(m * Engine::Math::kPi);
     body.x += fall ? 0.0f : kBodyPitch * m;
     const float orbit = yaw + kCameraOrbit * m;
-    const Vector3 target{position.x,
-                         initial.y + (position.y - initial.y) * (fall ? kFallTargetBlend : 1.0f) + kCameraTargetLift,
-                         position.z};
-    const Vector3 end{initial.x - std::sin(orbit) * kCameraDistance, initial.y + kCameraHeight,
-                      initial.z - std::cos(orbit) * kCameraDistance};
+    const Engine::Vector3 target{
+        position.x, initial.y + (position.y - initial.y) * (fall ? kFallTargetBlend : 1.0f) + kCameraTargetLift,
+        position.z};
+    const Engine::Vector3 end{initial.x - std::sin(orbit) * kCameraDistance, initial.y + kCameraHeight,
+                              initial.z - std::cos(orbit) * kCameraDistance};
     const float shakeTime = (std::max)(seconds - kHitStop, 0.0f);
     const float shake = fall || seconds <= kHitStop ? 0.0f : kShakeAmount * std::exp(-shakeTime * kShakeDamping);
-    const Vector3 cam{
+    const Engine::Vector3 cam{
         cameraPosition.x + (end.x - cameraPosition.x) * b + std::sin(shakeTime * kShakeFrequencyX) * shake,
         cameraPosition.y + (end.y - cameraPosition.y) * b + std::sin(shakeTime * kShakeFrequencyY) * shake,
         cameraPosition.z + (end.z - cameraPosition.z) * b};
-    const Vector3 d{target.x - cam.x, target.y - cam.y, target.z - cam.z};
+    const Engine::Vector3 d{target.x - cam.x, target.y - cam.y, target.z - cam.z};
     const float pitch = -std::atan2(d.y, std::sqrt(d.x * d.x + d.z * d.z));
     const float aimYaw = std::atan2(d.x, d.z);
-    const Vector3 aim{cameraRotation.x + (pitch - cameraRotation.x) * b,
-                      cameraRotation.y + std::remainder(aimYaw - cameraRotation.y, Math::kTwoPi) * b, cameraRotation.z};
+    const Engine::Vector3 aim{cameraRotation.x + (pitch - cameraRotation.x) * b,
+                              cameraRotation.y + std::remainder(aimYaw - cameraRotation.y, Engine::Math::kTwoPi) * b,
+                              cameraRotation.z};
     return {position,
             body,
             cam,

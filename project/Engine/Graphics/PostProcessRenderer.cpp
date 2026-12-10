@@ -5,6 +5,7 @@
 #include <DirectXTex.h>
 #include <cassert>
 
+namespace Engine {
 // ==========================================================
 //  PostProcessRenderer::Initialize
 //  全リソース (RenderTexture / RTV / SRV / RS / PSO 群 / 定数バッファ) を生成する
@@ -467,3 +468,5 @@ Microsoft::WRL::ComPtr<ID3D12Resource> PostProcessRenderer::CreateTextureResourc
 
     return resource;
 }
+
+} // namespace Engine

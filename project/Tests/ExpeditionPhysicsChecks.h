@@ -22,14 +22,14 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
     report << "{\"tests\":[";
     bool all = true;
     bool first = true;
-    auto tick = [](StageMap &map, Player &player, Input &input, float x, float z,
+    auto tick = [](StageMap &map, Player &player, Engine::Input &input, float x, float z,
                    const std::initializer_list<BYTE> &keys) {
         InputTestPlayback::Advance(input, x, z, keys);
         map.Update(1.0f / 60.0f, player.GetPosition());
-        player.Update(&input, map, 0, Math::MakeIdentity4x4(), nullptr, true);
+        player.Update(&input, map, 0, Engine::Math::MakeIdentity4x4(), nullptr, true);
         return !player.ConsumeFailure() && player.GetPosition().y > -2.0f;
     };
-    auto move = [&](StageMap &map, Player &player, Input &input, const Vector3 &goal, bool jump) {
+    auto move = [&](StageMap &map, Player &player, Engine::Input &input, const Engine::Vector3 &goal, bool jump) {
         for (int frame = 0; frame < 150; ++frame) {
             const auto p = player.GetPosition();
             const float dx = goal.x - p.x, dz = goal.z - p.z;
@@ -46,13 +46,13 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return false;
     };
-    auto trial = [&](const char *name, const std::function<bool(StageMap &, Player &, Input &)> &action) {
+    auto trial = [&](const char *name, const std::function<bool(StageMap &, Player &, Engine::Input &)> &action) {
         StageMap map;
         map.LoadFromFile("Resources/Stages/expeditionGrandTour.txt");
         Player player;
         player.SetRespawnPosition({6, 1.5f, 6});
         player.Respawn();
-        Input script;
+        Engine::Input script;
         const bool ok = action(map, player, script);
         all = all && ok;
         if (!first) {
@@ -63,7 +63,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         report << "{\"name\":\"" << name << "\",\"success\":" << (ok ? "true" : "false") << ",\"end\":[" << p.x << ","
                << p.y << "," << p.z << "]}";
     };
-    const auto coyoteStart = [&](StageMap &map, Player &p, Input &in) {
+    const auto coyoteStart = [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(14, 8, 12);
         for (int x = 1; x <= 4; ++x) {
             for (int z = 3; z <= 7; ++z) {
@@ -80,7 +80,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return !p.IsGrounded() && p.GetPosition().x > 4.4f;
     };
-    trial("coyote jump after leaving a ledge", [&](StageMap &map, Player &p, Input &in) {
+    trial("coyote jump after leaving a ledge", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!coyoteStart(map, p, in)) {
             return false;
         }
@@ -91,7 +91,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         tick(map, p, in, 0, 0, {DIK_SPACE});
         return p.GetPosition().y > y + .15f && !p.IsGrounded();
     });
-    trial("expired coyote window cannot jump", [&](StageMap &map, Player &p, Input &in) {
+    trial("expired coyote window cannot jump", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!coyoteStart(map, p, in)) {
             return false;
         }
@@ -102,7 +102,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         tick(map, p, in, 0, 0, {DIK_SPACE});
         return p.GetPosition().y < y;
     });
-    trial("coyote jump cannot be repeated in midair", [&](StageMap &map, Player &p, Input &in) {
+    trial("coyote jump cannot be repeated in midair", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!coyoteStart(map, p, in)) {
             return false;
         }
@@ -112,7 +112,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         tick(map, p, in, 0, 0, {DIK_SPACE});
         return p.GetPosition().y - y < .18f;
     });
-    trial("respawn clears coyote permission", [&](StageMap &map, Player &p, Input &in) {
+    trial("respawn clears coyote permission", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!coyoteStart(map, p, in)) {
             return false;
         }
@@ -124,7 +124,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return p.GetPosition().y < y;
     });
     // 同じ平地で通常跳躍と大跳びを比較し、着地と再使用制限も実物で確認する。
-    const auto actionFloor = [&](StageMap &map, Player &p, Input &in) {
+    const auto actionFloor = [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(36, 10, 12);
         for (int x = 0; x < 36; ++x) {
             for (int z = 0; z < 12; ++z) {
@@ -137,7 +137,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
             tick(map, p, in, 0, 0, {});
         }
     };
-    trial("running long jump travels farther and lands", [&](StageMap &map, Player &p, Input &in) {
+    trial("running long jump travels farther and lands", [&](StageMap &map, Player &p, Engine::Input &in) {
         actionFloor(map, p, in);
         tick(map, p, in, 0, 0, {DIK_D, DIK_SPACE});
         for (int frame = 0; frame < 45 && !p.IsGrounded(); ++frame) {
@@ -152,30 +152,31 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return pose && p.IsGrounded() && p.GetPosition().x > normal + 1;
     });
-    trial("air dash requires takeoff and cannot repeat until landing", [&](StageMap &map, Player &p, Input &in) {
-        actionFloor(map, p, in);
-        tick(map, p, in, 0, 0, {DIK_X});
-        if (std::string_view(p.GetActionName()) == "AirDash") {
-            return false;
-        }
-        tick(map, p, in, 0, 0, {DIK_SPACE});
-        tick(map, p, in, 0, 0, {DIK_D, DIK_X});
-        if (std::string_view(p.GetActionName()) != "AirDash" || p.CanAirDash()) {
-            return false;
-        }
-        const float start = p.GetPosition().x;
-        for (int frame = 0; frame < 10; ++frame) {
-            tick(map, p, in, 0, 0, {});
-        }
-        tick(map, p, in, 0, 0, {DIK_X});
-        const bool locked = std::string_view(p.GetActionName()) != "AirDash" && p.GetPosition().x > start + 1.5f;
-        for (int frame = 0; frame < 40; ++frame) {
-            tick(map, p, in, 0, 0, {});
-        }
-        tick(map, p, in, 0, 0, {DIK_SPACE});
-        return locked && p.CanAirDash();
-    });
-    trial("air dash stops at a one cell wall", [&](StageMap &map, Player &p, Input &in) {
+    trial("air dash requires takeoff and cannot repeat until landing",
+          [&](StageMap &map, Player &p, Engine::Input &in) {
+              actionFloor(map, p, in);
+              tick(map, p, in, 0, 0, {DIK_X});
+              if (std::string_view(p.GetActionName()) == "AirDash") {
+                  return false;
+              }
+              tick(map, p, in, 0, 0, {DIK_SPACE});
+              tick(map, p, in, 0, 0, {DIK_D, DIK_X});
+              if (std::string_view(p.GetActionName()) != "AirDash" || p.CanAirDash()) {
+                  return false;
+              }
+              const float start = p.GetPosition().x;
+              for (int frame = 0; frame < 10; ++frame) {
+                  tick(map, p, in, 0, 0, {});
+              }
+              tick(map, p, in, 0, 0, {DIK_X});
+              const bool locked = std::string_view(p.GetActionName()) != "AirDash" && p.GetPosition().x > start + 1.5f;
+              for (int frame = 0; frame < 40; ++frame) {
+                  tick(map, p, in, 0, 0, {});
+              }
+              tick(map, p, in, 0, 0, {DIK_SPACE});
+              return locked && p.CanAirDash();
+          });
+    trial("air dash stops at a one cell wall", [&](StageMap &map, Player &p, Engine::Input &in) {
         actionFloor(map, p, in);
         for (int y = 1; y < 6; ++y) {
             map.SetBlock(5, y, 5, BlockType::Ground);
@@ -187,7 +188,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return p.GetPosition().x < 4.16f && p.GetPosition().x > 3.5f;
     });
-    trial("respawn clears a running dash", [&](StageMap &map, Player &p, Input &in) {
+    trial("respawn clears a running dash", [&](StageMap &map, Player &p, Engine::Input &in) {
         actionFloor(map, p, in);
         tick(map, p, in, 0, 0, {DIK_SPACE});
         tick(map, p, in, 0, 0, {DIK_X});
@@ -196,7 +197,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         tick(map, p, in, 0, 0, {DIK_SPACE});
         return p.CanAirDash() && std::string_view(p.GetActionName()) == "Jump";
     });
-    trial("collectible keys auto collect and survive retry", [&](StageMap &map, Player &p, Input &in) {
+    trial("collectible keys auto collect and survive retry", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(8, 5, 8);
         for (int x = 0; x < 8; ++x) {
             for (int z = 0; z < 8; ++z) {
@@ -219,7 +220,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         p.Respawn();
         return kept && p.GetCollectedLevelKeys() == 0;
     });
-    trial("rotation trial north route, restore and eastern goal", [&](StageMap &map, Player &p, Input &in) {
+    trial("rotation trial north route, restore and eastern goal", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/rotationTrial.txt")) {
             return false;
         }
@@ -248,14 +249,14 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
                move(map, p, in, {21, 1.5f, 12}, true) && move(map, p, in, {23, 1.5f, 12}, false) &&
                p.GetCollectedLevelKeys() == 3;
     });
-    trial("campaign 01 bridge and first ladder to goal", [&](StageMap &map, Player &p, Input &in) {
+    trial("campaign 01 bridge and first ladder to goal", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/beginnerTrail.txt")) {
             return false;
         }
         p.SetRespawnPosition({4, .5f, 5});
         p.Respawn();
-        for (const Vector3 target :
-             {Vector3{8, .5f, 6}, Vector3{8, .5f, 9}, Vector3{13, .5f, 9}, Vector3{14, .65f, 9}}) {
+        for (const Engine::Vector3 target : {Engine::Vector3{8, .5f, 6}, Engine::Vector3{8, .5f, 9},
+                                             Engine::Vector3{13, .5f, 9}, Engine::Vector3{14, .65f, 9}}) {
             if (!move(map, p, in, target, false)) {
                 return false;
             }
@@ -268,7 +269,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return move(map, p, in, {16, 2.5f, 9}, false) && move(map, p, in, {18, 2.5f, 10}, false) &&
                move(map, p, in, {19, 2.5f, 14}, false);
     });
-    trial("campaign 02 key and P rooms to goal", [&](StageMap &map, Player &p, Input &in) {
+    trial("campaign 02 key and P rooms to goal", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/mechanismGardens.txt")) {
             return false;
         }
@@ -277,8 +278,9 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         if (!tick(map, p, in, 0, 0, {DIK_F}) || !p.HasKey()) {
             return false;
         }
-        for (const Vector3 target : {Vector3{7, 1.5f, 12}, Vector3{7, 1.5f, 16}, Vector3{7, 1.5f, 10},
-                                     Vector3{20, 1.5f, 10}, Vector3{20, 1.5f, 6}}) {
+        for (const Engine::Vector3 target :
+             {Engine::Vector3{7, 1.5f, 12}, Engine::Vector3{7, 1.5f, 16}, Engine::Vector3{7, 1.5f, 10},
+              Engine::Vector3{20, 1.5f, 10}, Engine::Vector3{20, 1.5f, 6}}) {
             if (!move(map, p, in, target, false)) {
                 return false;
             }
@@ -286,23 +288,25 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         if (!tick(map, p, in, 0, 0, {DIK_F}) || !map.IsPSwitchActive()) {
             return false;
         }
-        for (const Vector3 target : {Vector3{24, 1.5f, 6}, Vector3{24, 1.5f, 16}, Vector3{24, 1.5f, 12},
-                                     Vector3{28, 1.5f, 12}, Vector3{28, 1.5f, 20}}) {
+        for (const Engine::Vector3 target :
+             {Engine::Vector3{24, 1.5f, 6}, Engine::Vector3{24, 1.5f, 16}, Engine::Vector3{24, 1.5f, 12},
+              Engine::Vector3{28, 1.5f, 12}, Engine::Vector3{28, 1.5f, 20}}) {
             if (!move(map, p, in, target, false)) {
                 return false;
             }
         }
         return !p.HasKey();
     });
-    trial("campaign 03 stable crossing and summit ladder", [&](StageMap &map, Player &p, Input &in) {
+    trial("campaign 03 stable crossing and summit ladder", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/skylineRelay.txt")) {
             return false;
         }
         p.SetRespawnPosition({6, 2.5f, 6});
         p.Respawn();
-        for (const Vector3 target :
-             {Vector3{10, 2.5f, 20}, Vector3{10, 2.5f, 8}, Vector3{22, 2.5f, 8}, Vector3{25, 2.5f, 12},
-              Vector3{32, 2.5f, 12}, Vector3{32, 2.5f, 21}, Vector3{28, 2.5f, 21}, Vector3{28, 2.65f, 22}}) {
+        for (const Engine::Vector3 target :
+             {Engine::Vector3{10, 2.5f, 20}, Engine::Vector3{10, 2.5f, 8}, Engine::Vector3{22, 2.5f, 8},
+              Engine::Vector3{25, 2.5f, 12}, Engine::Vector3{32, 2.5f, 12}, Engine::Vector3{32, 2.5f, 21},
+              Engine::Vector3{28, 2.5f, 21}, Engine::Vector3{28, 2.65f, 22}}) {
             if (!move(map, p, in, target, false)) {
                 return false;
             }
@@ -314,7 +318,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return move(map, p, in, {28, 5.5f, 25}, false) && move(map, p, in, {28, 5.5f, 27}, false);
     });
-    trial("no-build crumbling crossing", [&](StageMap &map, Player &p, Input &in) {
+    trial("no-build crumbling crossing", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({16, 1.5f, 8});
         p.Respawn();
         for (int i = 0; i < 3; ++i) {
@@ -327,7 +331,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return move(map, p, in, {24, 1.5f, 8}, false);
     });
-    trial("no-build west crossing", [&](StageMap &map, Player &p, Input &in) {
+    trial("no-build west crossing", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({23, 3.5f, 28});
         p.Respawn();
         for (int i = 0; i < 3; ++i) {
@@ -346,7 +350,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
     // どのカメラ方向からも同じ上端へ入り、入力を保持したまま地面まで降りられる。
     for (int view = 0; view < 8; ++view) {
         trial(("camera-relative ladder entry " + std::to_string(view)).c_str(),
-              [&](StageMap &map, Player &p, Input &in) {
+              [&](StageMap &map, Player &p, Engine::Input &in) {
                   map.Initialize(9, 8, 9);
                   for (int x = 0; x < 9; ++x) {
                       for (int z = 0; z < 9; ++z) {
@@ -363,7 +367,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
                   const float x = std::sin(yaw), z = -std::cos(yaw);
                   for (int frame = 0; frame < 100; ++frame) {
                       InputTestPlayback::Advance(in, x, z);
-                      p.Update(&in, map, yaw, Math::MakeIdentity4x4(), nullptr, true);
+                      p.Update(&in, map, yaw, Engine::Math::MakeIdentity4x4(), nullptr, true);
                       const auto position = p.GetPosition();
                       if (frame == 0 && position.y >= 3.5f) {
                           return false;
@@ -377,50 +381,51 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
     }
     // 昇降中もカメラ基準で入力を解釈する。横向きでD登攀・A下降の実キー入力も含む。
     for (int view = 0; view < 8; ++view) {
-        trial(("camera-relative climbing " + std::to_string(view)).c_str(), [&](StageMap &map, Player &p, Input &in) {
-            map.Initialize(9, 8, 9);
-            for (int y = 1; y <= 4; ++y) {
-                map.SetBlock(4, y, 4, BlockType::Ladder);
-            }
-            map.SetBlock(4, 4, 5, BlockType::Ground);
-            p.SetRespawnPosition({4, 1.3f, 4});
-            p.Respawn();
-            const float yaw = view * .7853981634f;
-            for (int frame = 0; frame < 12; ++frame) {
-                if (view == 6) {
-                    InputTestPlayback::Advance(in, 0, 0, {DIK_D});
-                } else {
-                    InputTestPlayback::Advance(in, -std::sin(yaw), std::cos(yaw));
-                }
-                p.Update(&in, map, yaw, Math::MakeIdentity4x4(), nullptr, true);
-            }
-            const float raised = p.GetPosition().y;
-            if (raised < 1.8f) {
-                return false;
-            }
-            for (int frame = 0; frame < 12; ++frame) {
-                if (view == 6) {
-                    InputTestPlayback::Advance(in, 0, 0, {DIK_A});
-                } else {
-                    InputTestPlayback::Advance(in, std::sin(yaw), -std::cos(yaw));
-                }
-                p.Update(&in, map, yaw, Math::MakeIdentity4x4(), nullptr, true);
-            }
-            const auto end = p.GetPosition();
-            return end.y < raised - .5f && std::abs(end.x - 4) < .01f && std::abs(end.z - 4) < .01f;
-        });
+        trial(("camera-relative climbing " + std::to_string(view)).c_str(),
+              [&](StageMap &map, Player &p, Engine::Input &in) {
+                  map.Initialize(9, 8, 9);
+                  for (int y = 1; y <= 4; ++y) {
+                      map.SetBlock(4, y, 4, BlockType::Ladder);
+                  }
+                  map.SetBlock(4, 4, 5, BlockType::Ground);
+                  p.SetRespawnPosition({4, 1.3f, 4});
+                  p.Respawn();
+                  const float yaw = view * .7853981634f;
+                  for (int frame = 0; frame < 12; ++frame) {
+                      if (view == 6) {
+                          InputTestPlayback::Advance(in, 0, 0, {DIK_D});
+                      } else {
+                          InputTestPlayback::Advance(in, -std::sin(yaw), std::cos(yaw));
+                      }
+                      p.Update(&in, map, yaw, Engine::Math::MakeIdentity4x4(), nullptr, true);
+                  }
+                  const float raised = p.GetPosition().y;
+                  if (raised < 1.8f) {
+                      return false;
+                  }
+                  for (int frame = 0; frame < 12; ++frame) {
+                      if (view == 6) {
+                          InputTestPlayback::Advance(in, 0, 0, {DIK_A});
+                      } else {
+                          InputTestPlayback::Advance(in, std::sin(yaw), -std::cos(yaw));
+                      }
+                      p.Update(&in, map, yaw, Engine::Math::MakeIdentity4x4(), nullptr, true);
+                  }
+                  const auto end = p.GetPosition();
+                  return end.y < raised - .5f && std::abs(end.x - 4) < .01f && std::abs(end.z - 4) < .01f;
+              });
     }
-    trial("fixed ladder ascent", [&](StageMap &map, Player &p, Input &in) {
+    trial("fixed ladder ascent", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({29, 1.5f, 13});
         p.Respawn();
         return move(map, p, in, {29, 3.5f, 16}, false);
     });
-    trial("fixed ladder descent to ground", [&](StageMap &map, Player &p, Input &in) {
+    trial("fixed ladder descent to ground", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({29, 3.5f, 15});
         p.Respawn();
         return move(map, p, in, {29, 1.5f, 13}, false);
     });
-    trial("no-build timed crossing", [&](StageMap &map, Player &p, Input &in) {
+    trial("no-build timed crossing", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({29, 3.5f, 16});
         p.Respawn();
         map.Update(1.6f, p.GetPosition());
@@ -434,7 +439,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return move(map, p, in, {29, 3.5f, 24}, false);
     });
-    trial("moving ferry ride and dismount", [&](StageMap &map, Player &p, Input &in) {
+    trial("moving ferry ride and dismount", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Update(4.71238898f, {25, 3.5f, 17});
         p.SetRespawnPosition({25, 3.5f, 17});
         p.Respawn();
@@ -450,7 +455,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return arrived && move(map, p, in, {25, 3.5f, 24}, false);
     });
-    trial("key interaction and gate traversal", [&](StageMap &map, Player &p, Input &in) {
+    trial("key interaction and gate traversal", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({13, 3.5f, 27});
         p.Respawn();
         if (!tick(map, p, in, 0, 0, {DIK_F}) || !p.HasKey()) {
@@ -461,13 +466,13 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return move(map, p, in, {6, 3.5f, 28}, false) && map.GetCell(6, 4, 25)->type == BlockType::None;
     });
-    trial("held key preserves a second world key", [&](StageMap &map, Player &p, Input &in) {
+    trial("held key preserves a second world key", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({13, 3.5f, 27});
         p.Respawn();
         p.SetHasKey(true);
         return tick(map, p, in, 0, 0, {DIK_F}) && p.HasKey() && map.GetCell(13, 4, 27)->type == BlockType::Key;
     });
-    trial("ladder exit probes do not spend a key", [&](StageMap &map, Player &p, Input &in) {
+    trial("ladder exit probes do not spend a key", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(8, 6, 8);
         map.SetBlock(3, 1, 3, BlockType::Ladder);
         map.SetBlock(3, 2, 3, BlockType::Ladder);
@@ -484,7 +489,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return p.HasKey() && map.GetCell(3, 3, 4)->type == BlockType::KeyBlock &&
                std::abs(p.GetPosition().z - 3) < .01f;
     });
-    trial("blocked door exit preserves player and key", [&](StageMap &map, Player &p, Input &in) {
+    trial("blocked door exit preserves player and key", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.SetBlock(6, 3, 12, BlockType::KeyBlock);
         p.SetRespawnPosition({5, 3.5f, 33});
         p.Respawn();
@@ -495,7 +500,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return p.HasKey() && map.GetCell(6, 3, 12)->type == BlockType::KeyBlock &&
                std::abs(p.GetPosition().x - 5) < .1f && std::abs(p.GetPosition().z - 33) < .1f;
     });
-    trial("retry retains removed key and can still open gate", [&](StageMap &map, Player &p, Input &in) {
+    trial("retry retains removed key and can still open gate", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({13, 3.5f, 27});
         p.Respawn();
         if (!tick(map, p, in, 0, 0, {DIK_F}) || !p.HasKey() || map.GetCell(13, 4, 27)->type != BlockType::None) {
@@ -513,7 +518,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         p.Respawn();
         return !p.HasKey(); // Explicit new-stage/reset behaviour still clears the key.
     });
-    trial("P-switch interaction and gate traversal", [&](StageMap &map, Player &p, Input &in) {
+    trial("P-switch interaction and gate traversal", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({12, 3.5f, 27});
         p.Respawn();
         if (!tick(map, p, in, 0, 0, {DIK_F}) || !map.IsPSwitchActive()) {
@@ -521,7 +526,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return move(map, p, in, {12, 3.5f, 32}, false);
     });
-    trial("opened P-block does not bypass an adjacent wall", [&](StageMap &map, Player &p, Input &in) {
+    trial("opened P-block does not bypass an adjacent wall", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(8, 5, 8);
         for (int x = 0; x < 8; ++x) {
             for (int z = 0; z < 8; ++z) {
@@ -541,13 +546,13 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return true;
     });
-    trial("ON-OFF interaction", [&](StageMap &map, Player &p, Input &in) {
+    trial("ON-OFF interaction", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({25, 3.5f, 31});
         p.Respawn();
         const bool before = map.IsOnState();
         return tick(map, p, in, 0, 0, {DIK_F}) && before != map.IsOnState();
     });
-    trial("checkpoint retry stays under a low ceiling", [&](StageMap &map, Player &p, Input &in) {
+    trial("checkpoint retry stays under a low ceiling", [&](StageMap &map, Player &p, Engine::Input &in) {
         map.Initialize(8, 6, 8);
         for (int x = 1; x <= 6; ++x) {
             for (int z = 1; z <= 6; ++z) {
@@ -565,13 +570,13 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         p.Respawn(true);
         return move(map, p, in, {5, .5f, 3}, false);
     });
-    trial("first-person heading matches movement", [&](StageMap &map, Player &p, Input &in) {
+    trial("first-person heading matches movement", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!tick(map, p, in, .95f, 0, {})) {
             return false;
         }
         return std::sin(p.GetFacingYaw()) > .99f && std::abs(std::cos(p.GetFacingYaw())) < .01f;
     });
-    trial("door interaction", [&](StageMap &map, Player &p, Input &in) {
+    trial("door interaction", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({5, 3.5f, 33});
         p.Respawn();
         if (!tick(map, p, in, 0, 0, {DIK_F})) {
@@ -579,7 +584,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return std::abs(p.GetPosition().x - 6) < .1f && std::abs(p.GetPosition().z - 12) < .1f;
     });
-    trial("fixed summit ladder", [&](StageMap &map, Player &p, Input &in) {
+    trial("fixed summit ladder", [&](StageMap &map, Player &p, Engine::Input &in) {
         p.SetRespawnPosition({17, 3.5f, 23});
         p.Respawn();
         if (!move(map, p, in, {18, 3.5f, 23}, false)) {
@@ -598,7 +603,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return onSummit && move(map, p, in, {19, 6.5f, 20}, false) && move(map, p, in, {19, 6.5f, 18}, false);
     });
     VerifyHarborActions(trial, tick, move);
-    trial("rotation harbor requires turning before north crossing", [&](StageMap &map, Player &p, Input &in) {
+    trial("rotation harbor requires turning before north crossing", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
             return false;
         }
@@ -609,7 +614,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         }
         return !move(map, p, in, {16, 1.5f, 4}, true) && p.GetCollectedLevelKeys() == 0;
     });
-    trial("rotation harbor continuous route without placing blocks", [&](StageMap &map, Player &p, Input &in) {
+    trial("rotation harbor continuous route without placing blocks", [&](StageMap &map, Player &p, Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/rotationHarbor.txt")) {
             return false;
         }
@@ -644,7 +649,7 @@ inline bool VerifyExpeditionPlayerPhysics(const std::string &output) {
         return FinishHarborRoute(map, p, in, tick, move) && p.GetCollectedLevelKeys() == 3;
     });
     trial("sky citadel continuous six-key route through three rotating galleries", [&](StageMap &map, Player &p,
-                                                                                       Input &in) {
+                                                                                       Engine::Input &in) {
         if (!map.LoadFromFile("Resources/Stages/rotationCitadel.txt") || map.GetRotationRegions().size() != 3) {
             return false;
         }

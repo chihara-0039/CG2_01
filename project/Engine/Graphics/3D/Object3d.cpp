@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <format>
 
+namespace Engine {
 // GPUリソースを必要としない地形と通常の単体モデルで、初期値を共通化する。
 void Object3d::InitializeValues(Object3dCommon *object3dCommon) {
     assert(object3dCommon);
@@ -149,3 +150,5 @@ std::unique_ptr<Object3d> Object3d::Create(Object3dCommon *common, Model *model)
     object->SetModel(model);
     return object;
 }
+
+} // namespace Engine

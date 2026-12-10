@@ -85,7 +85,8 @@ void StageEditorController::ResetPlayerToStartCell(StageMap &stageMap, Player *p
 
                 // PlayerStart ブロックが見つかった場合、プレイヤーの位置とリスポーン位置を設定する
                 if (cell && cell->type == BlockType::PlayerStart) {
-                    Vector3 startPos = {static_cast<float>(x), static_cast<float>(y) - 0.5f, static_cast<float>(z)};
+                    Engine::Vector3 startPos = {static_cast<float>(x), static_cast<float>(y) - 0.5f,
+                                                static_cast<float>(z)};
 
                     player->SetPosition(startPos);
                     player->SetRespawnPosition(startPos);
@@ -107,7 +108,7 @@ void StageEditorController::ResetPlayerToStartCell(StageMap &stageMap, Player *p
 
     // PlayerStart ブロックが見つからなかった場合、デフォルト位置にリセットする
     if (!foundStart) {
-        Vector3 defaultPos = {0.0f, 1.5f, 0.0f};
+        Engine::Vector3 defaultPos = {0.0f, 1.5f, 0.0f};
 
         player->SetPosition(defaultPos);
         player->SetRespawnPosition(defaultPos);
@@ -115,8 +116,8 @@ void StageEditorController::ResetPlayerToStartCell(StageMap &stageMap, Player *p
 }
 
 // 現在のカーソル位置に対して、選択中のブロック（またはドアのペアリング）を配置・適用します。
-void StageEditorController::HandleCursorInput(Input *input, StageMap &stageMap, MapCursor *mapCursor,
-                                              LightCamera *lightCamera, Camera *camera) {
+void StageEditorController::HandleCursorInput(Engine::Input *input, StageMap &stageMap, MapCursor *mapCursor,
+                                              Engine::LightCamera *lightCamera, Engine::Camera *camera) {
     if (!input || !mapCursor || !lightCamera || !camera) {
         return;
     }
@@ -222,7 +223,7 @@ void StageEditorController::HandleCursorInput(Input *input, StageMap &stageMap, 
 }
 
 // IJKL / UO キーによるエディタカメラの平行移動・回転
-void StageEditorController::HandleCameraInput(Input *input, Camera *camera) {
+void StageEditorController::HandleCameraInput(Engine::Input *input, Engine::Camera *camera) {
     if (!input || !camera) {
         return;
     }
@@ -231,8 +232,8 @@ void StageEditorController::HandleCameraInput(Input *input, Camera *camera) {
         return;
     }
 #endif
-    Vector3 rotation = camera->GetRotation();
-    Vector3 position = camera->GetPosition();
+    Engine::Vector3 rotation = camera->GetRotation();
+    Engine::Vector3 position = camera->GetPosition();
     const float moveSpeed = (input->PushKey(DIK_LSHIFT) || input->PushKey(DIK_RSHIFT)) ? 1.6f : 0.2f;
 
     // IJKL / UO キーによるエディタカメラの平行移動・回転
@@ -260,8 +261,9 @@ void StageEditorController::HandleCameraInput(Input *input, Camera *camera) {
 }
 
 // エディタモードにおける毎フレームの更新処理（キー入力、配置・削除判定など）を行います。
-void StageEditorController::Update(Input *input, StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
-                                   LightCamera *lightCamera, Player *player, Camera *camera) {
+void StageEditorController::Update(Engine::Input *input, StageMap &stageMap, StageRenderer *stageRenderer,
+                                   MapCursor *mapCursor, Engine::LightCamera *lightCamera, Player *player,
+                                   Engine::Camera *camera) {
     if (!input) {
         return;
     }
@@ -812,12 +814,12 @@ void StageEditorController::DrawAppearancePanel(StageMap &stageMap, StageRendere
 
     // --- 環境・ライティング設定 UI ---
     if (ImGui::CollapsingHeader("空と光の調整", ImGuiTreeNodeFlags_DefaultOpen)) {
-        Vector4 clearColor = stageMap.GetClearColor();
+        Engine::Vector4 clearColor = stageMap.GetClearColor();
         if (ImGui::ColorEdit4("空・背景の色", &clearColor.x)) {
             stageMap.SetClearColor(clearColor);
         }
 
-        Vector3 lightColor = stageMap.GetLightColor();
+        Engine::Vector3 lightColor = stageMap.GetLightColor();
         if (ImGui::ColorEdit3("光の色", &lightColor.x)) {
             stageMap.SetLightColor(lightColor);
         }
@@ -827,7 +829,7 @@ void StageEditorController::DrawAppearancePanel(StageMap &stageMap, StageRendere
             stageMap.SetLightIntensity(lightIntensity);
         }
 
-        Vector3 lightDir = stageMap.GetLightDirection();
+        Engine::Vector3 lightDir = stageMap.GetLightDirection();
         bool dirChanged = false;
         dirChanged |= ImGui::SliderFloat("光の向き X", &lightDir.x, -1.0f, 1.0f);
         dirChanged |= ImGui::SliderFloat("光の向き Y", &lightDir.y, -1.0f, 1.0f);
@@ -1396,8 +1398,8 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
         }
         // プレイヤースタート地点の場合は即座にプレイヤー座標も更新する
         if (selectedBlockType_ == BlockType::PlayerStart && player) {
-            Vector3 startPos = {static_cast<float>(cursor.x), static_cast<float>(cursor.y) + 1.1f,
-                                static_cast<float>(cursor.z)};
+            Engine::Vector3 startPos = {static_cast<float>(cursor.x), static_cast<float>(cursor.y) + 1.1f,
+                                        static_cast<float>(cursor.z)};
 
             player->SetPosition(startPos);
             player->SetRespawnPosition(startPos);
@@ -1411,7 +1413,7 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
 }
 
 // キーの押下状態を判定し、押しっぱなし時の連続入力をサポートする関数
-bool StageEditorController::RepeatKey(Input *input, BYTE key, int firstDelay, int interval) {
+bool StageEditorController::RepeatKey(Engine::Input *input, BYTE key, int firstDelay, int interval) {
     if (input->TriggerKey(key)) {
         return true; // 押した瞬間
     }

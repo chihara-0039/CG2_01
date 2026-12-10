@@ -3,8 +3,8 @@
 
 // 配置なしの連続入力で、天候2コースの回転・登頂・全鍵回収を検証する。
 inline void VerifyWeatherCoursePhysics(const auto &trial, const auto &tick, const auto &move) {
-    const auto run = [&](const char *file, const char *presetName, const Vector3 &start, const auto &route) {
-        return [&, file, presetName, start, route](StageMap &map, Player &player, Input &input) {
+    const auto run = [&](const char *file, const char *presetName, const Engine::Vector3 &start, const auto &route) {
+        return [&, file, presetName, start, route](StageMap &map, Player &player, Engine::Input &input) {
             if (!map.LoadFromFile(std::string("Resources/Stages/") + file) || map.GetRotationRegions().size() != 2) {
                 return false;
             }
@@ -19,7 +19,7 @@ inline void VerifyWeatherCoursePhysics(const auto &trial, const auto &tick, cons
                 tick(map, player, input, 0, 0, {});
             }
             const auto go = [&](float x, float y, float z, bool jump = false) {
-                return move(map, player, input, Vector3{x, y, z}, jump);
+                return move(map, player, input, Engine::Vector3{x, y, z}, jump);
             };
             const auto climb = [&](float top) {
                 for (int frame = 0; frame < 180; ++frame) {

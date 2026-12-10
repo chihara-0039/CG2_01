@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstddef>
 
+namespace Engine {
 // Sprite描画で共通利用するRootSignature、PSO、TextureManager参照を管理する。
 class SpriteCommon {
   public:
@@ -52,3 +53,5 @@ class SpriteCommon {
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_ = nullptr;
 };
+
+} // namespace Engine

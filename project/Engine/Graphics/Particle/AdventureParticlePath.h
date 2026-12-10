@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine {
 namespace AdventureParticlePath {
 // 配置のかけらは外側から弧を描いて集め、最後はゆっくり収束させる。
 inline Vector3 Assemble(const Vector3 &origin, const Vector3 &target, float time) {
@@ -33,3 +34,5 @@ inline Vector3 Sample(const Vector3 &origin, const Vector3 &target, float time, 
             origin.z + (target.z - origin.z) * q + std::sin(angle) * .60f * arc};
 }
 }
+
+} // namespace Engine

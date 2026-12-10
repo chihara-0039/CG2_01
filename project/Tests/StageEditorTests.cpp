@@ -66,9 +66,9 @@ int main() {
         assert(layout.viewportWidth >= 700 && layout.viewportHeight >= 500);
     }
     // Observerの複数購読・解除・通知中の購読追加を検証する。
-    EventSignal<int> signal;
+    Engine::EventSignal<int> signal;
     int first = 0, second = 0, late = 0;
-    EventSignal<int>::Connection added;
+    Engine::EventSignal<int>::Connection added;
     auto a = signal.Subscribe([&](const int &n) {
         first += n;
         added = signal.Subscribe([&](const int &v) { late += v; });
@@ -84,14 +84,14 @@ int main() {
     signal.Publish(4);
     assert(second == 3 && late == 2);
     // 通知元より長寿命の接続と、通知途中に解除された購読を確認する。
-    EventSignal<int>::Connection orphan;
+    Engine::EventSignal<int>::Connection orphan;
     {
-        EventSignal<int> temporary;
+        Engine::EventSignal<int> temporary;
         orphan = temporary.Subscribe([](const int &) {});
     }
     orphan.Disconnect();
-    EventSignal<int> removal;
-    EventSignal<int>::Connection removed;
+    Engine::EventSignal<int> removal;
+    Engine::EventSignal<int>::Connection removed;
     int removedCalls = 0;
     auto remover = removal.Subscribe([&](const int &) { removed.Disconnect(); });
     removed = removal.Subscribe([&](const int &) { ++removedCalls; });
@@ -119,8 +119,8 @@ int main() {
     assert(commandInventory.HasBlock(BlockType::Ladder, 0));
     assert(commandMap.GetCell(2, 1, 2)->type == BlockType::None);
     // Dirty Flagは姿勢と投影を独立して更新し、静止中は再計算しない。
-    CameraMatrixCache cache;
-    Transform cameraPose{{1, 1, 1}, {.3f, 0, 0}, {0, 5, -10}};
+    Engine::CameraMatrixCache cache;
+    Engine::Transform cameraPose{{1, 1, 1}, {.3f, 0, 0}, {0, 5, -10}};
     cache.Update(cameraPose, .45f, 16.f / 9, .1f, 1000);
     cache.Update(cameraPose, .45f, 16.f / 9, .1f, 1000);
     assert(cache.ViewRevision() == 1 && cache.ProjectionRevision() == 1);
@@ -129,9 +129,9 @@ int main() {
     assert(cache.ViewRevision() == 2 && cache.ProjectionRevision() == 1);
     cache.Update(cameraPose, .6f, 16.f / 9, .1f, 2000);
     assert(cache.ViewRevision() == 2 && cache.ProjectionRevision() == 2);
-    const auto expectedView =
-        Math::Inverse(Math::MakeAffineMatrix(cameraPose.scale, cameraPose.rotate, cameraPose.translate));
-    const auto expectedProjection = Math::MakePerspectiveFovMatrix(.6f, 16.f / 9, .1f, 2000);
+    const auto expectedView = Engine::Math::Inverse(
+        Engine::Math::MakeAffineMatrix(cameraPose.scale, cameraPose.rotate, cameraPose.translate));
+    const auto expectedProjection = Engine::Math::MakePerspectiveFovMatrix(.6f, 16.f / 9, .1f, 2000);
     for (int row = 0; row < 4; ++row) {
         for (int col = 0; col < 4; ++col) {
             assert(std::abs(cache.View().m[row][col] - expectedView.m[row][col]) < .00001f);
@@ -144,7 +144,7 @@ int main() {
     for (int fps : {30, 60, 144}) {
         for (bool reverse : {false, true}) {
             IslandTurnMotion turn;
-            Transform target{{1, 1, 1}, {0, 0, 0}, {2, 3, 0}};
+            Engine::Transform target{{1, 1, 1}, {0, 0, 0}, {2, 3, 0}};
             turn.Begin(reverse);
             const auto start = turn.Sample(target, {});
             assert(std::abs(start.translate.x) < .00001f);
@@ -240,8 +240,8 @@ int main() {
     assert(materialReloaded.GetCell(21, 3, 16)->variant == 107);
     // 石片は30/60/144fpsのいずれでも同じ放物線上へ落ちる。
     for (int fps : {30, 60, 144}) {
-        Particle chip{};
-        chip.type = Particle::Type::Debris;
+        Engine::Particle chip{};
+        chip.type = Engine::Particle::Type::Debris;
         chip.origin = {1, 5, 2};
         chip.velocity = {.8f, -.4f, .2f};
         chip.maxTime = 1.5f;
@@ -249,7 +249,7 @@ int main() {
         chip.shape = 7;
         for (int frame = 1; frame <= fps / 2; ++frame) {
             chip.lifeTime = static_cast<float>(frame) / fps;
-            SelectParticleMotion(chip).Update(chip, 1.f / fps);
+            Engine::SelectParticleMotion(chip).Update(chip, 1.f / fps);
         }
         assert(std::abs(chip.transform.translate.y - (5 - .4f * .5f - 4.9f * .25f)) < .0001f);
         assert(chip.transform.translate.x > chip.origin.x && chip.transform.scale.x > 0);
@@ -292,9 +292,9 @@ int main() {
     std::cout << "PASS: read-only map API, validated copies, derived indexes and crumble notification\n";
     // 歩幅の内部値へ触れず、公開操作の結果で発生間隔とリセット条件を確認する。
     FootstepEmitter footsteps;
-    Vector3 previous{};
+    Engine::Vector3 previous{};
     for (int i = 1; i <= 4; ++i) {
-        const Vector3 next{i * .2f, 0, 0};
+        const Engine::Vector3 next{i * .2f, 0, 0};
         auto emission = footsteps.Update(previous, next, true);
         assert(emission.has_value() == (i == 4));
         if (emission) {
@@ -318,20 +318,20 @@ int main() {
     assert(nextStep && std::abs(nextStep->strength - .8f) < .001f);
     std::cout << "PASS: encapsulated footstep interval, reset, invalid movement and value results\n";
     // 表示ポリシー・画面四辺・移動量の累積と消費を、OSのカーソル位置と切り離して確認する。
-    assert(MouseLookPolicy::Visible(false, true, false));
-    assert(!MouseLookPolicy::Visible(true, true, false));
-    assert(MouseLookPolicy::Visible(true, true, true));
-    assert(MouseLookPolicy::Visible(true, false, false));
-    const auto area = MouseLookPolicy::Region(1920, 1080, true);
+    assert(Engine::MouseLookPolicy::Visible(false, true, false));
+    assert(!Engine::MouseLookPolicy::Visible(true, true, false));
+    assert(Engine::MouseLookPolicy::Visible(true, true, true));
+    assert(Engine::MouseLookPolicy::Visible(true, false, false));
+    const auto area = Engine::MouseLookPolicy::Region(1920, 1080, true);
     assert(area.left == 288 && area.top == 38 && area.right == 1536);
-    assert(!MouseLookPolicy::Contains(area, area.left - 1, 100));
+    assert(!Engine::MouseLookPolicy::Contains(area, area.left - 1, 100));
     const long cx = (area.left + area.right) / 2, cy = (area.top + area.bottom) / 2;
-    assert(!MouseLookPolicy::NearEdge(area, cx, cy));
-    assert(MouseLookPolicy::NearEdge(area, area.left, cy));
-    assert(MouseLookPolicy::NearEdge(area, area.right - 1, cy));
-    assert(MouseLookPolicy::NearEdge(area, cx, area.top));
-    assert(MouseLookPolicy::NearEdge(area, cx, area.bottom - 1));
-    MouseLookPolicy::RelativeMotion motion;
+    assert(!Engine::MouseLookPolicy::NearEdge(area, cx, cy));
+    assert(Engine::MouseLookPolicy::NearEdge(area, area.left, cy));
+    assert(Engine::MouseLookPolicy::NearEdge(area, area.right - 1, cy));
+    assert(Engine::MouseLookPolicy::NearEdge(area, cx, area.top));
+    assert(Engine::MouseLookPolicy::NearEdge(area, cx, area.bottom - 1));
+    Engine::MouseLookPolicy::RelativeMotion motion;
     for (int i = 0; i < 100; ++i) {
         motion.Add(12, -4);
     }
@@ -346,13 +346,13 @@ int main() {
 
     // 異なるフレーム間隔でも吸い込みの端点が一致し、途中で不正な座標を作らない。
     for (int fps : {30, 60, 144}) {
-        const Vector3 start{3, 2, -1}, target{-2, 4, 5};
-        const auto first = AdventureParticlePath::Sample(start, target, 0, 1);
-        const auto last = AdventureParticlePath::Sample(start, target, 1, 1);
+        const Engine::Vector3 start{3, 2, -1}, target{-2, 4, 5};
+        const auto first = Engine::AdventureParticlePath::Sample(start, target, 0, 1);
+        const auto last = Engine::AdventureParticlePath::Sample(start, target, 1, 1);
         assert(std::abs(first.x - start.x) < .001f && std::abs(last.x - target.x) < .001f);
         assert(std::abs(last.y - target.y) < .001f && std::abs(last.z - target.z) < .001f);
         for (int i = 0; i <= fps; ++i) {
-            const auto p = AdventureParticlePath::Sample(start, target, static_cast<float>(i) / fps, 1);
+            const auto p = Engine::AdventureParticlePath::Sample(start, target, static_cast<float>(i) / fps, 1);
             assert(std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z));
             assert(p.y >= 2 && p.y <= 4.51f);
         }
@@ -360,11 +360,11 @@ int main() {
     std::cout << "PASS: collection spiral endpoints and bounded motion at 30/60/144 FPS\n";
     // 組立・取消の端点と時間刻みへの依存を確認し、取消直後に袋へ飛ばないことも保証する。
     for (int fps : {30, 60, 144}) {
-        const Vector3 start{3, 2, -1}, target{-2, 4, 5};
+        const Engine::Vector3 start{3, 2, -1}, target{-2, 4, 5};
         for (bool undo : {false, true}) {
             const auto sample = [&](float t) {
-                return undo ? AdventureParticlePath::Undo(start, target, t, .7f)
-                            : AdventureParticlePath::Assemble(start, target, t);
+                return undo ? Engine::AdventureParticlePath::Undo(start, target, t, .7f)
+                            : Engine::AdventureParticlePath::Assemble(start, target, t);
             };
             for (const float t : {-.5f, 0.0f, 1.0f, 1.5f}) {
                 const auto p = sample(t);
@@ -378,7 +378,7 @@ int main() {
                 assert(p.x >= -2.66f && p.x <= 3.66f && p.y >= 2 && p.y <= 4.61f && p.z >= -1.66f && p.z <= 5.66f);
             }
         }
-        const auto loosened = AdventureParticlePath::Undo(start, target, .25f, .7f);
+        const auto loosened = Engine::AdventureParticlePath::Undo(start, target, .25f, .7f);
         assert(std::hypot(loosened.x - start.x, loosened.z - start.z) < .66f);
     }
     std::cout << "PASS: assembly and undo endpoints, bounds and release phase at 30/60/144 FPS\n";
@@ -495,10 +495,11 @@ int main() {
     std::cout
         << "PASS: journal opens before stamp, ink persists, impact fires once at 30/60/144 FPS, controls wait for withdrawal\n";
     // A pulled-back camera and a maximum-width stage must keep every corner inside far.
-    for (const Vector3 camera : {Vector3{20, 150, -180}, Vector3{600, 400, -500}, Vector3{6, 12, -18}}) {
-        for (const Vector3 maximum : {Vector3{40, 12, 40}, Vector3{256, 16, 256}}) {
-            const Vector3 minimum{-0.5f, -0.5f, -0.5f};
-            const float farClip = CameraVisibility::RequiredFarClip(camera, minimum, maximum);
+    for (const Engine::Vector3 camera :
+         {Engine::Vector3{20, 150, -180}, Engine::Vector3{600, 400, -500}, Engine::Vector3{6, 12, -18}}) {
+        for (const Engine::Vector3 maximum : {Engine::Vector3{40, 12, 40}, Engine::Vector3{256, 16, 256}}) {
+            const Engine::Vector3 minimum{-0.5f, -0.5f, -0.5f};
+            const float farClip = Engine::CameraVisibility::RequiredFarClip(camera, minimum, maximum);
             for (float x : {minimum.x, maximum.x}) {
                 for (float y : {minimum.y, maximum.y}) {
                     for (float z : {minimum.z, maximum.z}) {
@@ -512,7 +513,7 @@ int main() {
     {
         StageMap rotor;
         assert(rotor.LoadFromFile("project/Resources/Stages/rotationTrial.txt"));
-        const Vector3 operatorPosition{8, 1.5f, 12};
+        const Engine::Vector3 operatorPosition{8, 1.5f, 12};
         assert(rotor.GetCell(15, 1, 8)->type == BlockType::None);
         assert(!RotationIsland::Apply(rotor, {15, 1.5f, 12}, false));
         assert(RotationIsland::Apply(rotor, operatorPosition, false));
@@ -581,7 +582,7 @@ int main() {
             ladderMap.EditCell({3, y, 3}, [&](MapCell &cell) { cell.rotationY = angle; });
         }
         ladderMap.SetBlock(3 + dx, 2, 3 + dz, BlockType::Ground);
-        auto collision = [&](const Vector3 &pos) {
+        auto collision = [&](const Engine::Vector3 &pos) {
             for (int y = static_cast<int>(std::floor(pos.y + .5f));
                  y <= static_cast<int>(std::floor(pos.y + 1.6f + .5f - .0001f)); ++y) {
                 for (int z = static_cast<int>(std::floor(pos.z - .35f + .5f));
@@ -597,7 +598,7 @@ int main() {
             }
             return false;
         };
-        Vector3 exit{}, entry{};
+        Engine::Vector3 exit{}, entry{};
         assert(LadderTraversal::TryExit(ladderMap, 3, 1, 3, {3, 2.4f, 3}, collision, exit));
         assert(exit.x == 3 + dx && exit.z == 3 + dz && exit.y == 2.5f);
         assert(LadderTraversal::TryEnterFromTop(ladderMap, exit, collision, entry, angle));
@@ -643,12 +644,13 @@ int main() {
                 ladderMap.SetBlock(x, 0, z, BlockType::Ground);
             }
         }
-        Vector3 bottomExit{};
+        Engine::Vector3 bottomExit{};
         assert(LadderTraversal::TryBottomExit(ladderMap, 3, 2, 3, {3, .59f, 3}, angle, collision, bottomExit));
         assert(bottomExit.y == .5f && !collision(bottomExit));
         assert(bottomExit.x != 3 || bottomExit.z != 3);
         assert(!LadderTraversal::TryBottomExit(ladderMap, 3, 2, 3, {3, 1.2f, 3}, angle, collision, bottomExit));
-        for (const auto &offset : {Vector3{1, 0, 0}, Vector3{-1, 0, 0}, Vector3{0, 0, 1}, Vector3{0, 0, -1}}) {
+        for (const auto &offset : {Engine::Vector3{1, 0, 0}, Engine::Vector3{-1, 0, 0}, Engine::Vector3{0, 0, 1},
+                                   Engine::Vector3{0, 0, -1}}) {
             ladderMap.SetBlock(3 + static_cast<int>(offset.x), 1, 3 + static_cast<int>(offset.z), BlockType::Wall);
         }
         assert(!LadderTraversal::TryBottomExit(ladderMap, 3, 1, 3, {3, .59f, 3}, angle, collision, bottomExit));
@@ -678,8 +680,8 @@ int main() {
         assert(std::abs(right.x + left.x) < .00001f && std::abs(right.z + left.z) < .00001f);
     }
     std::cout << "PASS: camera-relative ladder strafe; bottom dismount; blocked/unsupported exit rejected\n";
-    assert(!LadderTraversal::ClearPath(Vector3{0, 0, 0}, Vector3{1, 0, 0},
-                                       [](const Vector3 &p) { return p.x > .4f && p.x < .6f; }));
+    assert(!LadderTraversal::ClearPath(Engine::Vector3{0, 0, 0}, Engine::Vector3{1, 0, 0},
+                                       [](const Engine::Vector3 &p) { return p.x > .4f && p.x < .6f; }));
     std::cout << "PASS: ladder top exit/descent in four rotations; blocked landing/ceiling and swept wall rejected\n";
     StageMap movingCollision;
     movingCollision.Initialize(7, 8, 7);

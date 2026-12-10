@@ -56,15 +56,15 @@ ImVec4 GetModelAssetColor(int index, int objStartIndex, int gltfStartIndex) {
     return ImVec4(0.35f, 0.62f, 0.52f, 1.0f);
 }
 /// <summary>OBJ頂点からモデル空間の中心と全体サイズを求める。</summary>
-bool ReadObjLocalBounds(const std::string &filePath, Vector3 &outCenter, Vector3 &outSize) {
+bool ReadObjLocalBounds(const std::string &filePath, Engine::Vector3 &outCenter, Engine::Vector3 &outSize) {
     std::ifstream file(filePath);
     if (!file.is_open()) {
         return false;
     }
 
     const float highest = (std::numeric_limits<float>::max)();
-    Vector3 minimum{highest, highest, highest};
-    Vector3 maximum{-highest, -highest, -highest};
+    Engine::Vector3 minimum{highest, highest, highest};
+    Engine::Vector3 maximum{-highest, -highest, -highest};
     bool foundVertex = false;
     std::string line;
     while (std::getline(file, line)) {
@@ -72,7 +72,7 @@ bool ReadObjLocalBounds(const std::string &filePath, Vector3 &outCenter, Vector3
             continue;
         }
         std::istringstream stream(line.substr(2));
-        Vector3 vertex{};
+        Engine::Vector3 vertex{};
         if (!(stream >> vertex.x >> vertex.y >> vertex.z)) {
             continue;
         }
@@ -144,7 +144,7 @@ bool DrawTexturedModelTile(ImTextureID textureId, const ImVec2 &size, bool selec
 //  SkinningEditorController::DrawAssetBrowserPanel
 //  Draws model assets scanned from Resources/Models in a Unity-like project panel.
 // ==========================================================
-void SkinningEditorController::DrawAssetBrowserPanel(Player *player, Model *defaultObjModel) {
+void SkinningEditorController::DrawAssetBrowserPanel(Player *player, Engine::Model *defaultObjModel) {
     (void)player;
     (void)defaultObjModel;
 
@@ -404,7 +404,7 @@ void SkinningEditorController::DrawSceneObjectPanel() {
 
     // Transform は SceneObject 側の保存用データを直接編集する。
     // 実際の Object3d への反映は Update() 内で毎フレーム同期する。
-    Transform &transform = selectedObject.transform;
+    Engine::Transform &transform = selectedObject.transform;
     ImGui::DragFloat3("Position", &transform.translate.x, 0.05f, -50.0f, 50.0f, "%.2f");
     ImGui::DragFloat3("Rotation", &transform.rotate.x, 0.02f, -6.28318f, 6.28318f, "%.2f rad");
     ImGui::DragFloat3("Scale", &transform.scale.x, 0.02f, 0.01f, 20.0f, "%.2f");
@@ -423,8 +423,8 @@ void SkinningEditorController::DrawSceneObjectPanel() {
             ImGui::DragFloat3("Center", &selectedObject.collider.center.x, 0.05f, -50.0f, 50.0f, "%.2f");
             ImGui::DragFloat3("Size", &selectedObject.collider.size.x, 0.05f, 0.01f, 50.0f, "%.2f");
             if (ImGui::Button("Fit Collider To Mesh", ImVec2(-FLT_MIN, 22.0f))) {
-                Vector3 meshCenter{};
-                Vector3 meshSize{};
+                Engine::Vector3 meshCenter{};
+                Engine::Vector3 meshSize{};
                 if (ReadObjLocalBounds(selectedObject.assetPath, meshCenter, meshSize)) {
                     // SceneObjectはエンジン座標のOBJを直接描画するため、ここでは軸変換せず格納する。
                     // ワールド拡縮・回転はBuildWorldCollisionBoxesで描画と同じTransformを適用する。
@@ -466,7 +466,7 @@ void SkinningEditorController::DrawSceneObjectPanel() {
     // Object3d は共有せず、Model も読み直して所有関係を単純に保つ。
     if (ImGui::Button("Duplicate", ImVec2(halfWidth, 22.0f))) {
         const std::string path = selectedObject.assetPath;
-        const Transform duplicateTransform = selectedObject.transform;
+        const Engine::Transform duplicateTransform = selectedObject.transform;
         std::string directory;
         std::string fileName;
         if (SplitModelPath(path, directory, fileName)) {
@@ -476,9 +476,9 @@ void SkinningEditorController::DrawSceneObjectPanel() {
             duplicate.transform = duplicateTransform;
             duplicate.collider = selectedObject.collider;
             duplicate.transform.translate.x += 1.0f;
-            duplicate.model = Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
+            duplicate.model = Engine::Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
             if (duplicate.model) {
-                duplicate.object = std::make_unique<Object3d>();
+                duplicate.object = std::make_unique<Engine::Object3d>();
                 duplicate.object->Initialize(object3dCommon_);
                 duplicate.object->SetModel(duplicate.model.get());
                 sceneObjects_.push_back(std::move(duplicate));
@@ -501,7 +501,7 @@ void SkinningEditorController::DrawSceneObjectPanel() {
 }
 
 // モデルの選択とゲームへの適用を表示する。
-void SkinningEditorController::DrawModelSelectionPanel(Player *player, Model *defaultObjModel) {
+void SkinningEditorController::DrawModelSelectionPanel(Player *player, Engine::Model *defaultObjModel) {
     EnsureAssetThumbnail(selectedModelIndex_);
     // ----------------------------------------------------------
     // [ Model Selection ] モデル選択コンボボックス

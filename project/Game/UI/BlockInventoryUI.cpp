@@ -9,8 +9,8 @@
 #endif
 
 // 道具袋の表示と選択を準備し、初期値と必要なリソースを設定する。
-void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteCommon, TextureManager *textureManager,
-                                  BlockInventory *inventory) {
+void BlockInventoryUI::Initialize(Engine::DirectXCommon *dxCommon, Engine::SpriteCommon *spriteCommon,
+                                  Engine::TextureManager *textureManager, BlockInventory *inventory) {
     assert(spriteCommon);
     assert(textureManager);
     assert(inventory);
@@ -35,21 +35,21 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
 
     tabWidth_ = panelWidth_ * (149.0f / 420.0f);
 
-    panelSprite_ = Sprite::Create(spriteCommon_, panelTextureHandle_);
+    panelSprite_ = Engine::Sprite::Create(spriteCommon_, panelTextureHandle_);
     panelSprite_->SetSize({panelWidth_, panelHeight_});
 
     // 2. 丸い青枠と金色の縁で、持ち出すパーツを示す
     focusTextureHandle_ = textureManager_->LoadTexture("Resources/UI/adventure/inventory-focus.png");
-    focusSprite_ = Sprite::Create(spriteCommon_, focusTextureHandle_);
+    focusSprite_ = Engine::Sprite::Create(spriteCommon_, focusTextureHandle_);
     focusSprite_->SetColor({1, 1, 1, 1});
 
-    quickGuideSprite_ =
-        Sprite::Create(spriteCommon_, textureManager_->LoadTexture("Resources/UI/adventure/inventory-guide.png"));
+    quickGuideSprite_ = Engine::Sprite::Create(
+        spriteCommon_, textureManager_->LoadTexture("Resources/UI/adventure/inventory-guide.png"));
     quickGuideSprite_->SetSize({220, 70});
 
     // 3. ブロックボタンの設定 (2列の美しいグリッドレイアウト)
     float btnSize = 54.0f;
-    Vector2 sizeVec = {btnSize, btnSize};
+    Engine::Vector2 sizeVec = {btnSize, btnSize};
 
     auto addBtn = [&](BlockType type, int customId, float lx, float ly, const std::string &texPath) {
         BlockButton btn;
@@ -58,12 +58,12 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         btn.textureHandle = textureManager_->LoadTexture(texPath);
         btn.localPos = {lx, ly};
         btn.size = sizeVec;
-        btn.sprite = std::make_unique<Sprite>();
+        btn.sprite = std::make_unique<Engine::Sprite>();
         btn.sprite->Initialize(spriteCommon_, btn.textureHandle);
         btn.sprite->SetSize(sizeVec);
         const auto font = textureManager_->LoadTexture("Resources/UI/inventory/labels.png");
         for (int i = 0; i < 28; ++i) {
-            auto glyph = Sprite::Create(spriteCommon_, font);
+            auto glyph = Engine::Sprite::Create(spriteCommon_, font);
             glyph->SetSize({8.0f, 14.0f});
             glyph->SetColor({.09f, .25f, .44f, 1});
             btn.textSprites.push_back(std::move(glyph));
@@ -72,8 +72,8 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         // カスタムパーツは3x3x3の各セルを立体表示する。
         if (customId >= 1 && customId <= StageGrid::kCustomPartCount) {
             for (int i = 0; i < 27; ++i) {
-                auto s = Sprite::Create(spriteCommon_,
-                                        textureManager_->LoadTexture("Resources/UI/inventory/part-voxel.png"));
+                auto s = Engine::Sprite::Create(spriteCommon_,
+                                                textureManager_->LoadTexture("Resources/UI/inventory/part-voxel.png"));
                 s->SetSize({14.0f, 14.0f}); // 1セルのサイズ: 10x10
                 btn.silhouetteSprites.push_back(std::move(s));
             }
@@ -83,7 +83,7 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
         {
             uint32_t whiteTex = textureManager_->LoadTexture("Resources/UI/adventure/inventory-focus.png");
             for (int i = 0; i < 8; ++i) {
-                auto s = Sprite::Create(spriteCommon_, whiteTex);
+                auto s = Engine::Sprite::Create(spriteCommon_, whiteTex);
                 s->SetSize({6.0f, 6.0f}); // ドットのサイズ: 6x6
                 btn.countSprites.push_back(std::move(s));
             }
@@ -124,8 +124,8 @@ void BlockInventoryUI::Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteC
 }
 
 // 開閉・直接選択・カーソル・決定の入力を処理し、在庫表示へ反映する。
-void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode, const StageMap *stageMap,
-                              bool canQuickPlace) {
+void BlockInventoryUI::Update(Engine::Input *input, Engine::WinApp *winApp, bool isGamePlayMode,
+                              const StageMap *stageMap, bool canQuickPlace) {
     stageMap_ = stageMap; // 毎フレーム受け取ったポインタを記録
     if (!isGamePlayMode) {
         ResetForStage();
@@ -143,16 +143,17 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
     }
 
 #ifdef NDEBUG
-    float mouseX = static_cast<float>(mouse.posX) * (static_cast<float>(WinApp::kClientWidth) / currentClientW);
-    float mouseY = static_cast<float>(mouse.posY) * (static_cast<float>(WinApp::kClientHeight) / currentClientH);
+    float mouseX = static_cast<float>(mouse.posX) * (static_cast<float>(Engine::WinApp::kClientWidth) / currentClientW);
+    float mouseY =
+        static_cast<float>(mouse.posY) * (static_cast<float>(Engine::WinApp::kClientHeight) / currentClientH);
 #else
-    float scaleX = static_cast<float>(WinApp::kWindowWidth) / currentClientW;
-    float scaleY = static_cast<float>(WinApp::kWindowHeight) / currentClientH;
+    float scaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientW;
+    float scaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientH;
 
     float swapMouseX = static_cast<float>(mouse.posX) * scaleX;
     float swapMouseY = static_cast<float>(mouse.posY) * scaleY;
 
-    float offsetX = static_cast<float>(WinApp::kWindowWidth - WinApp::kClientWidth) / 2.0f;
+    float offsetX = static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
     float mouseX = swapMouseX - offsetX;
     float mouseY = swapMouseY;
 #endif
@@ -266,7 +267,7 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
             activeIndex++;
         }
 
-        Vector2 screenPos = {currentPos_.x + btn.localPos.x, btn.localPos.y};
+        Engine::Vector2 screenPos = {currentPos_.x + btn.localPos.x, btn.localPos.y};
         btn.sprite->SetPosition(screenPos);
         btn.sprite->Update();
         btn.textLength = 0;
@@ -313,8 +314,8 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
                             const auto type = part->cells[y][z][x].type;
                             voxel->SetPosition({screenPos.x + 20.0f + (x - z) * 7.0f,
                                                 screenPos.y + 23.0f + (x + z) * 3.5f - y * 7.0f});
-                            Vector4 color{part->colorR, part->colorG, part->colorB,
-                                          type == BlockType::None ? 0.0f : 1.0f};
+                            Engine::Vector4 color{part->colorR, part->colorG, part->colorB,
+                                                  type == BlockType::None ? 0.0f : 1.0f};
                             if (type == BlockType::Ladder) {
                                 color = {.35f, 1.0f, .85f, 1.0f};
                             }
@@ -432,7 +433,7 @@ void BlockInventoryUI::Update(Input *input, WinApp *winApp, bool isGamePlayMode,
     // フォーカス枠の位置更新
     for (const auto &btn : buttons_) {
         if (btn.type == selectedBlockType_ && btn.customId == selectedCustomId_) {
-            Vector2 screenPos = {currentPos_.x + btn.localPos.x - 4.0f, btn.localPos.y - 4.0f};
+            Engine::Vector2 screenPos = {currentPos_.x + btn.localPos.x - 4.0f, btn.localPos.y - 4.0f};
             focusSprite_->SetPosition(screenPos);
             focusSprite_->SetSize({btn.size.x + 8.0f, btn.size.y + 8.0f});
             focusSprite_->Update();

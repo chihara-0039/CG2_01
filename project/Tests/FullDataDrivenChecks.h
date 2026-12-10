@@ -67,25 +67,27 @@ inline void VerifyEngineDataRegistrations() {
     const uint16_t narrow = 0xABCD;
     std::memcpy(bytes.data()+1, &wide, sizeof(wide));
     std::memcpy(bytes.data()+5, &narrow, sizeof(narrow));
-    assert(GltfScalars::Get(5125)->read(bytes.data()+1) == wide);
-    assert(GltfScalars::Get(5123)->read(bytes.data()+5) == narrow);
-    assert(GltfScalars::Get(5121)->read(bytes.data()+1) == 0x21);
-    assert(!GltfScalars::Get(-1) && !GltfScalars::Get(5126));
+    assert(Engine::GltfScalars::Get(5125)->read(bytes.data() + 1) == wide);
+    assert(Engine::GltfScalars::Get(5123)->read(bytes.data() + 5) == narrow);
+    assert(Engine::GltfScalars::Get(5121)->read(bytes.data() + 1) == 0x21);
+    assert(!Engine::GltfScalars::Get(-1) && !Engine::GltfScalars::Get(5126));
     const float slash = .3f, custom = .8f;
-    const auto &forward = LightningDirections::Get(1), &axis = LightningDirections::Get(2);
-    assert(LightningDirections::Get(0).radial && LightningDirections::Get(-1).radial);
-    assert(std::abs(LightningDirections::DirectedAngle(forward,slash,custom,1) - (slash+LightningDirections::Pi*.5f)) < .00001f);
-    assert(std::abs(LightningDirections::DirectedAngle(axis,slash,custom,1) - (slash+LightningDirections::Pi*1.5f)) < .00001f);
-    assert(LightningDirections::DirectedAngle(LightningDirections::Get(3),slash,custom,0) == custom);
-    using Batch = ParticleRendering::Batch;
-    assert(ParticleRendering::Get(Particle::Type::Accent, 0) == Batch::AlphaPlane);
-    assert(ParticleRendering::Get(Particle::Type::Accent, 1) == Batch::Plane);
-    assert(ParticleRendering::Get(Particle::Type::Cylinder, 0) == Batch::Cylinder);
-    assert(ParticleRendering::Get(Particle::Type::Dust, 4) == Batch::AlphaPlane);
-    assert(ParticleRendering::Get(static_cast<Particle::Type>(9999), 0) == Batch::Plane);
-    assert(ParticleAppearance::ForSurface(ContactSurface::Snow).chip->interval == 3);
-    assert(ParticleAppearance::ForSurface(ContactSurface::Wet).chip->stretch == 2.5f);
-    assert(!ParticleAppearance::ForSurface(ContactSurface::Stone).chip);
+    const auto &forward = Engine::LightningDirections::Get(1), &axis = Engine::LightningDirections::Get(2);
+    assert(Engine::LightningDirections::Get(0).radial && Engine::LightningDirections::Get(-1).radial);
+    assert(std::abs(Engine::LightningDirections::DirectedAngle(forward, slash, custom, 1) -
+                    (slash + Engine::LightningDirections::Pi * .5f)) < .00001f);
+    assert(std::abs(Engine::LightningDirections::DirectedAngle(axis, slash, custom, 1) -
+                    (slash + Engine::LightningDirections::Pi * 1.5f)) < .00001f);
+    assert(Engine::LightningDirections::DirectedAngle(Engine::LightningDirections::Get(3), slash, custom, 0) == custom);
+    using Batch = Engine::ParticleRendering::Batch;
+    assert(Engine::ParticleRendering::Get(Engine::Particle::Type::Accent, 0) == Batch::AlphaPlane);
+    assert(Engine::ParticleRendering::Get(Engine::Particle::Type::Accent, 1) == Batch::Plane);
+    assert(Engine::ParticleRendering::Get(Engine::Particle::Type::Cylinder, 0) == Batch::Cylinder);
+    assert(Engine::ParticleRendering::Get(Engine::Particle::Type::Dust, 4) == Batch::AlphaPlane);
+    assert(Engine::ParticleRendering::Get(static_cast<Engine::Particle::Type>(9999), 0) == Batch::Plane);
+    assert(Engine::ParticleAppearance::ForSurface(Engine::ContactSurface::Snow).chip->interval == 3);
+    assert(Engine::ParticleAppearance::ForSurface(Engine::ContactSurface::Wet).chip->stretch == 2.5f);
+    assert(!Engine::ParticleAppearance::ForSurface(Engine::ContactSurface::Stone).chip);
     std::cout << "PASS: glTF unsigned-format readers, unaligned values, lightning direction and particle render batches\n";
 }
 

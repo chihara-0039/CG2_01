@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "MouseLookPolicy.h"
 
+namespace Engine {
 // Win32ウィンドウの生成、メッセージ処理、破棄を担当するアプリ基盤クラス。
 class WinApp {
   public:
@@ -47,3 +48,5 @@ class WinApp {
     // 登録したウィンドウクラス情報。
     WNDCLASSW wc_{};
 };
+
+} // namespace Engine

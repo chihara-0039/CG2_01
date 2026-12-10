@@ -86,11 +86,11 @@ class GameRuntime {
     void EnterStageSelectFromTitle();
     void SetTitleCloudsEnabled(bool enabled);
     void UpdateTitleDayNightCycle(float elapsedSeconds);
-    void SyncTitleCamera(const Vector3 &position, const Vector3 &rotation);
+    void SyncTitleCamera(const Engine::Vector3 &position, const Engine::Vector3 &rotation);
     SceneType GetCurrentSceneType() const;
 
-    Object3dCommon *GetObject3dCommon() const { return object3dCommon.get(); }
-    Input *GetInput() const { return input.get(); }
+    Engine::Object3dCommon *GetObject3dCommon() const { return object3dCommon.get(); }
+    Engine::Input *GetInput() const { return input.get(); }
     float GetEnvironmentTimeScale() const { return environmentTimeScale_; }
 
     void RunTitleScene();
@@ -128,7 +128,7 @@ class GameRuntime {
     bool showAdjustmentEditor_ = false;
     void InitializeWorldState();
     void InitializeBlockControllers();
-    bool StartComparisonRecording(const FrameRecorder::Options &options);
+    bool StartComparisonRecording(const Engine::FrameRecorder::Options &options);
     void InitializeWorldGraphics();
     void InitializeInterface();
 
@@ -179,17 +179,17 @@ class GameRuntime {
     };
 
     // エンジン基盤。生成と破棄はGameRuntimeLifecycle.cppへ集約している。
-    std::unique_ptr<WinApp> winApp;
-    std::unique_ptr<DirectXCommon> dxCommon;
-    std::unique_ptr<Input> input;
-    std::unique_ptr<SrvManager> srvManager;
-    std::unique_ptr<TextureManager> textureManager;
-    std::unique_ptr<SpriteCommon> spriteCommon;
-    std::unique_ptr<Object3dCommon> object3dCommon;
-    std::unique_ptr<ParticleManager> particleManager;
+    std::unique_ptr<Engine::WinApp> winApp;
+    std::unique_ptr<Engine::DirectXCommon> dxCommon;
+    std::unique_ptr<Engine::Input> input;
+    std::unique_ptr<Engine::SrvManager> srvManager;
+    std::unique_ptr<Engine::TextureManager> textureManager;
+    std::unique_ptr<Engine::SpriteCommon> spriteCommon;
+    std::unique_ptr<Engine::Object3dCommon> object3dCommon;
+    std::unique_ptr<Engine::ParticleManager> particleManager;
 
-    std::vector<std::unique_ptr<Object3d>> objectList;
-    std::vector<std::unique_ptr<Model>> models;
+    std::vector<std::unique_ptr<Engine::Object3d>> objectList;
+    std::vector<std::unique_ptr<Engine::Model>> models;
 
     // Blenderから読み込んだ通常ゲーム用レベルと、その有効状態。
     BlenderRuntimeLevel blenderRuntimeLevel_;
@@ -202,23 +202,23 @@ class GameRuntime {
     bool blenderReloadDialogOpen_ = false;
     float blenderLevelChangeStableTime_ = 0.0f;
 
-    std::unique_ptr<Sprite> sprite;
-    std::unique_ptr<Camera> camera;
+    std::unique_ptr<Engine::Sprite> sprite;
+    std::unique_ptr<Engine::Camera> camera;
     std::unique_ptr<StageRenderer> stageRenderer_;
     std::unique_ptr<MapCursor> mapCursor_;
     std::unique_ptr<Player> player_;
 
-    std::unique_ptr<Model> terrainModel_;
-    std::unique_ptr<Object3d> terrainObject_;
-    std::unique_ptr<Object3d> effectShowcaseGround_;
-    std::unique_ptr<Model> skydomeModel_;
-    std::unique_ptr<Object3d> skydomeObject_;
+    std::unique_ptr<Engine::Model> terrainModel_;
+    std::unique_ptr<Engine::Object3d> terrainObject_;
+    std::unique_ptr<Engine::Object3d> effectShowcaseGround_;
+    std::unique_ptr<Engine::Model> skydomeModel_;
+    std::unique_ptr<Engine::Object3d> skydomeObject_;
     std::unique_ptr<Skybox> skybox_;
     uint32_t skyboxTextureHandle_ = 0;
     bool showSkyboxCubemap_ = false;
 
-    std::unique_ptr<ShadowMap> shadowMap_;
-    std::unique_ptr<LightCamera> lightCamera_;
+    std::unique_ptr<Engine::ShadowMap> shadowMap_;
+    std::unique_ptr<Engine::LightCamera> lightCamera_;
 
     // シーン生成と現在シーンの管理。
     SceneFactory sceneFactory_;
@@ -228,31 +228,31 @@ class GameRuntime {
 
     std::unique_ptr<GameplayUIManager> gameplayUIManager_;
     std::unique_ptr<BlockInventoryUI> blockInventoryUI_;
-    std::unique_ptr<Sprite> tutorialSprite_;
-    std::unique_ptr<Sprite> placementTutorialSprite_;
-    std::unique_ptr<Sprite> inventoryTutorialSprite_;
-    std::unique_ptr<Sprite> controllerTutorialSprite_;
-    std::unique_ptr<Sprite> controllerPlacementTutorialSprite_;
-    std::unique_ptr<Sprite> controllerInventoryTutorialSprite_;
+    std::unique_ptr<Engine::Sprite> tutorialSprite_;
+    std::unique_ptr<Engine::Sprite> placementTutorialSprite_;
+    std::unique_ptr<Engine::Sprite> inventoryTutorialSprite_;
+    std::unique_ptr<Engine::Sprite> controllerTutorialSprite_;
+    std::unique_ptr<Engine::Sprite> controllerPlacementTutorialSprite_;
+    std::unique_ptr<Engine::Sprite> controllerInventoryTutorialSprite_;
 
     uint32_t objectiveGuideTexture_ = 0;
     uint32_t stageSelectGuideTexture_ = 0;
     uint32_t stageSelectGuideXboxTexture_ = 0;
     uint32_t clearGuideTexture_ = 0;
     uint32_t clearGuideXboxTexture_ = 0;
-    std::unique_ptr<Sprite> objectiveGuideSprite_;
-    std::unique_ptr<Sprite> stageSelectGuideSprite_;
-    std::unique_ptr<Sprite> stageSelectAccentSprite_;
-    std::unique_ptr<Sprite> stageSelectGuideXboxSprite_;
-    std::unique_ptr<Sprite> clearGuideSprite_;
-    std::unique_ptr<Sprite> clearGuideXboxSprite_;
-    std::unique_ptr<Sprite> pauseKeyboardSprite_;
-    std::unique_ptr<Sprite> pauseXboxSprite_;
-    std::unique_ptr<Sprite> starGetSprite_;
-    std::unique_ptr<Sprite> goalDirectionSprite_;
-    std::unique_ptr<Sprite> menuExitKeyboardSprite_;
-    std::unique_ptr<Sprite> menuExitXboxSprite_;
-    std::unique_ptr<Sprite> sceneFadeSprite_;
+    std::unique_ptr<Engine::Sprite> objectiveGuideSprite_;
+    std::unique_ptr<Engine::Sprite> stageSelectGuideSprite_;
+    std::unique_ptr<Engine::Sprite> stageSelectAccentSprite_;
+    std::unique_ptr<Engine::Sprite> stageSelectGuideXboxSprite_;
+    std::unique_ptr<Engine::Sprite> clearGuideSprite_;
+    std::unique_ptr<Engine::Sprite> clearGuideXboxSprite_;
+    std::unique_ptr<Engine::Sprite> pauseKeyboardSprite_;
+    std::unique_ptr<Engine::Sprite> pauseXboxSprite_;
+    std::unique_ptr<Engine::Sprite> starGetSprite_;
+    std::unique_ptr<Engine::Sprite> goalDirectionSprite_;
+    std::unique_ptr<Engine::Sprite> menuExitKeyboardSprite_;
+    std::unique_ptr<Engine::Sprite> menuExitXboxSprite_;
+    std::unique_ptr<Engine::Sprite> sceneFadeSprite_;
     std::unique_ptr<RecoveryTransition> recoveryTransition_;
     std::unique_ptr<StartIntro> startIntro_;
     std::unique_ptr<GameOver> gameOver_;
@@ -264,7 +264,7 @@ class GameRuntime {
     GameplayCameraController gameplayCameraController_;
     StageEditorController stageEditorController_;
     SkinningEditorController skinningEditor_;
-    PostProcessRenderer postProcess_;
+    Engine::PostProcessRenderer postProcess_;
     PostEffectShowcaseController postEffectShowcaseController_;
     EffectShowcaseController effectShowcaseController_;
     bool skinningEditorInitialized_ = false;
@@ -302,11 +302,11 @@ class GameRuntime {
     int environmentTimeScaleIndex_ = 2;
     bool gameplayDayNightActive_ = false;
     bool titleDayNightActive_ = false;
-    Vector4 gameplaySkyTint_ = {1.0f, 1.0f, 1.0f, 1.0f};
+    Engine::Vector4 gameplaySkyTint_ = {1.0f, 1.0f, 1.0f, 1.0f};
     std::chrono::steady_clock::time_point objectiveGuideStartedAt_{};
     bool objectiveGuideActive_ = false;
     int shownHarborGuide_ = -1;
-    Vector3 goalGuideTarget_ = {0.0f, 0.0f, 0.0f};
+    Engine::Vector3 goalGuideTarget_ = {0.0f, 0.0f, 0.0f};
     bool hasGoalGuideTarget_ = false;
     bool isGamePaused_ = false;
     int pauseMenuSelection_ = 0;
@@ -327,11 +327,11 @@ class GameRuntime {
     bool placeMouseWasDown_ = false;
     float playerGlow_ = 0.0f;
     float playerLightIntensity_ = 4.0f;
-    Vector4 playerLightColor_ = {0.68f, 0.84f, 1.0f, 1.0f};
+    Engine::Vector4 playerLightColor_ = {0.68f, 0.84f, 1.0f, 1.0f};
     float debugObjectEnvironmentCoefficient_ = 0.25f;
     float terrainEnvironmentCoefficient_ = 0.0f;
     float playerEnvironmentCoefficient_ = 0.0f;
-    Vector3 effectPreviewPosition_ = {0.0f, 1.0f, 0.0f};
+    Engine::Vector3 effectPreviewPosition_ = {0.0f, 1.0f, 0.0f};
     float effectPreviewTimer_ = 0.0f;
     float effectPreviewInterval_ = 1.0f;
     bool effectPreviewAutoPlay_ = false;
@@ -342,7 +342,7 @@ class GameRuntime {
     bool stormPresetIncludeInShowcase_ = true;
     int effectPreviewBurstCount_ = 1;
     float effectPreviewBurstRadius_ = 0.0f;
-    ParticleManager::HitEffectSettings effectPreviewHitSettings_{};
+    Engine::ParticleManager::HitEffectSettings effectPreviewHitSettings_{};
     std::array<char, 64> effectPresetNameBuffer_{"CinematicFinisher"};
     std::vector<std::string> effectPresetNames_;
     int effectPresetSelectedIndex_ = -1;
@@ -387,7 +387,8 @@ class GameRuntime {
     void UpdateSceneTransition();
     void FrameEditorStage();
     void UpdatePauseMenu();
-    void RefreshMenuSprites(const std::string &texturePrefix, Sprite *keyboardSprite, Sprite *gamepadSprite);
+    void RefreshMenuSprites(const std::string &texturePrefix, Engine::Sprite *keyboardSprite,
+                            Engine::Sprite *gamepadSprite);
     enum class PauseMenuAction {
         Resume,
         StageSelect,
@@ -403,26 +404,30 @@ class GameRuntime {
     void EnsurePostProcessInitialized();
     void BeginFrameImGui();
     bool IsGuiCapturingMouse();
-    Vector3 UpdateLightCameraForFrame();
+    Engine::Vector3 UpdateLightCameraForFrame();
     void UpdateHitEffectShortcut();
     void UpdateSharedCameraControls(bool isGuiCaptured);
     void UpdateBackgroundObjects();
     void UpdateParticleDebugVisibility();
-    void UpdateCurrentMode(const Matrix4x4 &lightVP, bool isGuiCaptured);
-    void UpdatePlayerCameraAndTransform(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP);
+    void UpdateCurrentMode(const Engine::Matrix4x4 &lightVP, bool isGuiCaptured);
+    void UpdatePlayerCameraAndTransform(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                        const Engine::Matrix4x4 &lightVP);
     bool IsWindowInactive();
-    void UpdateDebugAndEffectObjects(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP);
-    void UpdateStagePresentation(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP);
+    void UpdateDebugAndEffectObjects(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                     const Engine::Matrix4x4 &lightVP);
+    void UpdateStagePresentation(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                 const Engine::Matrix4x4 &lightVP);
     bool ApplyRuntimePlayerSpawn();
     bool LoadBlenderStage(bool beginPlay);
     void UpdateBlenderLevelFileWatch();
     void SyncBlenderLevelWriteTime();
-    void UpdateRuntimeLevelObjects(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP);
+    void UpdateRuntimeLevelObjects(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                   const Engine::Matrix4x4 &lightVP);
     void DrawRuntimeLevelObjects();
-    void DrawRuntimeLevelShadows(const Matrix4x4 &lightVP);
+    void DrawRuntimeLevelShadows(const Engine::Matrix4x4 &lightVP);
     bool IsRuntimeLevelVisible() const;
-    void UpdateWeatherParticles(const Matrix4x4 &view, const Matrix4x4 &proj);
-    void ApplySceneLighting(const Vector3 &lightDir);
+    void UpdateWeatherParticles(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj);
+    void ApplySceneLighting(const Engine::Vector3 &lightDir);
     void UpdateClearColorForFrame();
     void UpdateGameplayUserInterface();
     void RenderScene();
@@ -437,9 +442,9 @@ class GameRuntime {
     bool editorPlayTest_ = false;
     int objectiveKeyTotal_ = 0;
     int shownKeyCount_ = -1, shownKeyTotal_ = -1;
-    std::unique_ptr<Sprite> keyProgressSprite_;
+    std::unique_ptr<Engine::Sprite> keyProgressSprite_;
     void DrawPlayerOcclusionMarker();
-    std::unique_ptr<Sprite> playerOcclusionMarker_;
+    std::unique_ptr<Engine::Sprite> playerOcclusionMarker_;
 
     void InitializeCaptureTools();
     void VerifyPlayerMotions();
@@ -478,10 +483,10 @@ class GameRuntime {
     int buildStep_ = 0;
     bool buildReached_ = false;
     int buildStatus_ = 0;
-    std::array<std::unique_ptr<Sprite>, 12> buildLabels_;
+    std::array<std::unique_ptr<Engine::Sprite>, 12> buildLabels_;
     std::chrono::steady_clock::time_point placementFeedbackUntil_{};
     int PlacementStatus(Placement::Reason reason) const;
-    std::array<std::unique_ptr<Sprite>, 2> buildCounts_;
+    std::array<std::unique_ptr<Engine::Sprite>, 2> buildCounts_;
     FogExplorer fogExplorer_;
     bool fogTrial_ = false, showRecorder_ = false;
     bool comparisonActive_ = false, comparisonRecordingStarted_ = false, comparisonScanned_ = false;
@@ -491,8 +496,8 @@ class GameRuntime {
     float verifyCooldown_ = 0;
     int comparisonMode_ = 2;
     std::chrono::steady_clock::time_point comparisonStarted_{}, fogUpdatedAt_{};
-    std::array<std::unique_ptr<Sprite>, 5> fogLabels_;
-    std::unique_ptr<Sprite> scanMeter_;
+    std::array<std::unique_ptr<Engine::Sprite>, 5> fogLabels_;
+    std::unique_ptr<Engine::Sprite> scanMeter_;
 
     void LoadEffectPresetNames();
     bool SaveEffectPreset(const std::string &name);
@@ -506,5 +511,5 @@ class GameRuntime {
     bool LoadStormPreset(const std::string &name);
     bool IsCurrentEffectStorm() const;
 
-    Object3d *CreateObject(Model *model, const Vector3 &initialPosition);
+    Engine::Object3d *CreateObject(Engine::Model *model, const Engine::Vector3 &initialPosition);
 };

@@ -17,7 +17,7 @@ void StormEffectEditorController::Initialize() {
 }
 
 // 嵐のプリセット編集の表示対象を選び、描画コマンドを記録する。
-void StormEffectEditorController::Draw(ParticleManager &particles, const Vector3 &previewPosition) {
+void StormEffectEditorController::Draw(Engine::ParticleManager &particles, const Engine::Vector3 &previewPosition) {
     auto s = particles.GetStormSettings();
     ImGui::TextColored(ImVec4(0.48f, 0.70f, 1.0f, 1.0f), "[ Storm Editor ]");
     if (ImGui::Button("Restart Storm", ImVec2(-1, 26))) {
@@ -117,7 +117,7 @@ void StormEffectEditorController::Draw(ParticleManager &particles, const Vector3
             particles.SetStormActive(true, {previewPosition.x, 0.0f, previewPosition.z});
         }
         if (ImGui::Button("Reset Storm Defaults", ImVec2(-1, 24))) {
-            s = ParticleManager::StormEffectSettings{};
+            s = Engine::ParticleManager::StormEffectSettings{};
         }
         ImGui::TextWrapped("%s", status_.c_str());
     }
@@ -125,7 +125,7 @@ void StormEffectEditorController::Draw(ParticleManager &particles, const Vector3
 }
 
 // 編集中の嵐を、名前付きプリセットとして保存する。
-bool StormEffectEditorController::Save(const std::string &name, const ParticleManager &particles) {
+bool StormEffectEditorController::Save(const std::string &name, const Engine::ParticleManager &particles) {
     if (name.empty()) {
         status_ = "Storm preset: invalid name";
         return false;
@@ -147,7 +147,7 @@ bool StormEffectEditorController::Save(const std::string &name, const ParticleMa
 }
 
 // 選択した嵐のプリセットを読み、編集値へ反映する。
-bool StormEffectEditorController::Load(const std::string &name, ParticleManager &particles) {
+bool StormEffectEditorController::Load(const std::string &name, Engine::ParticleManager &particles) {
     EffectPresetStore store;
     EffectPresetStore::StormPreset preset;
     preset.settings = particles.GetStormSettings();

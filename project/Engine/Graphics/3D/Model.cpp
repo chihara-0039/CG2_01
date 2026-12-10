@@ -9,7 +9,8 @@
 #include <unordered_map>
 #include <filesystem>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // OBJを読み込み、描画可能なモデルとして返す。
 std::unique_ptr<Model> Model::CreateFromOBJ(DirectXCommon *dxCommon, const std::string &directoryPath,
@@ -378,3 +379,5 @@ void Model::DrawInstanced(ID3D12GraphicsCommandList *commandList, UINT instanceC
         commandList->DrawInstanced(UINT(vertices_.size()), instanceCount, 0, 0);
     }
 }
+
+} // namespace Engine

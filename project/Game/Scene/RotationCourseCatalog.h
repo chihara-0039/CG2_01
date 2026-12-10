@@ -6,7 +6,7 @@
 namespace RotationCourses {
 struct Guide {
     const char *objective;
-    Vector2 size;
+    Engine::Vector2 size;
     const char *keyboard;
     const char *gamepad;
 };

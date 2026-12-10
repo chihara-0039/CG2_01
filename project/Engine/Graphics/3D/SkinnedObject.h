@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 
+namespace Engine {
 // ==============================================================
 //  SkinnedObject
 //
@@ -293,3 +294,5 @@ class SkinnedObject {
     std::vector<std::unique_ptr<Object3d>> boneOutlineVisuals_;  // Bone表面の黒い稜線
     std::vector<std::unique_ptr<Object3d>> axisVisuals_;         // 選択中関節のローカル軸
 };
+
+} // namespace Engine

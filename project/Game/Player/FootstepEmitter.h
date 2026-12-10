@@ -9,13 +9,13 @@ class FootstepEmitter {
   public:
     // 発生した一歩の情報だけを値で返す。書き換えても内部の歩幅には影響しない。
     struct Emission {
-        Vector3 motion;
+        Engine::Vector3 motion;
         float strength;
     };
 
     // 接地して歩いた距離を蓄積し、一歩分を超えたときだけ発生情報を返す。
-    std::optional<Emission> Update(const Vector3 &before, const Vector3 &after, bool walking) {
-        const Vector3 motion{after.x - before.x, 0, after.z - before.z};
+    std::optional<Emission> Update(const Engine::Vector3 &before, const Engine::Vector3 &after, bool walking) {
+        const Engine::Vector3 motion{after.x - before.x, 0, after.z - before.z};
         const float distance = std::hypot(motion.x, motion.z);
         if (!walking || !std::isfinite(distance) || distance >= kMaximumFrameDistance) {
             Reset();

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <limits>
 
+namespace Engine {
 namespace MouseLookPolicy {
 struct Rect {
     long left, top, right, bottom;
@@ -59,3 +60,5 @@ class RelativeMotion {
     Delta pending_{};
 };
 }
+
+} // namespace Engine

@@ -3,6 +3,7 @@
 #include <array>
 #include <optional>
 
+namespace Engine {
 namespace ParticleRendering {
 enum class Batch { Plane, AlphaPlane, Ring, Cylinder };
 // Particle::Type順。ブレンド方式と形状の選択を描画バッファの登録へ結び付ける。
@@ -23,3 +24,5 @@ constexpr Batch Get(Particle::Type type, float shape) {
     return definition.alphaShape && shape == *definition.alphaShape ? Batch::AlphaPlane : definition.batch;
 }
 } // namespace ParticleRendering
+
+} // namespace Engine

@@ -6,6 +6,7 @@
 #include <d3d12.h>
 #include <cstdint>
 
+namespace Engine {
 /// <summary>
 /// オフスクリーンレンダリングとポストプロセスエフェクトを管理するクラス。
 ///
@@ -202,3 +203,5 @@ class PostProcessRenderer {
         0; ///< ポストエフェクトモード (0:Normal / 1:Grayscale / 2:Sepia / 3:Vignette / 4:BoxFilter3x3 / 5:BoxFilter5x5)
     int skyboxLinkMode_ = 0; ///< スカイボックス色連動モード (0:なし / 1:Link-Multiply)
 };
+
+} // namespace Engine

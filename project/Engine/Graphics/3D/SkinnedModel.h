@@ -7,6 +7,7 @@
 #include <memory>
 #include <unordered_map>
 
+namespace Engine {
 // スキニング用頂点データ (GPUへ転送する構造体)
 struct SkinnedVertexData {
     Vector4 position; // ローカル座標 (xyz + w=1.0)
@@ -164,3 +165,5 @@ class SkinnedModel {
     int activeMotionIndex_ = -1;      // 現在再生中のアニメーションインデックス
     bool restPoseCaptured_ = false;
 };
+
+} // namespace Engine

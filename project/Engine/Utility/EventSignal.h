@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+namespace Engine {
 // メインスレッド用Observer。購読の寿命と通知元の寿命を独立させる。
 template <class Event> class EventSignal {
     struct Storage {
@@ -75,3 +76,5 @@ template <class Event> class EventSignal {
     // 通知中のスナップショットと共有し、Connectionはweak_ptrで寿命を延ばさず参照する。
     std::shared_ptr<Storage> storage_ = std::make_shared<Storage>();
 };
+
+} // namespace Engine

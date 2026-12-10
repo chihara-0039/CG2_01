@@ -3,6 +3,7 @@
 #include "WinApp.h"
 #include <cassert>
 
+namespace Engine {
 // 2Dスプライトを準備し、初期値と必要なリソースを設定する。
 void Sprite::Initialize(SpriteCommon *spriteCommon, uint32_t textureHandle) {
     assert(spriteCommon);
@@ -173,3 +174,5 @@ std::unique_ptr<Sprite> Sprite::Create(SpriteCommon *common, uint32_t textureHan
     object->Initialize(common, textureHandle);
     return object;
 }
+
+} // namespace Engine

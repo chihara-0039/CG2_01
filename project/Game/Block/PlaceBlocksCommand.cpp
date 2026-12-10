@@ -80,7 +80,7 @@ bool PlaceBlocksCommand::Execute() {
 }
 
 // 配置後の変更とプレイヤーへの接触を確認してから、地形と在庫を復元する。
-bool PlaceBlocksCommand::Undo(const Vector3 *player) {
+bool PlaceBlocksCommand::Undo(const Engine::Vector3 *player) {
     if (!applied_) {
         lastReason_ = Placement::Reason::Changed;
         return false;
@@ -93,7 +93,8 @@ bool PlaceBlocksCommand::Undo(const Vector3 *player) {
             lastReason_ = Placement::Reason::Changed;
             return false;
         }
-        Vector3 center{static_cast<float>(s.index.x), static_cast<float>(s.index.y), static_cast<float>(s.index.z)};
+        Engine::Vector3 center{static_cast<float>(s.index.x), static_cast<float>(s.index.y),
+                               static_cast<float>(s.index.z)};
         if (c->type == BlockType::MovingFloor) {
             center.x += c->currentOffsetX;
             center.y += c->currentOffsetY;
@@ -131,11 +132,11 @@ void PlaceBlocksCommand::Rotate(bool reverse, const RotationRegion &region) {
 }
 
 // 成功通知と表示で使う中心位置を、確定したセル群から求める。
-Vector3 PlaceBlocksCommand::Center() const {
+Engine::Vector3 PlaceBlocksCommand::Center() const {
     if (cells_.empty()) {
         return {};
     }
-    Vector3 center{};
+    Engine::Vector3 center{};
     for (const auto &cell : cells_) {
         center.x += cell.index.x;
         center.y += cell.index.y;

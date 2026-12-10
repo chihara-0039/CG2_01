@@ -8,7 +8,7 @@
 
 // 検証専用ファイルを読み、実際のPlayerとCameraへ異なる値が届くことを確認する。
 inline bool VerifyAdjustmentRuntime(GameAdjustments &settings, Player &player, GameplayCameraController &controller,
-                                    Camera &camera, const std::function<void()> &apply) {
+                                    Engine::Camera &camera, const std::function<void()> &apply) {
     using Json = nlohmann::json;
     const std::filesystem::path folder = "../generated/external-adjustments-20261210";
     std::filesystem::create_directories(folder);
@@ -29,10 +29,10 @@ inline bool VerifyAdjustmentRuntime(GameAdjustments &settings, Player &player, G
             map.EditCell({x, 0, z}, [](MapCell &cell) { cell.type = BlockType::Wall; cell.isSolid = true; });
         }
     }
-    Input playback;
+    Engine::Input playback;
     const auto tick = [&](float horizontal, bool jump) {
         InputTestPlayback::Advance(playback, horizontal, 0, jump ? std::initializer_list<BYTE>{DIK_SPACE} : std::initializer_list<BYTE>{});
-        player.Update(&playback, map, 0, Math::MakeIdentity4x4(), nullptr, true, true);
+        player.Update(&playback, map, 0, Engine::Math::MakeIdentity4x4(), nullptr, true, true);
     };
     const auto measure = [&]() {
         player.SetExternalCollisionBoxes(nullptr);
@@ -52,7 +52,7 @@ inline bool VerifyAdjustmentRuntime(GameAdjustments &settings, Player &player, G
         for (int i = 0; i < 20; ++i) {
             tick(.5f, false);
         }
-        return Vector2{rise, player.GetPosition().x - 5};
+        return Engine::Vector2{rise, player.GetPosition().x - 5};
     };
     const bool initialLoad = settings.Load();
     apply();

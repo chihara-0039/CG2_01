@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine {
 namespace {
 // 共通の直線移動。単位は既存の1/60秒基準を維持する。
 void AdvanceLinear(Particle &p, float deltaTime) {
@@ -150,3 +151,5 @@ const ParticleMotion &SelectParticleMotion(const Particle &p) {
     const auto index = static_cast<size_t>(p.type);
     return index < table.size() ? *table[index] : linear;
 }
+
+} // namespace Engine

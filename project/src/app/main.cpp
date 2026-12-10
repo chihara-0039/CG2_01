@@ -14,7 +14,7 @@ LONG WINAPI RecordUnhandledException(EXCEPTION_POINTERS *exception) {
         char message[160]{};
         std::snprintf(message, sizeof(message), "code=0x%08lX address=%p",
             exception->ExceptionRecord->ExceptionCode, exception->ExceptionRecord->ExceptionAddress);
-        RuntimeDiagnostics::Write("Unhandled exception", message);
+        Engine::RuntimeDiagnostics::Write("Unhandled exception", message);
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -41,19 +41,19 @@ class GameFinalizeGuard {
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     SetUnhandledExceptionFilter(RecordUnhandledException);
-    LifecycleTrace::Mark("entry");
-    D3DResourceLeakChecker leakChecker;
+    Engine::LifecycleTrace::Mark("entry");
+    Engine::D3DResourceLeakChecker leakChecker;
     std::unique_ptr<MyGame> game = std::make_unique<MyGame>();
 
     try {
         game->Initialize();
-        LifecycleTrace::Mark("initialized");
+        Engine::LifecycleTrace::Mark("initialized");
     } catch (const std::exception &e) {
-        RuntimeDiagnostics::Write("Initialization", e.what());
+        Engine::RuntimeDiagnostics::Write("Initialization", e.what());
         MessageBoxA(nullptr, e.what(), "Initialization Error", MB_ICONERROR | MB_OK);
         return -1;
     } catch (...) {
-        RuntimeDiagnostics::Write("Initialization", "Unknown exception");
+        Engine::RuntimeDiagnostics::Write("Initialization", "Unknown exception");
         MessageBoxA(nullptr, "Unknown error during initialization.", "Initialization Error", MB_ICONERROR | MB_OK);
         return -1;
     }
@@ -68,27 +68,27 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             game->Update();
             game->Draw();
             if (++frames == 1) {
-                LifecycleTrace::Mark("first-frame");
+                Engine::LifecycleTrace::Mark("first-frame");
             }
             if (lifecycleSmoke && frames == 3) {
                 PostQuitMessage(0);
             }
         }
     } catch (const std::exception &e) {
-        RuntimeDiagnostics::Write("Runtime", e.what());
+        Engine::RuntimeDiagnostics::Write("Runtime", e.what());
         MessageBoxA(nullptr, e.what(), "Runtime Error", MB_ICONERROR | MB_OK);
         return -1;
     } catch (...) {
-        RuntimeDiagnostics::Write("Runtime", "Unknown exception");
+        Engine::RuntimeDiagnostics::Write("Runtime", "Unknown exception");
         MessageBoxA(nullptr, "Unknown error during runtime.", "Runtime Error", MB_ICONERROR | MB_OK);
         return -1;
     }
 
-    LifecycleTrace::Mark("shutdown-start");
+    Engine::LifecycleTrace::Mark("shutdown-start");
     game->Finalize();
-    LifecycleTrace::Mark("shutdown-complete");
+    Engine::LifecycleTrace::Mark("shutdown-complete");
     finalizeGuard.Dismiss();
     game.reset();
-    LifecycleTrace::Mark("game-destroyed");
+    Engine::LifecycleTrace::Mark("game-destroyed");
     return 0;
 }

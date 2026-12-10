@@ -2,6 +2,7 @@
 #include "DirectXCommon.h"
 #include <cassert>
 
+namespace Engine {
 // シェーダー参照用ディスクリプタを準備し、初期値と必要なリソースを設定する。
 void SrvManager::Initialize(DirectXCommon *dxCommon, uint32_t maxDescriptors) {
     assert(dxCommon);
@@ -83,3 +84,5 @@ void SrvManager::CreateSRV(uint32_t index, ID3D12Resource *resource, const D3D12
 
     dxCommon_->GetDevice()->CreateShaderResourceView(resource, &srvDesc, GetCPUDescriptorHandle(index));
 }
+
+} // namespace Engine

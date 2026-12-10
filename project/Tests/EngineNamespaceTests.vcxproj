@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration></ItemGroup>
+  <PropertyGroup Label="Globals"><WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props"/>
+  <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><PlatformToolset>v143</PlatformToolset><UseDebugLibraries>false</UseDebugLibraries></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props"/>
+  <PropertyGroup><OutDir>$(MSBuildThisFileDirectory)..\..\generated\engine-namespace-tests\</OutDir><IntDir>$(OutDir)obj\</IntDir><TargetName>EngineNamespaceTests</TargetName></PropertyGroup>
+  <ItemDefinitionGroup><ClCompile><LanguageStandard>stdcpp20</LanguageStandard><AdditionalOptions>/utf-8</AdditionalOptions><AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)..\;$(MSBuildThisFileDirectory)..\externals\imgui;$(MSBuildThisFileDirectory)..\externals\DirectXTex;$(MSBuildThisFileDirectory)..\externals\DirectXTex\Shaders;$(MSBuildThisFileDirectory)..\externals\tinygltf;$(MSBuildThisFileDirectory)..\engine;$(MSBuildThisFileDirectory)..\Engine/Base;$(MSBuildThisFileDirectory)..\Engine/Graphics;$(MSBuildThisFileDirectory)..\Engine/Graphics/2D;$(MSBuildThisFileDirectory)..\Engine/Graphics/3D;$(MSBuildThisFileDirectory)..\Engine/Graphics/Particle;$(MSBuildThisFileDirectory)..\Engine/Math;$(MSBuildThisFileDirectory)..\Engine/Utility;$(MSBuildThisFileDirectory)..\Game/Camera;$(MSBuildThisFileDirectory)..\Game/Entity;$(MSBuildThisFileDirectory)..\Game/Player;$(MSBuildThisFileDirectory)..\Game/Scene;$(MSBuildThisFileDirectory)..\Game/Stage;$(MSBuildThisFileDirectory)..\Game/UI;$(MSBuildThisFileDirectory)..\Sound</AdditionalIncludeDirectories><RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>
+  <ItemGroup><ClCompile Include="EngineNamespaceTests.cpp"/></ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
+</Project>

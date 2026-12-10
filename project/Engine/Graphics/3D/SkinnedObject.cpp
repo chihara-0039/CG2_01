@@ -7,6 +7,7 @@
 #include <cctype>
 #include <string_view>
 
+namespace Engine {
 namespace {
 // ジョイント名の部分一致検索で大文字小文字を無視するための小文字化。
 std::string ToLower(const std::string_view &text) {
@@ -803,3 +804,5 @@ void SkinnedObject::StartMotionBlend(int targetMotionIndex, float duration) {
     playCustomAnimation_ = true;
     playAnimation_ = false;
 }
+
+} // namespace Engine

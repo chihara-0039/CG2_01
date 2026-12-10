@@ -8,11 +8,11 @@ class PlaceBlocksCommand {
   public:
     PlaceBlocksCommand(StageMap &map, BlockInventory &inventory, Placement::Plan plan, BlockType type, int customId);
     bool Execute();
-    bool Undo(const Vector3 *player = nullptr);
+    bool Undo(const Engine::Vector3 *player = nullptr);
     void Rotate(bool reverse, const RotationRegion &region);
     bool CanUndo() const { return applied_; }
     Placement::Reason LastReason() const { return lastReason_; }
-    Vector3 Center() const;
+    Engine::Vector3 Center() const;
 
   private:
     struct SavedCell {

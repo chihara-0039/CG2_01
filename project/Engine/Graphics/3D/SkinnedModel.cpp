@@ -12,6 +12,7 @@
 #include <cmath>
 #include <algorithm>
 
+namespace Engine {
 namespace {
 // 行列にNaNや無限大が含まれていないか検証する。
 bool IsFiniteMatrix(const Matrix4x4 &matrix) {
@@ -868,3 +869,5 @@ void SkinnedModel::TransitionSkinnedVertexBuffer(ID3D12GraphicsCommandList *comm
 
     skinnedVertexBufferState_ = stateAfter;
 }
+
+} // namespace Engine

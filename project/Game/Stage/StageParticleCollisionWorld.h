@@ -5,12 +5,12 @@
 #include <cmath>
 
 // マップは所有しない。同期的な粒子更新の間だけ地形の問い合わせを仲介する。
-class StageParticleCollisionWorld final : public IParticleCollisionWorld {
+class StageParticleCollisionWorld final : public Engine::IParticleCollisionWorld {
   public:
     explicit StageParticleCollisionWorld(const StageMap &stage) : stage_(stage) {}
 
     // 落下前後のセルを上から調べる。マップ外の空間は走査せず、すり抜けを防ぐ。
-    std::optional<float> FindImpactHeight(const Vector3 &position, float previousY) const override {
+    std::optional<float> FindImpactHeight(const Engine::Vector3 &position, float previousY) const override {
         if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z) ||
             !std::isfinite(previousY) || position.x < -0.5f || position.x >= stage_.GetWidth() - 0.5f ||
             position.z < -0.5f || position.z >= stage_.GetDepth() - 0.5f) {

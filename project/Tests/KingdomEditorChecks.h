@@ -24,7 +24,8 @@ inline void VerifyKingdomEditorData() {
     for (const auto &region : regions) {
         assert(IslandTurnDustSources::FindEdges(map, region).size() <= IslandTurnDustSources::MaxEdgeSources);
         assert(IslandTurnDustSources::FindSurfaces(map, region).size() <= IslandTurnDustSources::MaxSurfaceSources);
-        const Vector3 control{static_cast<float>(region.control.x), region.control.y - .5f, region.control.z - 1.f};
+        const Engine::Vector3 control{static_cast<float>(region.control.x), region.control.y - .5f,
+                                      region.control.z - 1.f};
         for (int quarter = 0; quarter < 4; ++quarter) {
             assert(RotationIsland::Apply(map, control, false, region));
         }

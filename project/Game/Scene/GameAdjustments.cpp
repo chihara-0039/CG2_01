@@ -15,7 +15,7 @@ void GameAdjustments::Bind(const char *group, const char *key, const char *label
     targets_.push_back(&target);
 }
 // RGBAも通常の数値項目として編集・検証・保存する。
-void GameAdjustments::BindColor(const std::string &group, const char *prefix, Vector4 &color) {
+void GameAdjustments::BindColor(const std::string &group, const char *prefix, Engine::Vector4 &color) {
     const std::pair<const char *, float *> channels[] = {{"r", &color.x}, {"g", &color.y}, {"b", &color.z}, {"a", &color.w}};
     for (const auto &[channel, value] : channels) {
         const auto key = std::string(prefix) + "_" + channel;

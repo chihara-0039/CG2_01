@@ -5,6 +5,7 @@
 #include "MyMath.h"
 #include "SpriteCommon.h"
 
+namespace Engine {
 // 2D UIやHUD表示に使う矩形スプライト。
 class Sprite {
   public:
@@ -106,3 +107,5 @@ class Sprite {
     D3D12_GPU_VIRTUAL_ADDRESS transformationAddress_ = 0;
     TransformationMatrix *transformationMatrixData_ = nullptr;
 };
+
+} // namespace Engine

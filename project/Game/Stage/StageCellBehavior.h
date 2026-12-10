@@ -8,7 +8,7 @@ struct StageCellContext {
     float deltaTime;
     float elapsedTime;
     Int3 index;
-    Vector3 playerPosition;
+    Engine::Vector3 playerPosition;
     const std::array<std::vector<int>, StageEncoding::kTimedGroupCount> &timedOrders;
     const StageCellTuning &tuning = kDefaultStageCellTuning;
 };

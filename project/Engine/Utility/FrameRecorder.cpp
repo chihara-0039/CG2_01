@@ -10,6 +10,7 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace Engine {
 namespace {
 std::wstring Quote(const std::filesystem::path &path) {
     return L"\"" + path.wstring() + L"\"";
@@ -406,3 +407,5 @@ void FrameRecorder::DrawImGui() {
     ImGui::End();
 #endif
 }
+
+} // namespace Engine

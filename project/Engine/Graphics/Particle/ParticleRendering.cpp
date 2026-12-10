@@ -9,6 +9,7 @@
 #include <cmath>
 #include <random>
 
+namespace Engine {
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -690,3 +691,5 @@ void ParticleManager::BindParticleCompute(ID3D12GraphicsCommandList *commands, I
     commands->SetComputeRootUnorderedAccessView(ToRootIndex(GPUParticleComputeRoot::FreeListUAV),
                                                 gpuParticleFreeListResource_->GetGPUVirtualAddress());
 }
+
+} // namespace Engine

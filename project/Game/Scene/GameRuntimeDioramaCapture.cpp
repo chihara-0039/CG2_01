@@ -70,7 +70,7 @@ void GameRuntime::UpdateDioramaCapture() {
     const float elapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
     const float t = (std::max)(0.0f, elapsed - 1.5f);
     if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
-        FrameRecorder::Options o;
+        Engine::FrameRecorder::Options o;
         o.name = "diorama-ruins";
         o.gifSeconds = 15;
         if (!StartComparisonRecording(o)) {
@@ -79,7 +79,7 @@ void GameRuntime::UpdateDioramaCapture() {
         lock = !bubblePickupController_.AreAllPickupsCollected();
     }
     if (!isGoalReached_ && (currentMode_ == AppMode::GamePlay || currentMode_ == AppMode::GamePlay_BlockPlace)) {
-        Vector3 p{4, 2.5f, 3};
+        Engine::Vector3 p{4, 2.5f, 3};
         if (t >= 1 && t < 2) {
             p.z = 3 + (t - 1) * 2;
         } else if (t >= 2 && t < 5) {
@@ -125,12 +125,12 @@ void GameRuntime::UpdateDioramaCapture() {
         ++step;
     }
     if (t >= 8 && t < 9) {
-        const auto plan = blockPlacementController_.Evaluate({7, 2, 10}, Math::kHalfPi);
-        stageRenderer_->SetPlacementPreview(stageMap_, {7, 2, 10}, BlockType::Wall, 1, Math::kHalfPi,
+        const auto plan = blockPlacementController_.Evaluate({7, 2, 10}, Engine::Math::kHalfPi);
+        stageRenderer_->SetPlacementPreview(stageMap_, {7, 2, 10}, BlockType::Wall, 1, Engine::Math::kHalfPi,
                                             plan.Ready() ? 1 : 2);
     }
     if (t >= 9 && step == 3) {
-        second = blockPlacementController_.TryPlace({7, 2, 10}, Math::kHalfPi);
+        second = blockPlacementController_.TryPlace({7, 2, 10}, Engine::Math::kHalfPi);
         stageRenderer_->ClearPlacementPreview();
         ++step;
     }
@@ -172,11 +172,11 @@ void GameRuntime::UpdateDioramaDetail(const std::string &shot) {
         blockPlacementController_.SetPlayerPosition({4, 2.5f, 5});
         if (overview) {
             placed = blockPlacementController_.TryPlace({3, 2, 7});
-            replaced = blockPlacementController_.TryPlace({7, 2, 10}, Math::kHalfPi);
+            replaced = blockPlacementController_.TryPlace({7, 2, 10}, Engine::Math::kHalfPi);
         }
         setup = true;
     }
-    Vector3 p = rotation ? Vector3{5, 2.5f, 11} : Vector3{4, 2.5f, 5};
+    Engine::Vector3 p = rotation ? Engine::Vector3{5, 2.5f, 11} : Engine::Vector3{4, 2.5f, 5};
     if (overview) {
         p = {4, 2.5f, 3};
     } else if (rotation && t >= 7) {
@@ -194,7 +194,7 @@ void GameRuntime::UpdateDioramaDetail(const std::string &shot) {
         gameplayCameraController_.ConfigureDioramaShot({4, 2.0f, 8}, -.12f, .95f, 15);
     }
     if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
-        FrameRecorder::Options o;
+        Engine::FrameRecorder::Options o;
         o.name = "diorama-" + shot;
         o.gifSeconds = 10;
         if (!StartComparisonRecording(o)) {
@@ -204,18 +204,18 @@ void GameRuntime::UpdateDioramaDetail(const std::string &shot) {
     if (!overview && rotation) {
         if (t < 6) {
             const Int3 origin = t < 2 ? Int3{4, 2, 10} : Int3{7, 2, 10};
-            const float angle = t < 4 ? 0 : Math::kHalfPi;
+            const float angle = t < 4 ? 0 : Engine::Math::kHalfPi;
             const auto plan = blockPlacementController_.Evaluate(origin, angle);
             stageRenderer_->SetPlacementPreview(stageMap_, origin, BlockType::Wall, 1, angle, plan.Ready() ? 1 : 2);
         }
         if (t >= 6 && step == 0) {
-            placed = blockPlacementController_.TryPlace({7, 2, 10}, Math::kHalfPi);
+            placed = blockPlacementController_.TryPlace({7, 2, 10}, Engine::Math::kHalfPi);
             stageRenderer_->ClearPlacementPreview();
             ++step;
         }
     } else if (!overview) {
         if (t < 2 || (t >= 4 && t < 7)) {
-            const float angle = t >= 5 && t < 6 ? Math::kHalfPi : 0;
+            const float angle = t >= 5 && t < 6 ? Engine::Math::kHalfPi : 0;
             const auto plan = blockPlacementController_.Evaluate({3, 2, 7}, angle);
             stageRenderer_->SetPlacementPreview(stageMap_, {3, 2, 7}, BlockType::Wall, 1, angle, plan.Ready() ? 1 : 2);
         }
@@ -311,7 +311,7 @@ bool GameRuntime::VerifyComplexParts() {
                     }
                 }
             }
-            const float angle = turn * Math::kHalfPi;
+            const float angle = turn * Engine::Math::kHalfPi;
             const bool exact = controller.TryPlace({6, 3, 6}, angle) && snapshot() == expected;
             const bool one = stock.GetBlockCount(BlockType::Wall, slot) == 0;
             const bool undo =
@@ -365,7 +365,7 @@ void GameRuntime::UpdateComplexCapture() {
     blockPlacementController_.SetPlayerPosition({2, 2.5f, 4});
     gameplayCameraController_.ConfigureDioramaShot({8, 3, 7}, -.45f + t * .02f, .7f, 23);
     if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
-        FrameRecorder::Options o;
+        Engine::FrameRecorder::Options o;
         o.name = "diorama-complex";
         o.gifSeconds = 15;
         if (!StartComparisonRecording(o)) {
@@ -383,12 +383,12 @@ void GameRuntime::UpdateComplexCapture() {
             blockPlacementController_.SetPlaceCustomId(slot);
         }
         if (phase < 1 || (phase >= 2 && phase < 3)) {
-            const float angle = phase < .5f ? 0 : phase < 2 ? Math::kHalfPi : 3.1415926f;
+            const float angle = phase < .5f ? 0 : phase < 2 ? Engine::Math::kHalfPi : 3.1415926f;
             const auto plan = blockPlacementController_.Evaluate(at, angle);
             stageRenderer_->SetPlacementPreview(stageMap_, at, BlockType::Wall, slot, angle, plan.Ready() ? 1 : 2);
         }
         if (phase >= 1 && step == 0) {
-            actionsOk = blockPlacementController_.TryPlace(at, Math::kHalfPi) && actionsOk;
+            actionsOk = blockPlacementController_.TryPlace(at, Engine::Math::kHalfPi) && actionsOk;
             stageRenderer_->ClearPlacementPreview();
             step = 1;
         }
@@ -435,7 +435,7 @@ void GameRuntime::UpdateComplexRouteCapture() {
     const float elapsed = std::chrono::duration<float>(std::chrono::steady_clock::now() - comparisonStarted_).count();
     const float t = (std::max)(0.0f, elapsed - 1.5f);
     if (elapsed >= 1.5f && !comparisonRecordingStarted_) {
-        FrameRecorder::Options o;
+        Engine::FrameRecorder::Options o;
         o.name = "diorama-complexroute";
         o.gifSeconds = 15;
         if (!StartComparisonRecording(o)) {
@@ -451,7 +451,7 @@ void GameRuntime::UpdateComplexRouteCapture() {
         ladderSeen = true;
     }
     if (!isGoalReached_) {
-        Vector3 p{4, 2.5f, 3};
+        Engine::Vector3 p{4, 2.5f, 3};
         if (t >= 1 && t < 2) {
             p.z = 3 + (t - 1) * 2;
         } else if (t >= 2 && t < 4) {
@@ -484,7 +484,7 @@ void GameRuntime::UpdateComplexRouteCapture() {
     blockPlacementController_.SetPlaceBlockType(BlockType::Wall);
     const int slot = t < 7 ? 2 : t < 9.5f ? 1 : 3;
     const Int3 origin = slot == 2 ? Int3{4, 2, 7} : slot == 1 ? Int3{7, 2, 10} : Int3{10, 3, 10};
-    const float angle = slot == 1 ? Math::kHalfPi : 0;
+    const float angle = slot == 1 ? Engine::Math::kHalfPi : 0;
     blockPlacementController_.SetPlaceCustomId(slot);
     if ((t >= 2 && t < 3) || (t >= 7 && t < 8) || (t >= 9.5f && t < 10)) {
         const auto plan = blockPlacementController_.Evaluate(origin, angle);

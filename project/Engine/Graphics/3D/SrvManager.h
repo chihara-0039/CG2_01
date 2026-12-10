@@ -4,6 +4,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace Engine {
 class DirectXCommon;
 
 // SRV/CBV/UAV用ディスクリプタヒープを一元管理するクラス。
@@ -35,3 +36,5 @@ class SrvManager {
     uint32_t useIndex_ = 0;
     uint32_t maxDescriptors_ = kMaxSRVCount;
 };
+
+} // namespace Engine

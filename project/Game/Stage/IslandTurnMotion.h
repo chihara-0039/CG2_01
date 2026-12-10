@@ -39,7 +39,7 @@ class IslandTurnMotion {
         return direction_ * 1.57079632679f * (1 - t * t * (3 - 2 * t));
     }
     // XZ平面の回転とモデルの向きを同じ進捗で変える。Yの高さは保つ。
-    Transform Sample(const Transform &target, const Vector3 &pivot) const {
+    Engine::Transform Sample(const Engine::Transform &target, const Engine::Vector3 &pivot) const {
         auto pose = target;
         const float a = Angle(), x = target.translate.x - pivot.x, z = target.translate.z - pivot.z;
         pose.translate.x = pivot.x + x * std::cos(a) - z * std::sin(a);

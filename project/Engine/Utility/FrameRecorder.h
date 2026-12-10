@@ -11,6 +11,7 @@
 #include <thread>
 #include <vector>
 
+namespace Engine {
 // ゲームのバックバッファだけを録画する。デスクトップ・マイクは取得しない。
 // GPUコピーは既存のフレームフェンスで完了を確認し、圧縮は別スレッドへ渡す。
 class FrameRecorder {
@@ -61,3 +62,5 @@ class FrameRecorder {
     UINT64 bufferBytes_ = 0;
     Microsoft::WRL::ComPtr<ID3D12Resource> readback_;
 };
+
+} // namespace Engine

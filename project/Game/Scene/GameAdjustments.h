@@ -23,37 +23,37 @@ class GameAdjustments {
     bool ReloadIfChanged();
     bool Set(size_t index, double value);
     void Reset();
-    const AdjustmentStore &Store() const { return store_; }
-    const ParticleEmissionTuning &ParticleEmission() const { return particleEmission_; }
-    const ParticleMotionTuning &ParticleMotion() const { return particleMotion_; }
+    const Engine::AdjustmentStore &Store() const { return store_; }
+    const Engine::ParticleEmissionTuning &ParticleEmission() const { return particleEmission_; }
+    const Engine::ParticleMotionTuning &ParticleMotion() const { return particleMotion_; }
     const PlayerTuning &Player() const { return player_; }
     const CameraControlTuning &Camera() const { return camera_; }
-    const EditorCameraTuning &EditorCamera() const { return editorCamera_; }
+    const Engine::EditorCameraTuning &EditorCamera() const { return editorCamera_; }
     const auto &CameraPresets() const { return cameraPresets_; }
     const auto &DefaultCamera() const { return defaultCamera_; }
     const StageCellTuning &StageCells() const { return stageCells_; }
     const IslandTurnTuning &Rotation() const { return rotation_; }
-    const ParticleAppearance::Settings &Particles() const { return particles_; }
+    const Engine::ParticleAppearance::Settings &Particles() const { return particles_; }
 
   private:
     void Bind(const char *group, const char *key, const char *label, const char *unit, float &target,
               float minimum, float maximum, bool integer = false);
-    void BindColor(const std::string &group, const char *prefix, Vector4 &color);
+    void BindColor(const std::string &group, const char *prefix, Engine::Vector4 &color);
     void Sync();
     void ObserveFile(const std::filesystem::path &path);
     std::filesystem::path observedPath_;
     std::optional<std::filesystem::file_time_type> observedWrite_;
     std::optional<uintmax_t> observedBytes_;
-    AdjustmentStore store_;
+    Engine::AdjustmentStore store_;
     PlayerTuning player_;
-    ParticleMotionTuning particleMotion_;
-    ParticleEmissionTuning particleEmission_;
+    Engine::ParticleMotionTuning particleMotion_;
+    Engine::ParticleEmissionTuning particleEmission_;
     CameraControlTuning camera_;
-    EditorCameraTuning editorCamera_;
+    Engine::EditorCameraTuning editorCamera_;
     IslandTurnTuning rotation_;
     StageCellTuning stageCells_;
     std::array<GameplayCameraPresets::Preset, GameplayCameraPresets::Catalog.size()> cameraPresets_ = GameplayCameraPresets::Catalog;
     GameplayCameraPresets::Preset defaultCamera_ = GameplayCameraPresets::Default;
-    ParticleAppearance::Settings particles_;
+    Engine::ParticleAppearance::Settings particles_;
     std::vector<float *> targets_;
 };

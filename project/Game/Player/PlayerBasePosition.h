@@ -9,10 +9,10 @@ class PlayerBasePosition {
     // PlayerStartセルを探して位置とインデックスを更新する。見つからない場合はfalseを返す。
     bool ApplyFromStageMap(const StageMap &stageMap, Player *player);
 
-    const Vector3 &GetPosition() const { return position_; }
+    const Engine::Vector3 &GetPosition() const { return position_; }
     const Int3 &GetIndex() const { return index_; }
 
   private:
-    Vector3 position_{0.0f, 1.5f, 0.0f};
+    Engine::Vector3 position_{0.0f, 1.5f, 0.0f};
     Int3 index_{0, 0, 0};
 };

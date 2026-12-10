@@ -7,7 +7,8 @@
 #include <filesystem>
 #include <limits>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // 文字列変換用
 static std::wstring ConvertString(const std::string &str) {
@@ -487,3 +488,5 @@ uint32_t TextureManager::RegisterExternalTexture(ID3D12Resource *resource) {
     textures_.push_back(data);
     return index;
 }
+
+} // namespace Engine

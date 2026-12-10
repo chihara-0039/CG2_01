@@ -31,18 +31,18 @@ constexpr PostEffectBinding kBindings[] = {
 
 // ポストエフェクトの番号を、画面に表示する名前へ変換する。
 const char *GetEffectName(int mode) {
-    return PostEffects::Get(mode).name;
+    return Engine::PostEffects::Get(mode).name;
 }
 
 } // namespace
 
-void PostEffectShowcaseController::Reset(PostProcessRenderer &postProcess) {
+void PostEffectShowcaseController::Reset(Engine::PostProcessRenderer &postProcess) {
     ReturnToNormal(postProcess);
 }
 
 // 表示する画面効果を切り替え、ディゾルブなどの時間変化を進める。
-bool PostEffectShowcaseController::Update(Input &input, ParticleManager *particleManager,
-                                          PostProcessRenderer &postProcess) {
+bool PostEffectShowcaseController::Update(Engine::Input &input, Engine::ParticleManager *particleManager,
+                                          Engine::PostProcessRenderer &postProcess) {
     postProcess.SetEnabled(true);
 
     // 画面空間エフェクトを評価しやすくするため、パーティクル演出を停止する。
@@ -78,7 +78,7 @@ bool PostEffectShowcaseController::Update(Input &input, ParticleManager *particl
 }
 
 // 通常プレイ中に使うポストエフェクトの切り替え入力を処理する。
-void PostEffectShowcaseController::UpdateGameplay(Input &input, PostProcessRenderer &postProcess) {
+void PostEffectShowcaseController::UpdateGameplay(Engine::Input &input, Engine::PostProcessRenderer &postProcess) {
     postProcess.SetEnabled(true);
     if (input.TriggerKey(DIK_N)) {
         ReturnToNormal(postProcess);
@@ -105,7 +105,7 @@ void PostEffectShowcaseController::UpdateGameplay(Input &input, PostProcessRende
 }
 
 // ディゾルブの開始値と経過時間を設定し、画面遷移を始める。
-void PostEffectShowcaseController::StartDissolve(PostProcessRenderer &postProcess) {
+void PostEffectShowcaseController::StartDissolve(Engine::PostProcessRenderer &postProcess) {
     dissolvePlaying_ = true;
     returnToNormalNextFrame_ = false;
     dissolveThreshold_ = 0.0f;
@@ -114,7 +114,7 @@ void PostEffectShowcaseController::StartDissolve(PostProcessRenderer &postProces
 }
 
 // 経過時間に合わせて、ディゾルブのしきい値を進める。
-void PostEffectShowcaseController::UpdateDissolve(PostProcessRenderer &postProcess) {
+void PostEffectShowcaseController::UpdateDissolve(Engine::PostProcessRenderer &postProcess) {
     if (returnToNormalNextFrame_) {
         ReturnToNormal(postProcess);
         return;
@@ -122,7 +122,7 @@ void PostEffectShowcaseController::UpdateDissolve(PostProcessRenderer &postProce
     if (!dissolvePlaying_) {
         return;
     }
-    dissolveThreshold_ += (SimulationTime::kFixedDeltaSeconds) / kDissolveDurationSeconds;
+    dissolveThreshold_ += (Engine::SimulationTime::kFixedDeltaSeconds) / kDissolveDurationSeconds;
     if (dissolveThreshold_ >= 1.0f) {
         // threshold=1の完全消去フレームを描画してから、次フレームで通常へ戻す。
         dissolvePlaying_ = false;
@@ -135,7 +135,7 @@ void PostEffectShowcaseController::UpdateDissolve(PostProcessRenderer &postProce
 }
 
 // 一時的な画面効果を解除し、通常の描画設定へ戻す。
-void PostEffectShowcaseController::ReturnToNormal(PostProcessRenderer &postProcess) {
+void PostEffectShowcaseController::ReturnToNormal(Engine::PostProcessRenderer &postProcess) {
     dissolvePlaying_ = false;
     returnToNormalNextFrame_ = false;
     dissolveThreshold_ = 0.0f;
@@ -144,7 +144,7 @@ void PostEffectShowcaseController::ReturnToNormal(PostProcessRenderer &postProce
 }
 
 // 通常プレイのポストエフェクト設定を、デバッグGUIへ表示する。
-void PostEffectShowcaseController::DrawGameplayImGui(const PostProcessRenderer &postProcess) const {
+void PostEffectShowcaseController::DrawGameplayImGui(const Engine::PostProcessRenderer &postProcess) const {
     const ImGuiIO &io = ImGui::GetIO();
     constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |
@@ -170,7 +170,7 @@ void PostEffectShowcaseController::DrawGameplayImGui(const PostProcessRenderer &
 }
 
 // 画面効果の展示の設定と状態をGUIへ表示し、編集入力を反映する。
-void PostEffectShowcaseController::DrawImGui(const PostProcessRenderer &postProcess) const {
+void PostEffectShowcaseController::DrawImGui(const Engine::PostProcessRenderer &postProcess) const {
     const ImGuiIO &io = ImGui::GetIO();
     constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs |

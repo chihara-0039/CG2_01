@@ -5,12 +5,12 @@
 
 namespace StageFootSurface {
 // 氷そのものを優先し、屋根の外だけを現在の雨・雪で覆われた床として扱う。
-inline ContactSurface Resolve(const StageMap &map, const Vector3 &feet, bool snow, bool rain) {
+inline Engine::ContactSurface Resolve(const StageMap &map, const Engine::Vector3 &feet, bool snow, bool rain) {
     const int x = static_cast<int>(std::floor(feet.x + .5f));
     const int z = static_cast<int>(std::floor(feet.z + .5f));
     const auto *floor = map.GetCell(x, static_cast<int>(std::floor(feet.y - .1f)), z);
     if (floor && floor->type == BlockType::IceBlock) {
-        return ContactSurface::Ice;
+        return Engine::ContactSurface::Ice;
     }
     bool sheltered = false;
     if (snow || rain) {
@@ -23,12 +23,12 @@ inline ContactSurface Resolve(const StageMap &map, const Vector3 &feet, bool sno
         }
     }
     if (!sheltered && snow) {
-        return ContactSurface::Snow;
+        return Engine::ContactSurface::Snow;
     }
     if (!sheltered && rain) {
-        return ContactSurface::Wet;
+        return Engine::ContactSurface::Wet;
     }
-    return floor && (floor->type == BlockType::Ground || floor->variant == 100)
-               ? ContactSurface::Dirt : ContactSurface::Stone;
+    return floor && (floor->type == BlockType::Ground || floor->variant == 100) ? Engine::ContactSurface::Dirt
+                                                                                : Engine::ContactSurface::Stone;
 }
 }

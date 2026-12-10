@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+namespace Engine {
 // 数値の意味・単位・許容範囲を登録し、外部JSONと共通エディタで共有する。
 class AdjustmentStore {
   public:
@@ -28,3 +29,5 @@ class AdjustmentStore {
     std::string loadedText_, status_;
     bool loadedExists_ = false, dirty_ = false;
 };
+
+} // namespace Engine

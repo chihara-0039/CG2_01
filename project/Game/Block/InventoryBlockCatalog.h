@@ -9,7 +9,7 @@ struct Definition {
     BlockType type;
     const char *label;
     int shortcut;
-    Vector3 tint;
+    Engine::Vector3 tint;
 };
 inline constexpr std::array<Definition, 5> Catalog{{
     {BlockType::Wall, "BLOCK", 6, {1, 1, 1}},

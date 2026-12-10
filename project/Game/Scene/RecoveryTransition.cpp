@@ -3,9 +3,9 @@
 #include <cmath>
 
 // シーン切り替えの幕を準備し、初期値と必要なリソースを設定する。
-void RecoveryTransition::Initialize(SpriteCommon *common) {
+void RecoveryTransition::Initialize(Engine::SpriteCommon *common) {
     const auto make = [common]() {
-        auto sprite = Sprite::Create(common, 0); // TextureManagerの標準白テクスチャ
+        auto sprite = Engine::Sprite::Create(common, 0); // TextureManagerの標準白テクスチャ
         sprite->SetAnchorPoint({0.5f, 0.5f});
         sprite->SetPosition({640.0f, 360.0f});
         return sprite;
@@ -24,7 +24,7 @@ void RecoveryTransition::Update(float cover, bool opening, SceneType destination
         return;
     }
     const auto frame = RecoveryTransitionMotion::Evaluate(cover, opening, destination);
-    Vector4 accent = frame.accentColor;
+    Engine::Vector4 accent = frame.accentColor;
     accent.w = frame.accentAlpha;
     rim_->SetSize({frame.size + 12.0f, frame.size + 12.0f});
     rim_->SetRotation(frame.rotation);
@@ -36,7 +36,7 @@ void RecoveryTransition::Update(float cover, bool opening, SceneType destination
     curtain_->Update();
 
     // 幕の四隅に光を置き、回転の方向を読み取れるようにする。
-    constexpr float kPi = Math::kPi;
+    constexpr float kPi = Engine::Math::kPi;
     for (size_t i = 0; i < sparks_.size(); ++i) {
         const float angle = frame.rotation + kPi * 0.25f + static_cast<float>(i) * kPi * 0.5f;
         const float radius = frame.size * 0.70710678f + 10.0f;

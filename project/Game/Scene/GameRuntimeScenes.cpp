@@ -58,11 +58,11 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     blend = blend * blend * (3.0f - 2.0f * blend);
 
     struct EnvironmentKey {
-        Vector4 clear;
-        Vector4 sky;
-        Vector4 cloud;
-        Vector3 lightColor;
-        Vector3 lightDirection;
+        Engine::Vector4 clear;
+        Engine::Vector4 sky;
+        Engine::Vector4 cloud;
+        Engine::Vector3 lightColor;
+        Engine::Vector3 lightDirection;
         float lightIntensity;
     };
 
@@ -101,28 +101,28 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
     // 4つのキーの間で補間する。最後のキーは最初のキーと同じ値なので、ループが途切れない。
     const EnvironmentKey &from = keys[keyIndex];
     const EnvironmentKey &to = keys[keyIndex + 1];
-    constexpr float kPi = Math::kPi;
+    constexpr float kPi = Engine::Math::kPi;
     const float sunAngle = kPi * 0.5f + cycle * kPi * 2.0f;
     const float sunAltitude = std::sin(sunAngle);
     const float moonAngle = sunAngle + kPi;
     const float moonAltitude = std::sin(moonAngle);
     const float sunWeight = std::clamp((sunAltitude + 0.10f) / 0.20f, 0.0f, 1.0f);
-    const Vector3 sunDirection = {-std::cos(sunAngle) * 0.78f, -(std::max)(sunAltitude, 0.12f), -0.42f};
-    const Vector3 moonDirection = {-std::cos(moonAngle) * 0.68f, -(std::max)(moonAltitude, 0.18f), 0.32f};
-    stageMap_.SetClearColor(Math::Lerp(from.clear, to.clear, blend));
-    const Vector3 celestialColor = Math::Lerp(from.lightColor, to.lightColor, blend);
-    const Vector3 celestialDirection = {moonDirection.x + (sunDirection.x - moonDirection.x) * sunWeight,
-                                        moonDirection.y + (sunDirection.y - moonDirection.y) * sunWeight,
-                                        moonDirection.z + (sunDirection.z - moonDirection.z) * sunWeight};
+    const Engine::Vector3 sunDirection = {-std::cos(sunAngle) * 0.78f, -(std::max)(sunAltitude, 0.12f), -0.42f};
+    const Engine::Vector3 moonDirection = {-std::cos(moonAngle) * 0.68f, -(std::max)(moonAltitude, 0.18f), 0.32f};
+    stageMap_.SetClearColor(Engine::Math::Lerp(from.clear, to.clear, blend));
+    const Engine::Vector3 celestialColor = Engine::Math::Lerp(from.lightColor, to.lightColor, blend);
+    const Engine::Vector3 celestialDirection = {moonDirection.x + (sunDirection.x - moonDirection.x) * sunWeight,
+                                                moonDirection.y + (sunDirection.y - moonDirection.y) * sunWeight,
+                                                moonDirection.z + (sunDirection.z - moonDirection.z) * sunWeight};
     const float celestialIntensity = from.lightIntensity + (to.lightIntensity - from.lightIntensity) * blend;
     stageMap_.SetLightColor(celestialColor);
     stageMap_.SetLightDirection(celestialDirection);
     stageMap_.SetLightIntensity(celestialIntensity);
-    gameplaySkyTint_ = Math::Lerp(from.sky, to.sky, blend);
+    gameplaySkyTint_ = Engine::Math::Lerp(from.sky, to.sky, blend);
 
     // 雲の色は、タイトルの昼夜サイクルが有効な場合のみ反映する。シーン遷移時に
     if (particleManager) {
-        Vector4 cloudColor = Math::Lerp(from.cloud, to.cloud, blend);
+        Engine::Vector4 cloudColor = Engine::Math::Lerp(from.cloud, to.cloud, blend);
         cloudColor.w = (std::min)(cloudColor.w * 1.65f, 0.80f);
         particleManager->SetAmbientCloudColor(cloudColor);
         particleManager->SetAmbientCloudLighting(celestialDirection, celestialColor, celestialIntensity,
@@ -132,7 +132,7 @@ void GameRuntime::UpdateTitleDayNightCycle(float elapsedSeconds) {
 }
 
 // タイトルのカメラ位置と回転を、ランタイム側でも保持する。これにより、タイトルの
-void GameRuntime::SyncTitleCamera(const Vector3 &position, const Vector3 &rotation) {
+void GameRuntime::SyncTitleCamera(const Engine::Vector3 &position, const Engine::Vector3 &rotation) {
     if (!camera) {
         return;
     }
@@ -145,7 +145,7 @@ void GameRuntime::SyncTitleCamera(const Vector3 &position, const Vector3 &rotati
 void GameRuntime::OnSceneEntered(SceneType sceneType) {
     const auto entry = std::string("scene=") + std::to_string(static_cast<int>(sceneType)) + " stage=" +
         (stageSelect_ && stageSelect_->GetStageCount() > 0 ? stageSelect_->GetSelectedFileName() : "none");
-    RuntimeDiagnostics::Write("Scene entered", entry.c_str());
+    Engine::RuntimeDiagnostics::Write("Scene entered", entry.c_str());
     const auto listName = L"Main graphics: scene " + std::to_wstring(static_cast<int>(sceneType));
     dxCommon->GetCommandList()->SetName(listName.c_str());
     const auto &definition = SceneEntries::Get(sceneType);
@@ -205,9 +205,9 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
         }
 
         // 空の余白を含むグリッドではなく、実際の配置範囲から到着演出の舞台中心を求める。
-        Vector3 minimum{static_cast<float>(stageMap_.GetWidth()), static_cast<float>(stageMap_.GetHeight()),
-                        static_cast<float>(stageMap_.GetDepth())};
-        Vector3 maximum{};
+        Engine::Vector3 minimum{static_cast<float>(stageMap_.GetWidth()), static_cast<float>(stageMap_.GetHeight()),
+                                static_cast<float>(stageMap_.GetDepth())};
+        Engine::Vector3 maximum{};
         bool found = false;
         for (int y = 0; y < stageMap_.GetHeight(); ++y) {
             for (int z = 0; z < stageMap_.GetDepth(); ++z) {
@@ -226,14 +226,15 @@ void GameRuntime::OnSceneEntered(SceneType sceneType) {
                 }
             }
         }
-        const Vector3 center =
-            found ? Vector3{(minimum.x + maximum.x) * .5f, (minimum.y + maximum.y) * .5f, (minimum.z + maximum.z) * .5f}
+        const Engine::Vector3 center =
+            found     ? Engine::Vector3{(minimum.x + maximum.x) * .5f, (minimum.y + maximum.y) * .5f,
+                                        (minimum.z + maximum.z) * .5f}
             : player_ ? player_->GetPosition()
-                      : Vector3{};
+                      : Engine::Vector3{};
         const float dx = maximum.x - minimum.x, dy = maximum.y - minimum.y, dz = maximum.z - minimum.z;
         const float radius = found ? .5f * std::sqrt(dx * dx + dy * dy + dz * dz) : 3.0f;
         startIntro_->Begin(camera.get(), center, radius, player_ ? player_->GetPosition() : center,
-                           player_ ? player_->GetRotation() : Vector3{});
+                           player_ ? player_->GetRotation() : Engine::Vector3{});
         if (player_) {
             player_->SetPosition(startIntro_->GetPlayerPosition());
             player_->SetRotation(startIntro_->GetPlayerRotation());
@@ -396,7 +397,7 @@ bool GameRuntime::RunGamePlayScene() {
         if (action == GameOver::Action::Retry && player_) {
             player_->Respawn(true);
             if (particleManager) {
-                particleManager->EmitSceneEffect(ParticleManager::SceneEffect::Retry, player_->GetPosition());
+                particleManager->EmitSceneEffect(Engine::ParticleManager::SceneEffect::Retry, player_->GetPosition());
             }
             useFirstPersonCamera_ = false;
             bgmController_.Update(true);
@@ -434,7 +435,7 @@ bool GameRuntime::RunGamePlayScene() {
         if (startIntro_->ConsumeGo()) {
             objectiveGuideStartedAt_ = std::chrono::steady_clock::now();
             if (particleManager && player_) {
-                Vector3 feet = player_->GetPosition();
+                Engine::Vector3 feet = player_->GetPosition();
                 const auto *weather = WeatherPresetManager::GetInstance().GetPresetByName(stageMap_.GetWeatherPresetName());
                 const auto surface = StageFootSurface::Resolve(stageMap_, feet, weather && weather->impactEffect == "Snow",
                                                                weather && weather->impactEffect == "Rain");

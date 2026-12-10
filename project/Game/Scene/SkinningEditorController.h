@@ -15,11 +15,15 @@
 #include <unordered_map>
 
 // 前方宣言 (循環インクルードを防ぐ)
+namespace Engine {
 class Object3dCommon;
 class DirectXCommon;
 class TextureManager;
+}
 class Player;
+namespace Engine {
 class ParticleManager;
+}
 
 /// <summary>
 /// スキニングエディターモードの制御クラス。
@@ -47,7 +51,8 @@ class SkinningEditorController {
     /// <param name="object3dCommon">Object3dCommon へのポインタ (非所有)</param>
     /// <param name="dxCommon">DirectXCommon へのポインタ (非所有)</param>
     /// <param name="textureManager">TextureManager へのポインタ (非所有)</param>
-    void Initialize(Object3dCommon *object3dCommon, DirectXCommon *dxCommon, TextureManager *textureManager);
+    void Initialize(Engine::Object3dCommon *object3dCommon, Engine::DirectXCommon *dxCommon,
+                    Engine::TextureManager *textureManager);
 
     // ========== 毎フレーム処理 ==========
 
@@ -60,16 +65,17 @@ class SkinningEditorController {
     /// <param name="camera">ビュー・プロジェクション行列の取得に使用する Camera</param>
     /// <param name="lightVP">影行列 (SkinnedObject の Update に渡す)</param>
     /// <param name="isGuiCaptured">ImGui がマウスをキャプチャしているか (クリック判定のガード用)</param>
-    void Update(DirectXCommon *dxCommon, Input *input, Camera *camera, const Matrix4x4 &lightVP, bool isGuiCaptured,
-                ParticleManager *particleManager = nullptr);
+    void Update(Engine::DirectXCommon *dxCommon, Engine::Input *input, Engine::Camera *camera,
+                const Engine::Matrix4x4 &lightVP, bool isGuiCaptured,
+                Engine::ParticleManager *particleManager = nullptr);
 
     /// <summary>グリッド線・スキニングメッシュ・スケルトンを描画する</summary>
     /// <param name="object3dCommon">スケルトン描画の PreDraw に使用</param>
     /// <param name="camera">スケルトン描画のビュー・プロジェクション行列</param>
-    void Draw(Object3dCommon *object3dCommon, Camera *camera);
+    void Draw(Engine::Object3dCommon *object3dCommon, Engine::Camera *camera);
 
     /// <summary>シャドウマップへの描画 (影を生成するため)</summary>
-    void DrawShadow(const Matrix4x4 &lightVP);
+    void DrawShadow(const Engine::Matrix4x4 &lightVP);
 
     // ========== ImGui 描画 ==========
 
@@ -83,7 +89,7 @@ class SkinningEditorController {
     /// Draws a Unity-like model asset browser in the bottom Tools & Controls panel.
     /// Selecting an asset updates the 3D preview, and dragging/double-clicking can apply it to the player.
     /// </summary>
-    void DrawAssetBrowserPanel(Player *player, Model *defaultObjModel);
+    void DrawAssetBrowserPanel(Player *player, Engine::Model *defaultObjModel);
 
     /// <summary>
     /// 右パネル (Skinning Editor) に描画するサイドパネル UI。
@@ -92,22 +98,23 @@ class SkinningEditorController {
     /// <param name="camera">カメラプリセットボタンの操作対象</param>
     /// <param name="player">「ゲームに反映」ボタン押下時に更新するプレイヤー</param>
     /// <param name="defaultObjModel">インデックス 1 (OBJ プレイヤー) のモデル</param>
-    void DrawImGuiSidePanel(Camera *camera, Player *player, Model *defaultObjModel);
+    void DrawImGuiSidePanel(Engine::Camera *camera, Player *player, Engine::Model *defaultObjModel);
 
     /// <summary>DebugView のプレイヤーへ右手武器と左手 GPU パーティクルを追従させる。</summary>
-    void UpdateDebugViewAttachments(SkinnedObject *target, DirectXCommon *dxCommon, Camera *camera,
-                                    const Matrix4x4 &lightVP, ParticleManager *particleManager);
+    void UpdateDebugViewAttachments(Engine::SkinnedObject *target, Engine::DirectXCommon *dxCommon,
+                                    Engine::Camera *camera, const Engine::Matrix4x4 &lightVP,
+                                    Engine::ParticleManager *particleManager);
 
     /// <summary>DebugView 用の右手武器だけを描画する。</summary>
     void DrawDebugViewAttachments();
 
     /// <summary>DebugView の評価課題用装備設定を描画する。</summary>
-    void DrawDebugViewAttachmentImGui(SkinnedObject *target);
+    void DrawDebugViewAttachmentImGui(Engine::SkinnedObject *target);
 
     // ========== ゲッター ==========
 
     /// <summary>プレビュー用 SkinnedObject へのポインタを返す (非所有)</summary>
-    SkinnedObject *GetPreviewObject() const { return skinnedObject_.get(); }
+    Engine::SkinnedObject *GetPreviewObject() const { return skinnedObject_.get(); }
 
     /// <summary>プレビュー用 SkinnedObject が有効かどうか</summary>
     bool HasPreviewObject() const { return skinnedObject_ != nullptr; }
@@ -126,11 +133,11 @@ class SkinningEditorController {
 
   private:
     // サイドパネルを役割ごとに構成する。
-    void DrawModelSelectionPanel(Player *player, Model *defaultObjModel);
+    void DrawModelSelectionPanel(Player *player, Engine::Model *defaultObjModel);
     void DrawAnimationSelectionPanel();
     void DrawSkinnedMeshSettingsPanel();
     void DrawWeaponSettingsPanel();
-    void DrawCameraPresetPanel(Camera *camera);
+    void DrawCameraPresetPanel(Engine::Camera *camera);
     void DrawMotionEditorPanel();
     void DrawBoneTransformPanel();
 
@@ -160,13 +167,14 @@ class SkinningEditorController {
     /// インデックス 1: OBJ プレイヤー
     /// インデックス 2以降: glTF モデル
     /// </summary>
-    void ApplyModelToPlayer(Player *player, Model *defaultObjModel);
+    void ApplyModelToPlayer(Player *player, Engine::Model *defaultObjModel);
 
     /// <summary>手ジョイントの現在位置から評価課題用パーティクルを発生させる。</summary>
-    void UpdateHandParticleEmitter(ParticleManager *particleManager, SkinnedObject *target);
+    void UpdateHandParticleEmitter(Engine::ParticleManager *particleManager, Engine::SkinnedObject *target);
 
     /// <summary>Blender製の剣を右手ジョイントへ追従させる。</summary>
-    void UpdateEquippedWeapon(SkinnedObject *target, DirectXCommon *dxCommon, Camera *camera, const Matrix4x4 &lightVP);
+    void UpdateEquippedWeapon(Engine::SkinnedObject *target, Engine::DirectXCommon *dxCommon, Engine::Camera *camera,
+                              const Engine::Matrix4x4 &lightVP);
 
     /// <summary>Resources/Models/weapon以下の装備モデルを一覧化する。</summary>
     void ScanWeaponModels();
@@ -224,25 +232,25 @@ class SkinningEditorController {
     struct SceneObject {
         std::string name;      ///< Inspector に表示する名前。
         std::string assetPath; ///< 再読み込み時に Model を復元するための元アセットパス。
-        Transform transform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+        Engine::Transform transform = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
         bool disabled = false;            ///< trueの場合、ゲーム側へ出さない配置物として扱う。
         LevelColliderData collider;       ///< Blenderレベルエディタから読み込んだ当たり判定情報。
         LevelSpawnPointData spawnPoint;   ///< Blender側で指定された出現地点情報。
-        std::unique_ptr<Model> model;     ///< OBJ から生成したモデル。Object3d より長く生存させる。
-        std::unique_ptr<Object3d> object; ///< 実際に描画・Transform更新を行うインスタンス。
+        std::unique_ptr<Engine::Model> model;     ///< OBJ から生成したモデル。Object3d より長く生存させる。
+        std::unique_ptr<Engine::Object3d> object; ///< 実際に描画・Transform更新を行うインスタンス。
     };
 
     // ========== 所有リソース ==========
 
-    std::unique_ptr<SkinnedObject> skinnedObject_;     ///< スキニングプレビュー用オブジェクト (glTF)
-    std::unique_ptr<Model> debugCubeModel_;            ///< スケルトン描画用のデバッグ立方体モデル
-    std::vector<std::unique_ptr<Object3d>> gridLines_; ///< 地面補助グリッド線のオブジェクト群
+    std::unique_ptr<Engine::SkinnedObject> skinnedObject_;     ///< スキニングプレビュー用オブジェクト (glTF)
+    std::unique_ptr<Engine::Model> debugCubeModel_;            ///< スケルトン描画用のデバッグ立方体モデル
+    std::vector<std::unique_ptr<Engine::Object3d>> gridLines_; ///< 地面補助グリッド線のオブジェクト群
 
     // OBJ モデルをプレビューするための Object3d と Model
     // isObjPreviewMode_ が true のとき skinnedObject_ の代わりにこちらを使う
-    std::unique_ptr<Object3d> objPreviewObject_; ///< OBJ プレビュー用の Object3d
-    std::unique_ptr<Model> objPreviewModel_;     ///< OBJ プレビュー用の Model
-    std::unique_ptr<Model> appliedObjModel_;     ///< Player に適用した OBJ Model の寿命を保持する
+    std::unique_ptr<Engine::Object3d> objPreviewObject_; ///< OBJ プレビュー用の Object3d
+    std::unique_ptr<Engine::Model> objPreviewModel_;     ///< OBJ プレビュー用の Model
+    std::unique_ptr<Engine::Model> appliedObjModel_;     ///< Player に適用した OBJ Model の寿命を保持する
     bool isObjPreviewMode_ = false;              ///< OBJ モード中かどうか
 
     // ========== モデルリスト ==========
@@ -279,12 +287,13 @@ class SkinningEditorController {
     bool handParticleAttachedThisFrame_ = false;
 
     // CG4加点要素「武器を手に持たせる」用の装備モデル。
-    std::unique_ptr<SkinnedObject> equippedWeapon_;
-    Transform weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+    std::unique_ptr<Engine::SkinnedObject> equippedWeapon_;
+    Engine::Transform weaponAttachmentTransform_ = {
+        {0.35f, 0.35f, 0.35f}, {Engine::Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
     // 武器モデル内で「握る位置」として扱うローカル座標。
     // モデル原点ではなく、この点が右手ジョイントへ一致するように取り付ける。
     // sword.glb の柄の中央を右手ジョイントへ合わせるローカル基準点。
-    Vector3 weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
+    Engine::Vector3 weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
     bool showEquippedWeapon_ = true;
     bool usePreviewModelTexture_ = false;
     int weaponHandJointIndex_ = -1;
@@ -311,7 +320,7 @@ class SkinningEditorController {
 
     // ========== 非所有ポインタ (依存参照) ==========
 
-    Object3dCommon *object3dCommon_ = nullptr; ///< Object3dCommon への参照 (所有しない)
-    DirectXCommon *dxCommon_ = nullptr;        ///< DirectXCommon への参照 (所有しない)
-    TextureManager *textureManager_ = nullptr; ///< TextureManager への参照 (所有しない)
+    Engine::Object3dCommon *object3dCommon_ = nullptr; ///< Object3dCommon への参照 (所有しない)
+    Engine::DirectXCommon *dxCommon_ = nullptr;        ///< DirectXCommon への参照 (所有しない)
+    Engine::TextureManager *textureManager_ = nullptr; ///< TextureManager への参照 (所有しない)
 };

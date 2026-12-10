@@ -10,34 +10,34 @@
 namespace StatePatternChecks {
 // 失敗演出・メニュー・再挑戦の順序と、各状態で受け付けない入力を確認する。
 inline void CheckFailureFlow() {
-    using namespace GameOverTimeline;
     for (int fps : {30, 60, 144}) {
-        Flow flow;
+        GameOverTimeline::Flow flow;
         assert(!flow.Active());
         flow.Begin();
         assert(flow.Active() && !flow.MenuReady());
         flow.Advance(-1);
         assert(flow.Elapsed() == 0);
         for (int i = 0; i < fps * 4 && !flow.MenuReady(); ++i) {
-            assert(flow.Confirm(false) == Action::None);
+            assert(flow.Confirm(false) == GameOverTimeline::Action::None);
             flow.MoveSelection();
             assert(flow.Selected() == 0);
             flow.Advance(1.0f / fps);
         }
         assert(flow.MenuReady());
-        Flow separate = flow;
-        assert(flow.Confirm(false) == Action::Retry && flow.Revealing());
-        assert(flow.Confirm(false) == Action::None && flow.Confirm(true) == Action::None);
+        GameOverTimeline::Flow separate = flow;
+        assert(flow.Confirm(false) == GameOverTimeline::Action::Retry && flow.Revealing());
+        assert(flow.Confirm(false) == GameOverTimeline::Action::None &&
+               flow.Confirm(true) == GameOverTimeline::Action::None);
         separate.MoveSelection();
         assert(separate.MenuReady() && separate.Selected() == 1 && flow.Selected() == 0);
-        assert(separate.Confirm(false) == Action::StageSelect && separate.Leaving());
-        flow.Advance(kRevealTime - .001f);
+        assert(separate.Confirm(false) == GameOverTimeline::Action::StageSelect && separate.Leaving());
+        flow.Advance(GameOverTimeline::kRevealTime - .001f);
         assert(flow.Active());
         flow.Advance(.002f);
         assert(!flow.Active());
         flow.Begin();
-        flow.Advance(kMenuTime);
-        assert(flow.MenuReady() && flow.Confirm(true) == Action::StageSelect);
+        flow.Advance(GameOverTimeline::kMenuTime);
+        assert(flow.MenuReady() && flow.Confirm(true) == GameOverTimeline::Action::StageSelect);
         flow.Cancel();
         assert(!flow.Active());
         flow.Begin();

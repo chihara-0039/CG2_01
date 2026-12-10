@@ -4,7 +4,7 @@
 
 namespace {
 // ステージマップ上の座標が有効なリスポーン位置かどうかを判定する。
-bool IsUsableGridRespawn(const StageMap &stageMap, const Vector3 &position) {
+bool IsUsableGridRespawn(const StageMap &stageMap, const Engine::Vector3 &position) {
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z) || position.y < -9.0f) {
         return false;
     }
@@ -55,7 +55,7 @@ void StageRespawnController::Update(StageMap &stageMap, const StageMap &backupMa
     // ==================================================
     // 今のチェックポイント位置を保存
     // ==================================================
-    Vector3 currentRespawnPos = player->GetRespawnPosition();
+    Engine::Vector3 currentRespawnPos = player->GetRespawnPosition();
 
     // 表示中のStageMap自体は差し替えない。
     // バックアップが空・古い場合にステージ全体が消える事故を防ぎ、

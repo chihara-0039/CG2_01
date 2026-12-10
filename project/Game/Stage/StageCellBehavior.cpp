@@ -143,12 +143,12 @@ class EnemyChaserBehavior final : public StageCellBehavior {
     void Update(MapCell &cell, const StageCellContext &context) const override {
 
         // スポーン地点から一定範囲内にプレイヤーが入ると追尾し、遠ざかると初期位置へ戻る。
-        Vector3 spawnPos = {static_cast<float>(context.index.x), static_cast<float>(context.index.y),
-                            static_cast<float>(context.index.z)};
-        Vector3 currentPos = {spawnPos.x + cell.currentOffsetX, spawnPos.y + cell.currentOffsetY,
-                              spawnPos.z + cell.currentOffsetZ};
-        Vector3 toPlayer = {context.playerPosition.x - currentPos.x, context.playerPosition.y - currentPos.y,
-                            context.playerPosition.z - currentPos.z};
+        Engine::Vector3 spawnPos = {static_cast<float>(context.index.x), static_cast<float>(context.index.y),
+                                    static_cast<float>(context.index.z)};
+        Engine::Vector3 currentPos = {spawnPos.x + cell.currentOffsetX, spawnPos.y + cell.currentOffsetY,
+                                      spawnPos.z + cell.currentOffsetZ};
+        Engine::Vector3 toPlayer = {context.playerPosition.x - currentPos.x, context.playerPosition.y - currentPos.y,
+                                    context.playerPosition.z - currentPos.z};
         float distanceToPlayer = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
 
         // プレイヤーがスポーン位置からどれくらい離れているかを計算
@@ -161,14 +161,14 @@ class EnemyChaserBehavior final : public StageCellBehavior {
         if (playerDistanceFromSpawn < context.tuning.chaserRange &&
             distanceToPlayer > context.tuning.chaserArrivalDistance) {
             const float speed = context.tuning.chaserSpeed; // 秒速 1.2 マス
-            Vector3 directionToPlayer = {toPlayer.x / distanceToPlayer, toPlayer.y / distanceToPlayer,
-                                         toPlayer.z / distanceToPlayer};
-            Vector3 nextPos = {currentPos.x + directionToPlayer.x * (speed * context.deltaTime),
-                               currentPos.y + directionToPlayer.y * (speed * context.deltaTime),
-                               currentPos.z + directionToPlayer.z * (speed * context.deltaTime)};
+            Engine::Vector3 directionToPlayer = {toPlayer.x / distanceToPlayer, toPlayer.y / distanceToPlayer,
+                                                 toPlayer.z / distanceToPlayer};
+            Engine::Vector3 nextPos = {currentPos.x + directionToPlayer.x * (speed * context.deltaTime),
+                                       currentPos.y + directionToPlayer.y * (speed * context.deltaTime),
+                                       currentPos.z + directionToPlayer.z * (speed * context.deltaTime)};
 
             // スポーン位置からの最大追尾距離を 8 マスに制限
-            Vector3 nextOffset = {nextPos.x - spawnPos.x, nextPos.y - spawnPos.y, nextPos.z - spawnPos.z};
+            Engine::Vector3 nextOffset = {nextPos.x - spawnPos.x, nextPos.y - spawnPos.y, nextPos.z - spawnPos.z};
             // 8 マス以上離れないように制限する
             float offsetDistanceFromSpawn =
                 std::sqrt(nextOffset.x * nextOffset.x + nextOffset.y * nextOffset.y + nextOffset.z * nextOffset.z);

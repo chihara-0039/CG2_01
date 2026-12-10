@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+namespace Engine {
 // ボーン (ジョイント) 構造体
 struct Joint {
     std::string name;
@@ -47,3 +48,5 @@ struct MotionData {
     float duration = 2.0f; // アニメーションの総時間 (秒)
     std::vector<JointAnimation> jointAnimations;
 };
+
+} // namespace Engine

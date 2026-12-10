@@ -8,6 +8,7 @@
 #include <cmath>
 #include <random>
 
+namespace Engine {
 // 雨が地面へ当たる位置に、水しぶきの粒子を発生させる。
 void ParticleManager::EmitStormRainSplash(const Vector3 &pos, const Vector4 &color) {
     const int kDropCount = static_cast<int>(emission_.rainDropCount);
@@ -812,3 +813,5 @@ void ParticleManager::EmitStoneDebris(const Vector3 &position, const Vector3 &mo
         Particles().push_back(particle);
     }
 }
+
+} // namespace Engine

@@ -3,6 +3,7 @@
 #include <cassert>
 #include <stdexcept>
 
+namespace Engine {
 using Microsoft::WRL::ComPtr;
 
 // 2Dスプライトの共有描画設定を準備し、初期値と必要なリソースを設定する。
@@ -155,3 +156,5 @@ SpriteCommon::SpriteStorage SpriteCommon::AllocateSpriteStorage() {
     page.used += kSpriteBytes;
     return {page.resource, page.cpu + offset, page.resource->GetGPUVirtualAddress() + offset};
 }
+
+} // namespace Engine

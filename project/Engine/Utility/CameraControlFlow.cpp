@@ -1,5 +1,7 @@
 #include "CameraControlFlow.h"
 #include <algorithm>
+
+namespace Engine {
 namespace {
 const ICameraControlState &Idle();
 const ICameraControlState &Orbit();
@@ -133,3 +135,5 @@ void CameraControlFlow::Update(CameraControlPose &pose, const CameraControlInput
 void CameraControlFlow::Reset() {
     state_ = &Idle();
 }
+
+} // namespace Engine

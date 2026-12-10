@@ -18,6 +18,7 @@
 #include "DirectXCommon.h"
 #include "TextureManager.h"
 
+namespace Engine {
 // マネージャークラス
 class ParticleManager {
   public: // サブクラスなど
@@ -492,3 +493,5 @@ class ParticleManager {
     int stormLightningBurstsRemaining_ = 0;
     StormEffectSettings stormSettings_{};
 };
+
+} // namespace Engine

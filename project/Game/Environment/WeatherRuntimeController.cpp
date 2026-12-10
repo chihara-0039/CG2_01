@@ -84,9 +84,10 @@ bool WeatherRuntimeController::Update(const UpdateContext &context) {
             emitter.particleSize = preset->particleSize;
             emitter.particleLife = preset->particleLife;
             emitter.color = preset->particleColor;
-            emitter.impactEffect = preset->impactEffect == "Rain"   ? ParticleManager::WeatherImpactEffect::Rain
-                                   : preset->impactEffect == "Snow" ? ParticleManager::WeatherImpactEffect::Snow
-                                                                    : ParticleManager::WeatherImpactEffect::None;
+            emitter.impactEffect = preset->impactEffect == "Rain" ? Engine::ParticleManager::WeatherImpactEffect::Rain
+                                   : preset->impactEffect == "Snow"
+                                       ? Engine::ParticleManager::WeatherImpactEffect::Snow
+                                       : Engine::ParticleManager::WeatherImpactEffect::None;
             emitter.center = {0.0f, 15.0f, 0.0f};
             const auto *part = context.stage.GetCustomPart(1);
             if (context.presetName == "Snowy" && part && part->name == "RUIN-BRIDGE") {
@@ -107,13 +108,13 @@ bool WeatherRuntimeController::Update(const UpdateContext &context) {
     }
 
     const StageParticleCollisionWorld collisionWorld(context.stage);
-    context.particles.Update(SimulationTime::kFixedDeltaSeconds, context.view, context.projection,
+    context.particles.Update(Engine::SimulationTime::kFixedDeltaSeconds, context.view, context.projection,
                              context.focusPosition, &collisionWorld);
     return context.particles.ConsumeStormLightningFlash();
 }
 
 // 嵐の粒子や音・雷の状態を止め、次の天候へ持ち越さないようにする。
-void WeatherRuntimeController::StopStorm(ParticleManager &particles) {
+void WeatherRuntimeController::StopStorm(Engine::ParticleManager &particles) {
     particles.SetStormActive(false);
     cachedStormPreset_.clear();
     stormActive_ = false;

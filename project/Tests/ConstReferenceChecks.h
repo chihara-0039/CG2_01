@@ -11,7 +11,7 @@ inline void VerifyBorrowedCallbacks() {
         Collision() = default;
         Collision(const Collision &) = delete;
         // 経路の途中にある障害物を、保持した範囲から判定する。
-        bool operator()(const Vector3 &position) const {
+        bool operator()(const Engine::Vector3 &position) const {
             return position.x >= bounds[0] && position.x <= bounds[1] && position.z >= bounds[2] &&
                    position.z <= bounds[3];
         }

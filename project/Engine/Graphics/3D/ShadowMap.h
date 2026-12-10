@@ -4,6 +4,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace Engine {
 // ==============================================================
 //  ShadowMap
 //
@@ -94,3 +95,5 @@ class ShadowMap {
     /// <summary>DSV 専用のディスクリプタヒープ (DSV だけを格納する)</summary>
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvHeap_{};
 };
+
+} // namespace Engine

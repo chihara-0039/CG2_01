@@ -51,7 +51,8 @@ void GameRuntime::DrawCollisionDebugBoxes() {
         return;
     }
 
-    const Matrix4x4 viewProjection = Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+    const Engine::Matrix4x4 viewProjection =
+        Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
 
 #ifdef NDEBUG
     const float viewportLeft = 0.0f;
@@ -69,7 +70,7 @@ void GameRuntime::DrawCollisionDebugBoxes() {
     drawList->PushClipRect(ImVec2(viewportLeft, viewportTop),
                            ImVec2(viewportLeft + viewportWidth, viewportTop + viewportHeight), true);
 
-    auto project = [&](const Vector3 &point, ImVec2 &screen) {
+    auto project = [&](const Engine::Vector3 &point, ImVec2 &screen) {
         const float clipX = point.x * viewProjection.m[0][0] + point.y * viewProjection.m[1][0] +
                             point.z * viewProjection.m[2][0] + viewProjection.m[3][0];
         const float clipY = point.x * viewProjection.m[0][1] + point.y * viewProjection.m[1][1] +
@@ -87,11 +88,11 @@ void GameRuntime::DrawCollisionDebugBoxes() {
         return true;
     };
 
-    auto drawBox = [&](const Vector3 &minimum, const Vector3 &maximum, ImU32 color) {
-        const Vector3 corners[8] = {{minimum.x, minimum.y, minimum.z}, {maximum.x, minimum.y, minimum.z},
-                                    {maximum.x, maximum.y, minimum.z}, {minimum.x, maximum.y, minimum.z},
-                                    {minimum.x, minimum.y, maximum.z}, {maximum.x, minimum.y, maximum.z},
-                                    {maximum.x, maximum.y, maximum.z}, {minimum.x, maximum.y, maximum.z}};
+    auto drawBox = [&](const Engine::Vector3 &minimum, const Engine::Vector3 &maximum, ImU32 color) {
+        const Engine::Vector3 corners[8] = {{minimum.x, minimum.y, minimum.z}, {maximum.x, minimum.y, minimum.z},
+                                            {maximum.x, maximum.y, minimum.z}, {minimum.x, maximum.y, minimum.z},
+                                            {minimum.x, minimum.y, maximum.z}, {maximum.x, minimum.y, maximum.z},
+                                            {maximum.x, maximum.y, maximum.z}, {minimum.x, maximum.y, maximum.z}};
         ImVec2 projected[8];
         for (int i = 0; i < 8; ++i) {
             if (!project(corners[i], projected[i])) {
@@ -114,8 +115,8 @@ void GameRuntime::DrawCollisionDebugBoxes() {
         return;
     }
 
-    const Vector3 playerPosition = player_->GetPosition();
-    const Vector3 playerRadius = player_->GetRadius();
+    const Engine::Vector3 playerPosition = player_->GetPosition();
+    const Engine::Vector3 playerRadius = player_->GetRadius();
     drawBox({playerPosition.x - playerRadius.x, playerPosition.y, playerPosition.z - playerRadius.z},
             {playerPosition.x + playerRadius.x, playerPosition.y + playerRadius.y * 2.0f,
              playerPosition.z + playerRadius.z},
@@ -125,8 +126,8 @@ void GameRuntime::DrawCollisionDebugBoxes() {
         drawBox(collider.minimum, collider.maximum, IM_COL32(60, 210, 255, 240));
     }
     if (blenderRuntimeLevel_.HasPlayerSpawn()) {
-        const Vector3 &runtimePlayerSpawn = blenderRuntimeLevel_.GetPlayerSpawn();
-        const Vector3 halfSize{0.2f, 0.2f, 0.2f};
+        const Engine::Vector3 &runtimePlayerSpawn = blenderRuntimeLevel_.GetPlayerSpawn();
+        const Engine::Vector3 halfSize{0.2f, 0.2f, 0.2f};
         drawBox(
             {runtimePlayerSpawn.x - halfSize.x, runtimePlayerSpawn.y - halfSize.y, runtimePlayerSpawn.z - halfSize.z},
             {runtimePlayerSpawn.x + halfSize.x, runtimePlayerSpawn.y + halfSize.y, runtimePlayerSpawn.z + halfSize.z},
@@ -156,7 +157,7 @@ void GameRuntime::DrawCollisionDebugBoxes() {
                     continue;
                 }
 
-                Vector3 center = {static_cast<float>(x), static_cast<float>(y) + 0.5f, static_cast<float>(z)};
+                Engine::Vector3 center = {static_cast<float>(x), static_cast<float>(y) + 0.5f, static_cast<float>(z)};
                 if (cell->type == BlockType::MovingFloor) {
                     center.x += cell->currentOffsetX;
                     center.y += cell->currentOffsetY;
@@ -175,7 +176,7 @@ void GameRuntime::DrawCollisionDebugBoxes() {
 void GameRuntime::Draw() {
     auto commandList = dxCommon->GetCommandList();
 
-    Vector4 skyTint = {1.0f, 1.0f, 1.0f, 1.0f};
+    Engine::Vector4 skyTint = {1.0f, 1.0f, 1.0f, 1.0f};
     const bool usesStageWeather = currentMode_ == AppMode::StageEditor || currentMode_ == AppMode::GamePlay ||
                                   currentMode_ == AppMode::GameClear || currentMode_ == AppMode::GamePlay_BlockPlace;
     if (currentMode_ == AppMode::Title && titleDayNightActive_) {
@@ -201,7 +202,7 @@ void GameRuntime::Draw() {
         skybox_->SetColor(skyTint);
     }
 
-    const Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
+    const Engine::Matrix4x4 &lightVP = lightCamera_->GetViewProjectionMatrix();
 
     shadowMap_->PreDraw(commandList);
     commandList->SetGraphicsRootSignature(object3dCommon->GetRootSignature());
@@ -241,8 +242,9 @@ void GameRuntime::Draw() {
         postProcess_.DrawToBackBuffer(commandList, camera->GetProjectionMatrix());
     } else {
 #if defined(NDEBUG) || !defined(USE_IMGUI)
-        D3D12_VIEWPORT viewport = {0.0f, 0.0f, (float)WinApp::kWindowWidth, (float)WinApp::kWindowHeight, 0.0f, 1.0f};
-        D3D12_RECT scissor = {0, 0, WinApp::kWindowWidth, WinApp::kWindowHeight};
+        D3D12_VIEWPORT viewport = {
+            0.0f, 0.0f, (float)Engine::WinApp::kWindowWidth, (float)Engine::WinApp::kWindowHeight, 0.0f, 1.0f};
+        D3D12_RECT scissor = {0, 0, Engine::WinApp::kWindowWidth, Engine::WinApp::kWindowHeight};
 #else
         const EditorViewportRect editorViewport = GetEditorViewportRect(currentMode_ == AppMode::StageEditor);
         D3D12_VIEWPORT viewport = {
@@ -577,14 +579,14 @@ bool GameRuntime::IsPlayerHiddenByWall() const {
     for (float height : {0.15f, 0.8f, 1.4f}) {
         auto target = player_->GetPosition();
         target.y += height;
-        const Vector3 delta{target.x - origin.x, target.y - origin.y, target.z - origin.z};
+        const Engine::Vector3 delta{target.x - origin.x, target.y - origin.y, target.z - origin.z};
         const float length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         if (length < 0.01f) {
             continue;
         }
         for (float distance = 0.1f; distance < length - 0.1f; distance += 0.15f) {
             const float t = distance / length;
-            const Vector3 sample{origin.x + delta.x * t, origin.y + delta.y * t, origin.z + delta.z * t};
+            const Engine::Vector3 sample{origin.x + delta.x * t, origin.y + delta.y * t, origin.z + delta.z * t};
             const auto *cell = stageMap_.GetCell(static_cast<int>(std::floor(sample.x + .5f)),
                                                  static_cast<int>(std::floor(sample.y + .5f)),
                                                  static_cast<int>(std::floor(sample.z + .5f)));
@@ -610,9 +612,9 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     if (!ShouldShowPlayerOcclusion() || !IsPlayerHiddenByWall()) {
         return;
     }
-    const auto vp = Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-    float left = 0, top = 0, width = static_cast<float>(WinApp::kWindowWidth),
-          height = static_cast<float>(WinApp::kWindowHeight);
+    const auto vp = Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+    float left = 0, top = 0, width = static_cast<float>(Engine::WinApp::kWindowWidth),
+          height = static_cast<float>(Engine::WinApp::kWindowHeight);
 #if defined(USE_IMGUI) && !defined(NDEBUG)
     const auto viewport = GetEditorViewportRect(currentMode_ == AppMode::StageEditor);
     left = viewport.x;
@@ -621,7 +623,7 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     height = viewport.height;
 #endif
     const auto foot = player_->GetPosition();
-    auto project = [&](const Vector3 &p, Vector2 &screen) {
+    auto project = [&](const Engine::Vector3 &p, Engine::Vector2 &screen) {
         const float w = p.x * vp.m[0][3] + p.y * vp.m[1][3] + p.z * vp.m[2][3] + vp.m[3][3];
         if (w <= 0.001f) {
             return false;
@@ -631,14 +633,14 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
         screen = {left + (x + 1) * .5f * width, top + (1 - y) * .5f * height};
         return true;
     };
-    Vector2 center{};
+    Engine::Vector2 center{};
     if (!project(foot, center)) {
         return;
     }
     float minX = center.x, maxX = center.x, minY = center.y, maxY = center.y;
     for (int i = 0; i < 32; ++i) {
-        const float angle = i * Math::kTwoPi / 32;
-        Vector2 point{};
+        const float angle = i * Engine::Math::kTwoPi / 32;
+        Engine::Vector2 point{};
         if (!project({foot.x + .32f * std::cos(angle), foot.y, foot.z + .32f * std::sin(angle)}, point)) {
             return;
         }
@@ -649,17 +651,18 @@ void GameRuntime::DrawPlayerOcclusionMarker() {
     }
     if (!playerOcclusionMarker_) {
         playerOcclusionMarker_ =
-            Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/player-location.png"));
+            Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/player-location.png"));
     }
-    const float uiScaleX = static_cast<float>(WinApp::kClientWidth) / WinApp::kWindowWidth;
-    const float uiScaleY = static_cast<float>(WinApp::kClientHeight) / WinApp::kWindowHeight;
+    const float uiScaleX = static_cast<float>(Engine::WinApp::kClientWidth) / Engine::WinApp::kWindowWidth;
+    const float uiScaleY = static_cast<float>(Engine::WinApp::kClientHeight) / Engine::WinApp::kWindowHeight;
     playerOcclusionMarker_->SetPosition({minX * uiScaleX, minY * uiScaleY});
     playerOcclusionMarker_->SetSize(
         {(std::max)(maxX - minX, 16.0f) * uiScaleX, (std::max)(maxY - minY, 8.0f) * uiScaleY});
     playerOcclusionMarker_->Update();
     auto *commandList = dxCommon->GetCommandList();
-    const D3D12_VIEWPORT full{0, 0, static_cast<float>(WinApp::kWindowWidth), static_cast<float>(WinApp::kWindowHeight),
-                              0, 1};
+    const D3D12_VIEWPORT full{
+        0, 0, static_cast<float>(Engine::WinApp::kWindowWidth), static_cast<float>(Engine::WinApp::kWindowHeight),
+        0, 1};
     const D3D12_RECT clip{static_cast<LONG>(left), static_cast<LONG>(top), static_cast<LONG>(left + width),
                           static_cast<LONG>(top + height)};
     commandList->RSSetViewports(1, &full);
