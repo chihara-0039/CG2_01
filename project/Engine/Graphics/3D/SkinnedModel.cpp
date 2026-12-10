@@ -418,16 +418,16 @@ void SkinnedModel::AddExplorerOutfit() {
             }
         }
     }
-    auto box = [&](Vector3 c, Vector3 size, int bone, Vector4 color) {
+    auto box = [&](const Vector3 &c, const Vector3 &size, int bone, const Vector4 &color) {
         const size_t start = skinnedVertices_.size();
         AddCubeMesh(c, size, bone);
         for (size_t i = start; i < skinnedVertices_.size(); ++i) {
             skinnedVertices_[i].color = color;
         }
     };
-    auto cylinder = [&](Vector3 c, float radius, float height, float flatten, int bone, Vector4 color) {
+    auto cylinder = [&](const Vector3 &c, float radius, float height, float flatten, int bone, const Vector4 &color) {
         constexpr int segments = 20;
-        auto triangle = [&](Vector3 a, Vector3 b, Vector3 d, Vector3 normal) {
+        auto triangle = [&](const Vector3 &a, const Vector3 &b, const Vector3 &d, const Vector3 &normal) {
             for (auto p : {a, b, d}) {
                 SkinnedVertexData v{};
                 v.position = {p.x, p.y, p.z, 1};

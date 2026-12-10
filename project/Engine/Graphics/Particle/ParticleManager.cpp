@@ -289,7 +289,7 @@ void ParticleManager::CreateInstanceBuffer(Microsoft::WRL::ComPtr<ID3D12Resource
     view = {buffer->GetGPUVirtualAddress(), size, sizeof(InstanceData)};
 }
 // 固定の形状頂点は初期化時だけ転送し、転送後はUnmapする。
-void ParticleManager::CreateMeshBuffer(std::span<const VertexData> vertices,
+void ParticleManager::CreateMeshBuffer(const std::span<const VertexData> &vertices,
                                        Microsoft::WRL::ComPtr<ID3D12Resource> &buffer, D3D12_VERTEX_BUFFER_VIEW &view) {
     const auto size = static_cast<UINT>(vertices.size_bytes());
     CreateUploadBuffer(size, buffer);

@@ -6,7 +6,7 @@
 
 namespace LadderTraversal {
 // 到着点だけでなく経路全体を検査し、梯子の出入り中に壁をすり抜けることを防ぐ。
-template <class Collision> bool ClearPath(const Vector3 &from, const Vector3 &to, Collision collision) {
+template <class Collision> bool ClearPath(const Vector3 &from, const Vector3 &to, const Collision &collision) {
     const float dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
     const int steps = static_cast<int>(std::ceil(std::sqrt(dx * dx + dy * dy + dz * dz) / 0.04f));
     for (int i = 1; i <= steps; ++i) {
@@ -59,7 +59,7 @@ inline Movement ResolveMovement(const StageMap &map, int x, int y, int z, float 
 template <class Collision>
 // 梯子の下端から地面へ降りられるか、通路と接地先を確認する。
 bool TryBottomExit(const StageMap &map, int x, int y, int z, const Vector3 &position, float cameraYaw,
-                   Collision collision, Vector3 &result) {
+                   const Collision &collision, Vector3 &result) {
     while (IsLadder(map, x, y - 1, z)) {
         --y;
     }
@@ -99,7 +99,8 @@ bool TryBottomExit(const StageMap &map, int x, int y, int z, const Vector3 &posi
 }
 template <class Collision>
 // 梯子の上端から移れる足場を探し、出口と移動経路の安全を確認する。
-bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, Collision collision, Vector3 &result) {
+bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, const Collision &collision,
+             Vector3 &result) {
     while (IsLadder(map, x, y + 1, z)) {
         ++y;
     }
@@ -126,7 +127,7 @@ bool TryExit(const StageMap &map, int x, int y, int z, const Vector3 &position, 
 }
 template <class Collision>
 // 足場の縁から降りられる梯子を探し、掴み直す位置を求める。
-bool TryEnterFromTop(const StageMap &map, const Vector3 &position, Collision collision, Vector3 &result,
+bool TryEnterFromTop(const StageMap &map, const Vector3 &position, const Collision &collision, Vector3 &result,
                      float cameraYaw = 0.0f, float inputX = 0.0f, float inputZ = -1.0f) {
     const int x = static_cast<int>(std::floor(position.x + 0.5f));
     const int z = static_cast<int>(std::floor(position.z + 0.5f));

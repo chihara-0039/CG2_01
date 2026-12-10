@@ -73,7 +73,7 @@ class BlenderRuntimeLevel {
     static std::string ResolveModelPath(const std::string &fileName);
 
     /// <summary>スポーン種別の表記揺れを吸収し、Player用か判定する。</summary>
-    static bool IsPlayerSpawnType(std::string type);
+    static bool IsPlayerSpawnType(const std::string &type);
 
     /// <summary>ローカルBOXを回転・拡縮込みのワールドAABBへ変換する。</summary>
     static WorldCollisionBox MakeWorldCollisionBox(const Transform &transform, const LevelColliderData &collider);

@@ -12,10 +12,11 @@ namespace {
 constexpr float kPlayerModelForwardYawOffset = 3.14159265f;
 
 // 名前比較の表記揺れを減らすため、英字を小文字へそろえる。
-std::string ToLower(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(),
+std::string ToLower(const std::string_view &text) {
+    std::string lowered(text);
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
+    return lowered;
 }
 
 // 名前に候補語のいずれかが含まれるかを、大文字小文字を無視して調べる。
@@ -931,7 +932,7 @@ void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
     if (name == "Jump" && velocity_.y < 0) {
         name = "Fall";
     }
-    const int target = FindMotionIndexByName(model->GetMotions(), {ToLower(std::string(name))});
+    const int target = FindMotionIndexByName(model->GetMotions(), {ToLower(name)});
     if (target < 0) {
         return;
     }

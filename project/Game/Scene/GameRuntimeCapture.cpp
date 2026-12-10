@@ -717,7 +717,9 @@ void GameRuntime::UpdateCaptureTools() {
 }
 
 // 撮影ごとの設定を保ち、出力先・開始失敗・開始済み状態を共通に扱う。
-bool GameRuntime::StartComparisonRecording(FrameRecorder::Options options) {
+bool GameRuntime::StartComparisonRecording(const FrameRecorder::Options &requestedOptions) {
+    // 出力先の上書き用にだけ複製し、呼出側の録画設定は変更しない。
+    auto options = requestedOptions;
     const auto directory = CaptureEnvironment("CG2_CAPTURE_DIR");
     if (!directory.empty()) {
         options.directory = directory;

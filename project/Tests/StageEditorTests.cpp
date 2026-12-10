@@ -36,9 +36,11 @@
 #include "DataDrivenChecks.h"
 #include "FullDataDrivenChecks.h"
 #include "FunctionReuseChecks.h"
+#include "ConstReferenceChecks.h"
 
 // マップ保存・拡張・回転・選択などの回帰テストを実行する。
 int main() {
+    VerifyBorrowedCallbacks();
     VerifyFunctionReuse();
     VerifyDataDrivenInventory();
     VerifyDataDrivenBlocks();
@@ -688,7 +690,7 @@ int main() {
     StageMap previewMap;
     previewMap.Initialize(8, 8, 8);
     const auto key = PlacementPreviewState::Make(previewMap, {2, 2, 2}, BlockType::Wall, 3, 0, 1, true, {1, 1, 1});
-    auto snapshot = [&](Int3 cursor, int validity, float angle) {
+    auto snapshot = [&](const Int3 &cursor, int validity, float angle) {
         return PlacementPreviewState::Make(previewMap, cursor, BlockType::Wall, 3, angle, validity, true, {1, 1, 1});
     };
     assert(key == snapshot({2, 2, 2}, 1, 0));

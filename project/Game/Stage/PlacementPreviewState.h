@@ -7,8 +7,8 @@ struct PlacementPreviewState {
     std::array<float, 7> material{};
     bool operator==(const PlacementPreviewState &) const = default;
     // プレビューの再構築要否を比較できるよう、カーソル・パーツ・地形状態をまとめる。
-    static PlacementPreviewState Make(const StageMap &map, Int3 cursor, BlockType type, int customId, float rotation,
-                                      int validity, bool miniature, Vector3 scale) {
+    static PlacementPreviewState Make(const StageMap &map, const Int3 &cursor, BlockType type, int customId,
+                                      float rotation, int validity, bool miniature, const Vector3 &scale) {
         PlacementPreviewState key;
         key.cells[0] = cursor.x;
         key.cells[1] = cursor.y;

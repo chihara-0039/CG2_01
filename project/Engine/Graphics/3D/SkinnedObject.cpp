@@ -4,13 +4,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <string_view>
 
 namespace {
 // ジョイント名の部分一致検索で大文字小文字を無視するための小文字化。
-std::string ToLower(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(),
+std::string ToLower(const std::string_view &text) {
+    std::string lowered(text);
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
+    return lowered;
 }
 
 // このプロジェクトの行列は平行移動を 4 行目に持つため、そこから座標を抜き出す。

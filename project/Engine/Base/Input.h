@@ -49,7 +49,7 @@ class Input {
     // キーボード、マウス、ゲームパッドの状態を1フレーム分更新する。
     void Update();
     // 検証・リプレイ用の一フレームを反映し、前回キーとスティックの範囲も内部で管理する。
-    void ApplyPlaybackFrame(float stickX, float stickY, std::initializer_list<BYTE> keys = {});
+    void ApplyPlaybackFrame(float stickX, float stickY, const std::initializer_list<BYTE> &keys = {});
     // 再生用マウス入力を反映する。不正なボタン番号では何も変更しない。
     bool ApplyPlaybackMouse(LONG x, LONG y, int button = -1);
     // 視点操作中だけ端のカーソルを戻す。Alt・UI・フォーカス喪失では解除する。

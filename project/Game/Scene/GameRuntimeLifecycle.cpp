@@ -400,7 +400,7 @@ void GameRuntime::InitializeInterface() {
 }
 
 // モデルを持つ3Dオブジェクトを作り、初期位置を設定する。
-Object3d *GameRuntime::CreateObject(Model *model, Vector3 initialPosition) {
+Object3d *GameRuntime::CreateObject(Model *model, const Vector3 &initialPosition) {
     auto createdObject = Object3d::Create(object3dCommon.get(), model);
     createdObject->SetPosition(initialPosition);
     createdObject->SetRotation({1.57f, 0.0f, 0.0f});

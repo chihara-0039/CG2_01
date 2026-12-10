@@ -353,11 +353,11 @@ void SkinnedModel::GenerateStarGetPreset() {
         }
     }
     // 親の姿勢も含めて腕の向きを決め、左右の腕に専用の決めポーズを与える。
-    auto aim = [&](int index, Vector3 direction) {
+    auto aim = [&](int index, const Vector3 &direction) {
         if (index < 0) {
             return;
         }
-        direction = Math::Normalize(direction);
+        const auto normalizedDirection = Math::Normalize(direction);
         Matrix4x4 parent = Math::MakeIdentity4x4();
         for (int ancestor = joints_[index].parentIndex; ancestor >= 0; ancestor = joints_[ancestor].parentIndex) {
             const auto &pose = motion.jointAnimations[ancestor].keyframes.back();
@@ -379,8 +379,8 @@ void SkinnedModel::GenerateStarGetPreset() {
                                                   arm.externalParentMatrix),
                                    parent);
                 const Vector3 axis = Math::Normalize({global.m[1][0], global.m[1][1], global.m[1][2]});
-                const float score = axis.x * direction.x + axis.y * direction.y + axis.z * direction.z -
-                                    .001f * (std::abs(offset.x) + std::abs(offset.z));
+                const float score = axis.x * normalizedDirection.x + axis.y * normalizedDirection.y +
+                                    axis.z * normalizedDirection.z - .001f * (std::abs(offset.x) + std::abs(offset.z));
                 if (score > best) {
                     best = score;
                     chosen = offset;

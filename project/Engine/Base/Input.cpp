@@ -6,7 +6,7 @@
 #include <cmath>
 
 // 前回キーを保って再生入力を進める。スティックの不正値を通常入力へ持ち込まない。
-void Input::ApplyPlaybackFrame(float stickX, float stickY, std::initializer_list<BYTE> keys) {
+void Input::ApplyPlaybackFrame(float stickX, float stickY, const std::initializer_list<BYTE> &keys) {
     std::memcpy(keyPre_, key_, sizeof(key_));
     std::memset(key_, 0, sizeof(key_));
     for (BYTE key : keys) {

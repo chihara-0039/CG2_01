@@ -167,11 +167,12 @@ std::string BlenderRuntimeLevel::ResolveModelPath(const std::string &fileName) {
 }
 
 // オブジェクトの種類名がプレイヤー開始位置を表すか判定する。
-bool BlenderRuntimeLevel::IsPlayerSpawnType(std::string type) {
-    std::transform(type.begin(), type.end(), type.begin(),
+bool BlenderRuntimeLevel::IsPlayerSpawnType(const std::string &type) {
+    std::string normalized = type;
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
                    [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
-    return type.empty() || type == "player" || type == "playerstart" || type == "player_start" ||
-           type == "player spawn" || type == "playerspawn";
+    return normalized.empty() || normalized == "player" || normalized == "playerstart" ||
+           normalized == "player_start" || normalized == "player spawn" || normalized == "playerspawn";
 }
 
 // ローカルの当たり判定へ変換を適用し、ワールド座標の箱を作る。
