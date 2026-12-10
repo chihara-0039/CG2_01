@@ -18,24 +18,24 @@ class BlockInventoryUI {
     // UI上の1ブロックボタンに必要な描画情報と選択情報。
     struct BlockButton {
         BlockType type;
-        std::unique_ptr<Sprite> sprite;
+        std::unique_ptr<Engine::Sprite> sprite;
         uint32_t textureHandle;
-        Vector2 localPos; // パネル左上からの相対座標。
-        Vector2 size;
+        Engine::Vector2 localPos; // パネル左上からの相対座標。
+        Engine::Vector2 size;
         bool isAvailable = false;
         int customId = 0;                                       // 0: 通常ブロック, 1～5: カスタムパーツ
-        std::vector<std::unique_ptr<Sprite>> silhouetteSprites; // 3x3x3の立体セル表示。
-        std::vector<std::unique_ptr<Sprite>> countSprites;      // 所持数ドット表示用スプライト。
-        std::vector<std::unique_ptr<Sprite>> textSprites;
+        std::vector<std::unique_ptr<Engine::Sprite>> silhouetteSprites; // 3x3x3の立体セル表示。
+        std::vector<std::unique_ptr<Engine::Sprite>> countSprites;      // 所持数ドット表示用スプライト。
+        std::vector<std::unique_ptr<Engine::Sprite>> textSprites;
         size_t textLength = 0;
     };
 
   public:
     // UIスプライトとテクスチャ、参照するインベントリを初期化する。
-    void Initialize(DirectXCommon *dxCommon, SpriteCommon *spriteCommon, TextureManager *textureManager,
-                    BlockInventory *inventory);
+    void Initialize(Engine::DirectXCommon *dxCommon, Engine::SpriteCommon *spriteCommon,
+                    Engine::TextureManager *textureManager, BlockInventory *inventory);
     // 入力とゲーム状態に応じて、開閉・選択・使用要求を更新する。
-    void Update(Input *input, WinApp *winApp, bool isGamePlayMode, const StageMap *stageMap = nullptr,
+    void Update(Engine::Input *input, Engine::WinApp *winApp, bool isGamePlayMode, const StageMap *stageMap = nullptr,
                 bool canQuickPlace = true);
     void Draw();
     void Finalize();
@@ -67,21 +67,21 @@ class BlockInventoryUI {
 
   private:
     // マウス座標が指定矩形内に入っているかを判定する。
-    bool CheckClick(const Vector2 &pos, const Vector2 &size, float mouseX, float mouseY);
+    bool CheckClick(const Engine::Vector2 &pos, const Engine::Vector2 &size, float mouseX, float mouseY);
 
   private:
-    SpriteCommon *spriteCommon_ = nullptr;
-    TextureManager *textureManager_ = nullptr;
+    Engine::SpriteCommon *spriteCommon_ = nullptr;
+    Engine::TextureManager *textureManager_ = nullptr;
     BlockInventory *inventory_ = nullptr;
     const StageMap *stageMap_ = nullptr; // カスタムパーツ名や形状取得用の参照。
 
     // パネル背景スプライト。
-    std::unique_ptr<Sprite> panelSprite_;
+    std::unique_ptr<Engine::Sprite> panelSprite_;
     uint32_t panelTextureHandle_ = 0;
 
     // 選択中ボタンのフォーカス枠スプライト。
-    std::unique_ptr<Sprite> quickGuideSprite_;
-    std::unique_ptr<Sprite> focusSprite_;
+    std::unique_ptr<Engine::Sprite> quickGuideSprite_;
+    std::unique_ptr<Engine::Sprite> focusSprite_;
     uint32_t focusTextureHandle_ = 0;
 
     // ブロック選択ボタン一覧。
@@ -91,9 +91,9 @@ class BlockInventoryUI {
 
     // パネル開閉状態とアニメーション位置。
     InventoryPanelFlow panelFlow_;
-    Vector2 currentPos_;
-    Vector2 closedPos_;
-    Vector2 openedPos_;
+    Engine::Vector2 currentPos_;
+    Engine::Vector2 closedPos_;
+    Engine::Vector2 openedPos_;
 
     float panelWidth_ = 320.0f;
     float panelHeight_ = 720.0f;

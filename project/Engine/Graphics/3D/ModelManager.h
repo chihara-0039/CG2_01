@@ -6,6 +6,7 @@
 #include "Object3d.h"
 #include "Object3dCommon.h"
 
+namespace Engine {
 // 小規模なデバッグ描画や簡易モデル描画に使う、共有モデルキャッシュ。
 class ModelManager {
   public:
@@ -31,3 +32,5 @@ class ModelManager {
     static Matrix4x4 viewMatrix_;
     static Matrix4x4 projectionMatrix_;
 };
+
+} // namespace Engine

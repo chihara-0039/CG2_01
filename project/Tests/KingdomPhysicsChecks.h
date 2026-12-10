@@ -3,7 +3,7 @@
 // 街区・列柱神殿・書庫を回し、配置なしの連続移動で8個の鍵と星へ到達する。
 inline void VerifyKingdomPlayerPhysics(const auto &trial, const auto &tick, const auto &move) {
     trial("clockwork kingdom continuous eight-key route through three massive islands",
-          [&](StageMap &map, Player &player, Input &input) {
+          [&](StageMap &map, Player &player, Engine::Input &input) {
               if (!map.LoadFromFile("Resources/Stages/rotationKingdom.txt") || map.GetRotationRegions().size() != 3) {
                   return false;
               }
@@ -13,7 +13,7 @@ inline void VerifyKingdomPlayerPhysics(const auto &trial, const auto &tick, cons
                   tick(map, player, input, 0, 0, {});
               }
               const auto go = [&](float x, float y, float z, bool jump = false) {
-                  return move(map, player, input, Vector3{x, y, z}, jump);
+                  return move(map, player, input, Engine::Vector3{x, y, z}, jump);
               };
               const auto turn = [&](int index) {
                   return RotationIsland::NearestControl(map, player.GetPosition()) == index &&

@@ -28,12 +28,12 @@ class StageRenderer {
     void ApplyTurnTuning(const IslandTurnTuning &tuning) { turnMotion_.ApplyTuning(tuning); }
     ~StageRenderer();
 
-    void Initialize(Object3dCommon *object3dCommon);
+    void Initialize(Engine::Object3dCommon *object3dCommon);
     void BuildFromStageMap(const StageMap &stageMap);
 
-    void SetBlockScale(const Vector3 &scale) { blockScale_ = scale; }
-    const Vector3 &GetBlockScale() const { return blockScale_; }
-    void SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection);
+    void SetBlockScale(const Engine::Vector3 &scale) { blockScale_ = scale; }
+    const Engine::Vector3 &GetBlockScale() const { return blockScale_; }
+    void SetCamera(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection);
 
     void SetIsEditorMode(bool isEditor) { isEditorMode_ = isEditor; }
     bool GetIsEditorMode() const { return isEditorMode_; }
@@ -41,18 +41,18 @@ class StageRenderer {
     // 一括描画対象に個別GPUバッファが残っていないか、実行時検証で数える。
     size_t GetIndividualInstanceBufferCount() const;
 
-    void Update(const StageMap &stageMap, const Matrix4x4 &lightVP);
-    void DrawShadow(const Matrix4x4 &lightVP);
+    void Update(const StageMap &stageMap, const Engine::Matrix4x4 &lightVP);
+    void DrawShadow(const Engine::Matrix4x4 &lightVP);
     void DrawTransparent();
     void Draw();
 
     void UpdateEffect(const StageMap &stageMap);
     void SetGoalVisual(GoalVisualState state);
     void BeginRegionTurn(const StageMap &map, const RotationRegion &region, bool reverse);
-    using TurnFeedback =
-        std::function<void(const Vector3 &position, const Vector3 &velocity, float strength, bool emitStones)>;
+    using TurnFeedback = std::function<void(const Engine::Vector3 &position, const Engine::Vector3 &velocity,
+                                            float strength, bool emitStones)>;
     void SetTurnFeedback(TurnFeedback callback) { turnFeedback_ = std::move(callback); }
-    void AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP);
+    void AdvanceRegionTurn(float deltaTime, const Engine::Matrix4x4 &lightVP);
     bool IsTurning() const { return turnMotion_.Active(); }
     float GetTurnProgress() const { return turnMotion_.Progress(); }
 
@@ -73,18 +73,18 @@ class StageRenderer {
     void BuildCellVisuals(const StageMap &stageMap);
 
     struct TurningObject {
-        Object3d *object;
-        Transform target;
+        Engine::Object3d *object;
+        Engine::Transform target;
     };
     std::vector<TurningObject> turningObjects_;
     IslandTurnMotion turnMotion_;
     static constexpr size_t TurnFeedbackPhaseCount = 4;
     // 発生位置と落石の有無を一組で保持する。配列の並び順には依存しない。
     struct TurnEmitter {
-        Vector3 position;
+        Engine::Vector3 position;
         bool emitStones;
     };
-    Model *ResolveTerrainModel(const StageMap &map, const MapCell &cell, const Int3 &position) const;
+    Engine::Model *ResolveTerrainModel(const StageMap &map, const MapCell &cell, const Int3 &position) const;
     void PrepareTurnEmitters(const StageMap &map, const RotationRegion &region);
     void UpdateTurnFeedback(float deltaTime);
     void EmitTurnFeedback(float strength);
@@ -93,68 +93,69 @@ class StageRenderer {
     float turnEffectsTime_ = 0;
     size_t turnEffectPhase_ = 0;
     bool turnReverse_ = false;
-    Vector3 turnPivot_{};
+    Engine::Vector3 turnPivot_{};
     std::chrono::steady_clock::time_point turnUpdated_{};
-    Object3dCommon *object3dCommon_ = nullptr;
+    Engine::Object3dCommon *object3dCommon_ = nullptr;
 
-    std::array<std::unique_ptr<Model>, TerrainMaterials::Catalog.size()> terrainMaterialModels_;
-    std::unique_ptr<Model> groundModel_;
-    std::unique_ptr<Model> dioramaGrass_, dioramaStone_, dioramaBridge_, dioramaCloud_;
-    std::unique_ptr<Model> wallModel_;
-    std::unique_ptr<Model> rotationPedestalModel_;
-    std::unique_ptr<Model> bubbleModel_;
-    std::unique_ptr<Model> goalModel_;
-    std::unique_ptr<Model> ladderModel_;
-    std::unique_ptr<Model> doorModel_;
-    std::unique_ptr<Model> pSwichModel_;
-    std::unique_ptr<Model> pBlockOnModel_;
-    std::unique_ptr<Model> crumbleModel_;
-    std::unique_ptr<Model> iceBlockModel_;
-    std::unique_ptr<Model> movingFloorModel_;
-    std::unique_ptr<Model> keyModel_;
-    std::unique_ptr<Model> keyBlockModel_;
+    std::array<std::unique_ptr<Engine::Model>, TerrainMaterials::Catalog.size()> terrainMaterialModels_;
+    std::unique_ptr<Engine::Model> groundModel_;
+    std::unique_ptr<Engine::Model> dioramaGrass_, dioramaStone_, dioramaBridge_, dioramaCloud_;
+    std::unique_ptr<Engine::Model> wallModel_;
+    std::unique_ptr<Engine::Model> rotationPedestalModel_;
+    std::unique_ptr<Engine::Model> bubbleModel_;
+    std::unique_ptr<Engine::Model> goalModel_;
+    std::unique_ptr<Engine::Model> ladderModel_;
+    std::unique_ptr<Engine::Model> doorModel_;
+    std::unique_ptr<Engine::Model> pSwichModel_;
+    std::unique_ptr<Engine::Model> pBlockOnModel_;
+    std::unique_ptr<Engine::Model> crumbleModel_;
+    std::unique_ptr<Engine::Model> iceBlockModel_;
+    std::unique_ptr<Engine::Model> movingFloorModel_;
+    std::unique_ptr<Engine::Model> keyModel_;
+    std::unique_ptr<Engine::Model> keyBlockModel_;
     // 中間地点
-    std::unique_ptr<Model> checkpointModel_;
-    std::unique_ptr<Model> spikeModel_;
+    std::unique_ptr<Engine::Model> checkpointModel_;
+    std::unique_ptr<Engine::Model> spikeModel_;
     // ONOFFブロックとスイッチ
-    std::unique_ptr<Model> onBlockModel_;
-    std::unique_ptr<Model> offBlockModel_;
-    std::unique_ptr<Model> onOffSwichModel_;
+    std::unique_ptr<Engine::Model> onBlockModel_;
+    std::unique_ptr<Engine::Model> offBlockModel_;
+    std::unique_ptr<Engine::Model> onOffSwichModel_;
 
     struct CloudInstance {
-        std::vector<std::unique_ptr<Object3d>> objects; // 雲を構成する球体オブジェクトのリスト
-        Vector3 basePosition;                           // 基準位置
-        Vector3 speed;                                  // 流れる速度
+        std::vector<std::unique_ptr<Engine::Object3d>> objects; // 雲を構成する球体オブジェクトのリスト
+        Engine::Vector3 basePosition;                           // 基準位置
+        Engine::Vector3 speed;                                  // 流れる速度
         float floatTimer;                               // フワフワ動くための個別タイマー
         float floatSpeed;                               // フワフワ速度
-        std::vector<Vector3> localOffsets;              // 基準位置からの相対座標
-        std::vector<Vector3> localScales;               // 各球体のスケール
+        std::vector<Engine::Vector3> localOffsets;      // 基準位置からの相対座標
+        std::vector<Engine::Vector3> localScales;       // 各球体のスケール
     };
     std::vector<CloudInstance> clouds_;
-    std::unique_ptr<Model> collectibleKeyModel_;
-    std::vector<Object3d *> goalObjects_;
+    std::unique_ptr<Engine::Model> collectibleKeyModel_;
+    std::vector<Engine::Object3d *> goalObjects_;
     GoalVisualState goalVisual_ = GoalVisualState::Uninitialized;
     int cloudWidth_ = 0, cloudHeight_ = 0, cloudDepth_ = 0;
-    std::vector<std::unique_ptr<Object3d>> objects_;
+    std::vector<std::unique_ptr<Engine::Object3d>> objects_;
     size_t activeObjectCount_ = 0;
-    std::vector<std::pair<BlockType, Object3d *>> onOffVisualObjects_;
+    std::vector<std::pair<BlockType, Engine::Object3d *>> onOffVisualObjects_;
     bool onOffVisualInitialized_ = false;
     bool lastOnOffVisualState_ = true;
     bool legacyStageScan_ = false;                          // 計測時だけ旧実装と比較する。
-    std::vector<std::unique_ptr<Object3d>> previewObjects_; // 半透明プレビュー用オブジェクト
-    Vector3 blockScale_{1.0f, 1.0f, 1.0f};
+    std::vector<std::unique_ptr<Engine::Object3d>> previewObjects_; // 半透明プレビュー用オブジェクト
+    Engine::Vector3 blockScale_{1.0f, 1.0f, 1.0f};
 
   private:
-    Object3d *CreateStageObject(Model *model, const Vector3 &position, const Vector3 &scale, const Vector3 &rotation,
-                                BlockType type = BlockType::None);
-    void ApplyPartTint(const StageMap &map, const MapCell &cell, Object3d &object);
-    void ApplyBubbleTint(const StageMap &map, const MapCell &cell, Object3d &object);
-    void ApplySwitchTint(const StageMap &map, const MapCell &cell, Object3d &object);
-    void ApplyKeyTint(const StageMap &map, const MapCell &cell, Object3d &object);
+    Engine::Object3d *CreateStageObject(Engine::Model *model, const Engine::Vector3 &position,
+                                        const Engine::Vector3 &scale, const Engine::Vector3 &rotation,
+                                        BlockType type = BlockType::None);
+    void ApplyPartTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object);
+    void ApplyBubbleTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object);
+    void ApplySwitchTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object);
+    void ApplyKeyTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object);
 
     // 動く足場とマップ上のセル位置を紐付ける構造体
     struct MovingFloorInstance {
-        Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
+        Engine::Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
         Int3 cellIndex;             // StageMap上での [x, y, z] の位置
     };
 
@@ -163,13 +164,13 @@ class StageRenderer {
 
     // 時間差ブロックの描画対象。
     struct CrumblingFloorInstance {
-        Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
+        Engine::Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
         Int3 cellIndex;             // StageMap上での [x, y, z] 位置
     };
     std::vector<CrumblingFloorInstance> crumblingFloorInstances_; // 崩れる足場の管理リスト
     // ステージ内のすべての敵キャラクターを管理するリスト
     struct EnemyInstance {
-        Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
+        Engine::Object3d *object = nullptr; // 3Dオブジェクトへのポインタ
         Int3 cellIndex;             // StageMap上での [x, y, z] の位置
     };
     std::vector<EnemyInstance> enemyInstances_;
@@ -178,9 +179,9 @@ class StageRenderer {
     std::vector<StagePSwitchVisualObject> pBlockObjects_;
 
     // 壁のオブジェクトを管理するリスト
-    std::vector<Object3d *> wallObjects_;
+    std::vector<Engine::Object3d *> wallObjects_;
     struct TimedBlockInstance {
-        Object3d *object = nullptr;
+        Engine::Object3d *object = nullptr;
         Int3 cellIndex;
     };
     std::vector<TimedBlockInstance> timedBlockInstances_;
@@ -190,8 +191,8 @@ class StageRenderer {
   private:
     // インスタンシング描画用のデータ構造
     struct InstanceData {
-        Matrix4x4 world;
-        Vector4 color;
+        Engine::Matrix4x4 world;
+        Engine::Vector4 color;
         float shininess;
         float metallic;
         float emissive;
@@ -200,8 +201,8 @@ class StageRenderer {
 
     // インスタンシング描画用の定数バッファ構造体 (View/Projection)
     struct ViewProjectionMatrix {
-        Matrix4x4 viewProjection;
-        Matrix4x4 lightViewProjection;
+        Engine::Matrix4x4 viewProjection;
+        Engine::Matrix4x4 lightViewProjection;
     };
 
     // インスタンシング用の定数バッファ (View/Projection)
@@ -213,30 +214,30 @@ class StageRenderer {
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         UINT maxInstances = 0;
     };
-    std::unordered_map<Model *, InstancedBufferInfo> instancedBuffers_;
-    std::unordered_map<Model *, InstancedBufferInfo> previewInstancedBuffers_;
-    std::unordered_map<Model *, InstancedBufferInfo> transparentInstancedBuffers_;
+    std::unordered_map<Engine::Model *, InstancedBufferInfo> instancedBuffers_;
+    std::unordered_map<Engine::Model *, InstancedBufferInfo> previewInstancedBuffers_;
+    std::unordered_map<Engine::Model *, InstancedBufferInfo> transparentInstancedBuffers_;
     std::optional<PlacementPreviewState> previewState_;
     bool legacyPreviewAllocation_ = false;
 
     // 最後に使用されたライトのViewProjection行列 (メンバ変数に保存)
-    Matrix4x4 lastLightVP_{};
+    Engine::Matrix4x4 lastLightVP_{};
 
     // StructuredBuffer を動的に生成・取得するヘルパー
-    ID3D12Resource *GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview = false,
+    ID3D12Resource *GetOrCreateInstancedBuffer(Engine::Model *model, UINT numInstances, bool preview = false,
                                                bool transparent = false);
 
     // --- 高速インスタンシング描画用グループ管理構造とメソッド ---
   public:
     // インスタンス描画用のオブジェクト情報を保持する構造体
     struct RenderInstance {
-        Object3d *object = nullptr;
+        Engine::Object3d *object = nullptr;
         size_t index = 0; // objects_ または previewObjects_ 内のインデックス
     };
 
     // モデルごとにインスタンシング描画用のグループを管理する構造体
     struct RenderGroup {
-        Model *model = nullptr;
+        Engine::Model *model = nullptr;
         std::vector<RenderInstance> instances;
         std::vector<InstanceData> instanceData;
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
@@ -249,12 +250,12 @@ class StageRenderer {
     std::vector<RenderGroup> renderGroups_;
     std::vector<RenderGroup> previewRenderGroups_;
     // オブジェクトの生ポインタから、renderGroups_ 内の [グループインデックス, インスタンスインデックス] を高速に引くためのマップ
-    std::unordered_map<Object3d *, std::pair<size_t, size_t>> objectToInstanceMap_;
+    std::unordered_map<Engine::Object3d *, std::pair<size_t, size_t>> objectToInstanceMap_;
 
     static void UploadInstanceGroup(RenderGroup &group, UINT count);
     void BuildRenderGroups();
     void BuildPreviewRenderGroups();
-    void MarkDirty(Object3d *obj);
+    void MarkDirty(Engine::Object3d *obj);
 
     std::vector<RenderGroup> transparentRenderGroups_;
 
@@ -262,8 +263,8 @@ class StageRenderer {
 
   public:
     // 壁の透過処理
-    void UpdateWallTransparency(const Vector3 &cameraPos, const Vector3 &playerPos, bool enableTransparency,
-                                float transparencyAlpha, int currentStageIndex);
+    void UpdateWallTransparency(const Engine::Vector3 &cameraPos, const Engine::Vector3 &playerPos,
+                                bool enableTransparency, float transparencyAlpha, int currentStageIndex);
     //雲の透過
-    void UpdateCloudTransparency(const Vector3 &cameraPos, const Vector3 &playerPos);
+    void UpdateCloudTransparency(const Engine::Vector3 &cameraPos, const Engine::Vector3 &playerPos);
 };

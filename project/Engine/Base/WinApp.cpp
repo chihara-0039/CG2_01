@@ -11,6 +11,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 
 #pragma comment(lib, "winmm.lib")
 
+namespace Engine {
 namespace {
 // 開発構成では常に表示し、ReleaseだけAlt中・非アクティブ時以外は隠す。
 void SetGameCursor(HWND hwnd) {
@@ -204,3 +205,5 @@ bool WinApp::EnableRawMouse() {
     rawRegistered_ = RegisterRawInputDevices(&device, 1, sizeof(device)) != FALSE;
     return rawRegistered_;
 }
+
+} // namespace Engine

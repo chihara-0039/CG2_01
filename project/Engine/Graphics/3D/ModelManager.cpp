@@ -1,5 +1,6 @@
 ﻿#include "ModelManager.h"
 
+namespace Engine {
 // 静的メンバの定義
 Object3dCommon *ModelManager::common_ = nullptr;
 std::unordered_map<std::string, std::unique_ptr<Model>> ModelManager::models_;
@@ -49,3 +50,5 @@ void ModelManager::Finalize() {
     models_.clear();
     common_ = nullptr;
 }
+
+} // namespace Engine

@@ -10,11 +10,11 @@
 
 namespace PolymorphismChecks {
 // 所有を基底型へ渡した場合にも派生側の破棄が実行されることを確認する。
-class DestructionProbe final : public ParticleMotion {
+class DestructionProbe final : public Engine::ParticleMotion {
   public:
     explicit DestructionProbe(bool &destroyed) : destroyed_(destroyed) {}
     ~DestructionProbe() override { destroyed_ = true; }
-    void Update(Particle &particle, float deltaTime, const ParticleMotionTuning &) const override {
+    void Update(Engine::Particle &particle, float deltaTime, const Engine::ParticleMotionTuning &) const override {
         particle.transform.translate.x += deltaTime;
     }
 
@@ -24,13 +24,13 @@ class DestructionProbe final : public ParticleMotion {
 
 // 実際の派生クラスを基底参照・ポインタから呼び、種類別の振る舞いと状態の独立性を確認する。
 inline void Run() {
-    static_assert(std::is_abstract_v<ParticleMotion> && std::has_virtual_destructor_v<ParticleMotion>);
+    static_assert(std::is_abstract_v<Engine::ParticleMotion> && std::has_virtual_destructor_v<Engine::ParticleMotion>);
     static_assert(std::is_abstract_v<StageCellBehavior> && std::has_virtual_destructor_v<StageCellBehavior>);
     static_assert(std::has_virtual_destructor_v<BaseScene>);
     bool destroyed = false;
     {
-        std::unique_ptr<ParticleMotion> owned = std::make_unique<DestructionProbe>(destroyed);
-        Particle p{};
+        std::unique_ptr<Engine::ParticleMotion> owned = std::make_unique<DestructionProbe>(destroyed);
+        Engine::Particle p{};
         owned->Update(p, .25f);
         assert(p.transform.translate.x == .25f);
     }
@@ -39,51 +39,51 @@ inline void Run() {
     // 同じ更新口から、直線・煙・演出粒・花火・回収等の異なる動きを呼ぶ。
     for (int fps : {30, 60, 144}) {
         const float dt = 1.0f / fps;
-        Particle p{};
+        Engine::Particle p{};
         p.maxTime = 1;
         p.lifeTime = .5f;
         p.velocity = {.1f, .2f, -.1f};
         p.baseScale = {.2f, .3f, 1};
-        const ParticleMotion &linear = SelectParticleMotion(p);
+        const Engine::ParticleMotion &linear = Engine::SelectParticleMotion(p);
         linear.Update(p, dt);
         assert(std::abs(p.transform.translate.x - .1f * dt * 60) < .001f);
-        p.type = Particle::Type::Dust;
-        SelectParticleMotion(p).Update(p, dt);
+        p.type = Engine::Particle::Type::Dust;
+        Engine::SelectParticleMotion(p).Update(p, dt);
         const float spread = (1 - std::exp(-2.0f)) / 4;
         assert(std::abs(p.transform.translate.x - .1f * spread) < .001f);
         assert(p.transform.scale.x > p.baseScale.x);
-        p.type = Particle::Type::Accent;
-        SelectParticleMotion(p).Update(p, dt);
+        p.type = Engine::Particle::Type::Accent;
+        Engine::SelectParticleMotion(p).Update(p, dt);
         assert(std::abs(p.transform.translate.x - .05f) < .001f);
         assert(std::abs(p.transform.translate.y - (.1f - .25f * .5f * .5f)) < .001f);
-        p.type = Particle::Type::Firework;
+        p.type = Engine::Particle::Type::Firework;
         const float vy = p.velocity.y;
-        SelectParticleMotion(p).Update(p, dt);
+        Engine::SelectParticleMotion(p).Update(p, dt);
         assert(std::abs(p.velocity.y - (vy - .0012f * dt * 60)) < .001f);
         assert(std::abs(p.transform.scale.x - .0725f) < .001f);
-        for (const auto kind : {AdventureEffectKind::Collect, AdventureEffectKind::Undo}) {
-            p.type = Particle::Type::Adventure;
+        for (const auto kind : {Engine::AdventureEffectKind::Collect, Engine::AdventureEffectKind::Undo}) {
+            p.type = Engine::Particle::Type::Adventure;
             p.adventure = static_cast<int>(kind);
             p.shape = 3;
             p.origin = {3, 2, -1};
             p.target = {-2, 4, 5};
             p.lifeTime = 1;
-            SelectParticleMotion(p).Update(p, dt);
+            Engine::SelectParticleMotion(p).Update(p, dt);
             assert(std::abs(p.transform.translate.x - p.target.x) < .001f &&
                    std::abs(p.transform.translate.y - p.target.y) < .001f &&
                    std::abs(p.transform.translate.z - p.target.z) < .001f);
         }
-        p.adventure = static_cast<int>(AdventureEffectKind::Place);
+        p.adventure = static_cast<int>(Engine::AdventureEffectKind::Place);
         p.shape = 5;
-        SelectParticleMotion(p).Update(p, dt);
+        Engine::SelectParticleMotion(p).Update(p, dt);
         assert(std::abs(p.transform.translate.z - p.target.z) < .001f);
-        p.type = Particle::Type::Ring;
+        p.type = Engine::Particle::Type::Ring;
         p.shape = 0;
         p.lifeTime = .5f;
-        SelectParticleMotion(p).Update(p, dt);
+        Engine::SelectParticleMotion(p).Update(p, dt);
         assert(std::abs(p.transform.scale.x - p.baseScale.x) < .001f);
-        p.type = Particle::Type::Cylinder;
-        SelectParticleMotion(p).Update(p, dt);
+        p.type = Engine::Particle::Type::Cylinder;
+        Engine::SelectParticleMotion(p).Update(p, dt);
         assert(std::abs(p.transform.scale.y - p.baseScale.y * 1.05f) < .001f);
     }
 

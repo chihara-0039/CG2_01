@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine {
 namespace {
 static_assert(GltfScalars::Catalog[0].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE);
 static_assert(GltfScalars::Catalog[1].component == TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT);
@@ -706,3 +707,5 @@ bool GltfLoader::LoadGltfModel(DirectXCommon *dxCommon, TextureManager *textureM
     ExtractMotions(model, outJoints, outMotions);
     return true;
 }
+
+} // namespace Engine

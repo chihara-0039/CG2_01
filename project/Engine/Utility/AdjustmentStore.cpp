@@ -12,6 +12,7 @@
 #include <Windows.h>
 #endif
 
+namespace Engine {
 namespace {
 using Json = nlohmann::json;
 // 無限大・小数フレーム・範囲外の値を、UIとファイル読込で同じ基準で拒否する。
@@ -184,3 +185,5 @@ bool AdjustmentStore::Save(const std::filesystem::path &path) {
         return false;
     }
 }
+
+} // namespace Engine

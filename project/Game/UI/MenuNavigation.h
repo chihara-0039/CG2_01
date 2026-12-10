@@ -3,7 +3,7 @@
 
 namespace MenuNavigation {
 // 縦横どちらの並びも、矢印・WASD・十字キーで循環選択する。
-inline int Move(int selected, int count, const Input &input) {
+inline int Move(int selected, int count, const Engine::Input &input) {
     if (count <= 0) {
         return -1;
     }
@@ -16,7 +16,7 @@ inline int Move(int selected, int count, const Input &input) {
     return (selected + count + static_cast<int>(next) - static_cast<int>(previous)) % count;
 }
 // 決定キーはメニュー間で統一し、押した瞬間だけ実行する。
-inline bool Confirm(const Input &input) {
+inline bool Confirm(const Engine::Input &input) {
     return input.TriggerKey(DIK_RETURN) || input.TriggerKey(DIK_SPACE) ||
            input.TriggerControllerButton(XINPUT_GAMEPAD_A);
 }

@@ -12,6 +12,7 @@
 
 #include "ParticleMotion.h"
 
+namespace Engine {
 // 粒子の発生・更新・描画を準備し、初期値と必要なリソースを設定する。
 void ParticleManager::Initialize(DirectXCommon *dxCommon, TextureManager *textureManager) {
     assert(dxCommon);
@@ -300,3 +301,5 @@ void ParticleManager::CreateMeshBuffer(const std::span<const VertexData> &vertic
     buffer->Unmap(0, nullptr);
     view = {buffer->GetGPUVirtualAddress(), size, sizeof(VertexData)};
 }
+
+} // namespace Engine

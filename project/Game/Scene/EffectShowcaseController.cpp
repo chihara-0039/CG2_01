@@ -39,9 +39,9 @@ bool EffectShowcaseController::IsCurrentStorm() const {
 }
 
 // 展示するエフェクトを選び、再生開始の状態へ切り替える。
-void EffectShowcaseController::SelectPreset(int index, bool play, ParticleManager *particles, const Vector3 &position,
-                                            const LoadPreset &loadStorm, const LoadPreset &loadHit,
-                                            const SimpleAction &emitHit) {
+void EffectShowcaseController::SelectPreset(int index, bool play, Engine::ParticleManager *particles,
+                                            const Engine::Vector3 &position, const LoadPreset &loadStorm,
+                                            const LoadPreset &loadHit, const SimpleAction &emitHit) {
     if (presetNames_.empty()) {
         return;
     }
@@ -67,9 +67,10 @@ void EffectShowcaseController::SelectPreset(int index, bool play, ParticleManage
 }
 
 // プリセット切り替えの入力と自動再生の時刻を進める。
-bool EffectShowcaseController::Update(Input &input, ParticleManager *particles, const Vector3 &position,
-                                      const LoadPreset &loadStorm, const LoadPreset &loadHit,
-                                      const SimpleAction &emitHit, const SimpleAction &refreshPresets) {
+bool EffectShowcaseController::Update(Engine::Input &input, Engine::ParticleManager *particles,
+                                      const Engine::Vector3 &position, const LoadPreset &loadStorm,
+                                      const LoadPreset &loadHit, const SimpleAction &emitHit,
+                                      const SimpleAction &refreshPresets) {
     if (firstPlay_) {
         firstPlay_ = false;
         SelectPreset(selectedIndex_, true, particles, position, loadStorm, loadHit, emitHit);
@@ -101,7 +102,7 @@ bool EffectShowcaseController::Update(Input &input, ParticleManager *particles, 
     }
 
     if (autoPlay_ && !presetNames_.empty()) {
-        timer_ += SimulationTime::kFixedDeltaSeconds;
+        timer_ += Engine::SimulationTime::kFixedDeltaSeconds;
         const float displayInterval = IsCurrentStorm() ? 10.0f : interval_;
         if (timer_ >= displayInterval) {
             SelectPreset(selectedIndex_ + 1, true, particles, position, loadStorm, loadHit, emitHit);

@@ -7,6 +7,7 @@
 #include <memory>
 #include <cstdint>
 
+namespace Engine {
 // ==============================================================
 //  ModelVertexData 構造体
 //
@@ -142,3 +143,5 @@ class Model {
     Microsoft::WRL::ComPtr<ID3D12Resource> indexBuffer_;
     D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 };
+
+} // namespace Engine

@@ -2,6 +2,7 @@
 #include "MyMath.h"
 #include "EditorCameraTuning.h"
 
+namespace Engine {
 // OS・ゲーム・Inputクラスに依存しない、編集カメラの一フレーム分の値。
 struct CameraControlInput {
     bool enabled = true, middle = false, shift = false, invert = false;
@@ -31,3 +32,5 @@ class CameraControlFlow {
   private:
     const ICameraControlState *state_ = nullptr;
 };
+
+} // namespace Engine

@@ -9,7 +9,7 @@ constexpr std::array<const char *, 4> approvedCourses = {"rotationHarbor.txt", "
                                                          "rainwaterSanctuary.txt", "snowlightSummit.txt"};
 }
 // ステージ選択を準備し、初期値と必要なリソースを設定する。
-void StageSelect::Initialize(Object3dCommon *common, Input *input, int startIndex, bool loadPreview) {
+void StageSelect::Initialize(Engine::Object3dCommon *common, Engine::Input *input, int startIndex, bool loadPreview) {
     object3dCommon_ = common;
     input_ = input;
     const auto previousFiles = stageFiles_;
@@ -46,21 +46,21 @@ void StageSelect::Initialize(Object3dCommon *common, Input *input, int startInde
     for (const auto &name : stageFiles_) {
         const auto index =
             std::distance(approvedCourses.begin(), std::find(approvedCourses.begin(), approvedCourses.end(), name));
-        previewModels_.push_back(Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/StagePreviews",
-                                                      "course-" + std::to_string(index) + ".obj",
-                                                      common->GetTextureManager()));
+        previewModels_.push_back(Engine::Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/StagePreviews",
+                                                              "course-" + std::to_string(index) + ".obj",
+                                                              common->GetTextureManager()));
     }
-    previewObject_ = std::make_unique<Object3d>();
+    previewObject_ = std::make_unique<Engine::Object3d>();
     previewObject_->Initialize(common);
     previewObject_->SetEnableLighting(false);
     previewObject_->SetPosition({3.2f, 0, 0});
-    skyCloudModel_ = Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/DioramaGarden", "cloud.obj",
-                                          common->GetTextureManager());
+    skyCloudModel_ = Engine::Model::CreateFromOBJ(common->GetDxCommon(), "Resources/Models/DioramaGarden", "cloud.obj",
+                                                  common->GetTextureManager());
     skyClouds_.clear();
     std::mt19937 rng(3911);
     std::uniform_real_distribution<float> scatter(-14, 14);
     for (int i = 0; i < 8; ++i) {
-        auto cloud = Object3d::Create(common, skyCloudModel_.get());
+        auto cloud = Engine::Object3d::Create(common, skyCloudModel_.get());
         cloud->SetEnableLighting(false);
         cloud->SetScale({2.0f + i * .12f, .7f, 2.0f});
         cloud->SetColor({.86f, .91f, .95f, 1});
@@ -108,12 +108,12 @@ void StageSelect::Update() {
         }
         skyClouds_[i]->SetPosition(p);
         skyClouds_[i]->SetCamera(previewCamera_.GetViewMatrix(), previewCamera_.GetProjectionMatrix());
-        skyClouds_[i]->Update(Math::MakeIdentity4x4());
+        skyClouds_[i]->Update(Engine::Math::MakeIdentity4x4());
     }
     previewObject_->SetModel(previewModels_[selectedStageIndex_].get());
     previewObject_->SetRotation({previewPitch_, previewAngle_, 0});
     previewObject_->SetCamera(previewCamera_.GetViewMatrix(), previewCamera_.GetProjectionMatrix());
-    previewObject_->Update(Math::MakeIdentity4x4());
+    previewObject_->Update(Engine::Math::MakeIdentity4x4());
 }
 // ステージ選択の表示対象を選び、描画コマンドを記録する。
 void StageSelect::Draw() {

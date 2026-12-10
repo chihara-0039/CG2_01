@@ -1,5 +1,6 @@
 #pragma once
 
+namespace Engine {
 // ラジアンの基準値。見た目の調整値と混ぜず、回転・波形・座標変換で共有する。
 namespace Math {
 inline constexpr float kPi = 3.14159265f;
@@ -15,3 +16,5 @@ namespace SimulationTime {
 inline constexpr float kFramesPerSecond = 60.0f;
 inline constexpr float kFixedDeltaSeconds = 1.0f / kFramesPerSecond;
 }
+
+} // namespace Engine

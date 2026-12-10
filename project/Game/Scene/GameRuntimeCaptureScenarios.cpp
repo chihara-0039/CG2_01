@@ -96,13 +96,14 @@ void GameRuntime::ConfigureRotationCapture() {
             bool ok = true;
             // Rendererに残る通知先と検証側が共有する。関数終了後もカウンターを有効に保つ。
             const auto effectCalls = std::make_shared<int>(0);
-            stageRenderer_->SetTurnFeedback(
-                [this, effectCalls](const Vector3 &position, const Vector3 &motion, float strength, bool emitStones) {
-                    ++*effectCalls;
-                    if (particleManager) {
-                        particleManager->EmitStoneDebris(position, motion, strength, emitStones);
-                    }
-                });
+            stageRenderer_->SetTurnFeedback([this, effectCalls](const Engine::Vector3 &position,
+                                                                const Engine::Vector3 &motion, float strength,
+                                                                bool emitStones) {
+                ++*effectCalls;
+                if (particleManager) {
+                    particleManager->EmitStoneDebris(position, motion, strength, emitStones);
+                }
+            });
             std::filesystem::create_directories("../generated/rotation-course-review");
             std::ofstream details("../generated/rotation-course-review/" + rotationCourse + "-details.txt");
             int regionNumber = 0;
@@ -245,8 +246,8 @@ void GameRuntime::ConfigureCampaignCapture() {
             player_->Respawn();
             const bool citadel = stageMap_.GetWidth() > 60;
             const bool dustShot = campaignShot == "rotation-dust";
-            camera->SetPosition(citadel ? Vector3{45, 60, 95} : Vector3{36, 27, -14});
-            camera->SetRotation(citadel ? Vector3{.699f, -3.094f, 0} : Vector3{.60f, -.66f, 0});
+            camera->SetPosition(citadel ? Engine::Vector3{45, 60, 95} : Engine::Vector3{36, 27, -14});
+            camera->SetRotation(citadel ? Engine::Vector3{.699f, -3.094f, 0} : Engine::Vector3{.60f, -.66f, 0});
             camera->SetFov(citadel ? .80f : .94f);
             if (dustShot) {
                 camera->SetPosition({38, 16, 27});
@@ -279,8 +280,10 @@ void GameRuntime::ConfigureCampaignCapture() {
                     player_->SetRespawnPosition({21, 4.5f, 88});
                     player_->Respawn();
                 }
-                camera->SetPosition(campaignShot == "kingdom-map" ? Vector3{152, 104, 160} : Vector3{77, 50, 128});
-                camera->SetRotation(campaignShot == "kingdom-map" ? Vector3{.63f, -2.394f, 0} : Vector3{.57f, -2.42f, 0});
+                camera->SetPosition(campaignShot == "kingdom-map" ? Engine::Vector3{152, 104, 160}
+                                                                  : Engine::Vector3{77, 50, 128});
+                camera->SetRotation(campaignShot == "kingdom-map" ? Engine::Vector3{.63f, -2.394f, 0}
+                                                                  : Engine::Vector3{.57f, -2.42f, 0});
                 camera->SetFov(campaignShot == "kingdom-map" ? .95f : 1.f);
                 camera->Update();
             }
@@ -323,7 +326,7 @@ void GameRuntime::ConfigureCampaignCapture() {
                 camera->Update();
             }
             if (campaignShot == "particles") {
-                const Vector3 p{goalGuideTarget_.x, goalGuideTarget_.y - .5f, goalGuideTarget_.z};
+                const Engine::Vector3 p{goalGuideTarget_.x, goalGuideTarget_.y - .5f, goalGuideTarget_.z};
                 player_->SetPosition(p);
                 camera->SetPosition({p.x + 5, p.y + 3, p.z - 6});
                 camera->SetRotation({.30f, -.6947f, 0});
@@ -333,7 +336,7 @@ void GameRuntime::ConfigureCampaignCapture() {
             if (campaignShot == "pedestal") {
                 // 台座とプレイヤーの大きさを、通常のゲーム用照明で比較する。
                 player_->SetPosition({6.9f, 1.5f, 12});
-                player_->SetRotation({0, Math::kHalfPi, 0});
+                player_->SetRotation({0, Engine::Math::kHalfPi, 0});
                 camera->SetPosition({10.5f, 5.f, 8.5f});
                 camera->SetRotation({.609f, -.620f, 0});
                 camera->SetFov(.50f);

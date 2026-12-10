@@ -5,9 +5,9 @@
 #include "StageTransparencyPolicy.h"
 
 // 壁オブジェクトの透過処理を行う。プレイヤーの位置とステージごとの透過エリアに応じて、壁のアルファ値を更新する。
-void StageWallTransparencyController::Apply(std::vector<Object3d *> &wallObjects, const Vector3 &cameraPos,
-                                            const Vector3 &playerPos, bool enableTransparency, float transparencyAlpha,
-                                            int currentStageIndex) {
+void StageWallTransparencyController::Apply(std::vector<Engine::Object3d *> &wallObjects,
+                                            const Engine::Vector3 &cameraPos, const Engine::Vector3 &playerPos,
+                                            bool enableTransparency, float transparencyAlpha, int currentStageIndex) {
 
     // 現状はセル範囲ベースの透過判定のみ使う。引数は将来の視線判定拡張用に残している。
     cameraPos;
@@ -32,7 +32,7 @@ void StageWallTransparencyController::Apply(std::vector<Object3d *> &wallObjects
             continue;
         }
 
-        Vector3 wallPos = obj->GetPosition();
+        Engine::Vector3 wallPos = obj->GetPosition();
 
         int wallCellX = static_cast<int>(std::floor(wallPos.x + 0.5f));
         int wallCellY = static_cast<int>(std::floor(wallPos.y + 0.5f));

@@ -12,13 +12,13 @@ class MapCursor {
     ~MapCursor();
 
     // カーソル表示に必要なモデルとObject3dを生成する。
-    void Initialize(Object3dCommon *object3dCommon);
+    void Initialize(Engine::Object3dCommon *object3dCommon);
     // 現在インデックスに合わせて表示位置を更新する。
-    void Update(const Matrix4x4 &lightVP);
+    void Update(const Engine::Matrix4x4 &lightVP);
     void Draw();
 
-    void SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection);
-    void SetScale(const Vector3 &scale) { scale_ = scale; }
+    void SetCamera(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection);
+    void SetScale(const Engine::Vector3 &scale) { scale_ = scale; }
 
     // ステージ範囲内に収まるようにセル単位でカーソルを移動する。
     void Move(int dx, int dy, int dz, const StageMap &stageMap);
@@ -30,16 +30,16 @@ class MapCursor {
     void DrawImGui();
 
   private:
-    Object3dCommon *object3dCommon_ = nullptr;
-    std::unique_ptr<Model> cursorModel_;
-    std::unique_ptr<Object3d> cursorObject_;
+    Engine::Object3dCommon *object3dCommon_ = nullptr;
+    std::unique_ptr<Engine::Model> cursorModel_;
+    std::unique_ptr<Engine::Object3d> cursorObject_;
 
     Int3 index_{0, 0, 0};
-    Vector3 scale_ = {1.2f, 1.2f, 1.2f}; // デフォルトのカーソル表示スケール。
+    Engine::Vector3 scale_ = {1.2f, 1.2f, 1.2f}; // デフォルトのカーソル表示スケール。
 
   private:
     // 現在インデックスをStageMapの有効範囲へ丸める。
     void ClampToStage(const StageMap &stageMap);
     // セル座標を描画用ワールド座標へ変換する。
-    Vector3 IndexToWorldPosition() const;
+    Engine::Vector3 IndexToWorldPosition() const;
 };

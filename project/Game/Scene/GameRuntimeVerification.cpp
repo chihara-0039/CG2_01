@@ -26,7 +26,7 @@ void GameRuntime::VerifyPlayerMotions() {
                 fixture.SetBlock(x, 0, z, BlockType::Ground);
             }
         }
-        Input script;
+        Engine::Input script;
         player_->SetStageCollisionEnabled(true);
         player_->SetRespawnPosition({4, .5f, 3});
         player_->Respawn();
@@ -35,8 +35,8 @@ void GameRuntime::VerifyPlayerMotions() {
         const auto step = [&](int frames, const std::initializer_list<BYTE> &keys) {
             for (int frame = 0; frame < frames; ++frame) {
                 InputTestPlayback::Advance(script, 0, 0, keys);
-                player_->Update(&script, fixture, 0, Math::MakeIdentity4x4(), nullptr, true, true);
-                skin->Update(nullptr, Math::MakeIdentity4x4());
+                player_->Update(&script, fixture, 0, Engine::Math::MakeIdentity4x4(), nullptr, true, true);
+                skin->Update(nullptr, Engine::Math::MakeIdentity4x4());
             }
         };
         const auto current = [&]() {
@@ -99,7 +99,7 @@ void GameRuntime::VerifyPlayerMotions() {
             skin->SetAnimationSpeed(1);
             skin->SetLoopCustomAnimation(false);
             for (int frame = 0; frame < 100; ++frame) {
-                skin->Update(nullptr, Math::MakeIdentity4x4());
+                skin->Update(nullptr, Engine::Math::MakeIdentity4x4());
             }
             jumpHolds = std::abs(skin->GetCurrentKeyframeTime() - model->GetMotionDuration()) < .0001f;
         }
@@ -204,7 +204,7 @@ void GameRuntime::VerifyImGuiInput() {
                 ImGui::EndFrame();
             }
         }
-        ImGui_ImplWin32_SetLogicalDisplaySize(ImVec2(WinApp::kWindowWidth, WinApp::kWindowHeight));
+        ImGui_ImplWin32_SetLogicalDisplaySize(ImVec2(Engine::WinApp::kWindowWidth, Engine::WinApp::kWindowHeight));
         std::filesystem::create_directories("../generated/editor-ui-review");
         std::ofstream("../generated/editor-ui-review/imgui-verification.json")
             << "{\"success\":" << (glyphs && coordinates) << ",\"glyphs\":" << glyphs
@@ -324,13 +324,13 @@ void GameRuntime::VerifyPlacementCamera() {
         POINT savedCursor{};
         GetCursorPos(&savedCursor);
         SetForegroundWindow(winApp->GetHwnd());
-        Input script;
+        Engine::Input script;
         script.Initialize(winApp.get());
         const auto region = script.CameraMouseRegion();
         POINT center{(region.left + region.right) / 2, (region.top + region.bottom) / 2};
         ClientToScreen(winApp->GetHwnd(), &center);
         SetCursorPos(center.x, center.y);
-        Camera testCamera;
+        Engine::Camera testCamera;
         GameplayCameraController controller;
         controller.Initialize();
         controller.ResetCamera(&testCamera, player_.get(), stageMap_, 7);
@@ -388,14 +388,14 @@ void GameRuntime::VerifyPlacementCamera() {
 void GameRuntime::VerifyExpeditionFlow() {
     if (CaptureEnvironment("CG2_EXPEDITION_VERIFY") == "1") {
         int placedFeedback = 0, undoFeedback = 0, collectedFeedback = 0;
-        blockPlacementController_.SetFeedbackCallback([&](const Vector3 &, bool undo) {
+        blockPlacementController_.SetFeedbackCallback([&](const Engine::Vector3 &, bool undo) {
             if (undo) {
                 ++undoFeedback;
             } else {
                 ++placedFeedback;
             }
         });
-        bubblePickupController_.SetCollectCallback([&](const Vector3 &) { ++collectedFeedback; });
+        bubblePickupController_.SetCollectCallback([&](const Engine::Vector3 &) { ++collectedFeedback; });
         bool collected = true, selected = true, placed = true, undo = true, roundtrip = true;
         stageMap_.SaveToFile("../generated/expedition-review/roundtrip.txt");
         StageMap restored;
@@ -431,7 +431,7 @@ void GameRuntime::VerifyExpeditionFlow() {
             blockPlacementController_.SetPlaceBlockType(BlockType::Wall);
             blockPlacementController_.SetPlaceCustomId(slot);
             blockPlacementController_.SetPlayerPosition({6, 1.5f, 6});
-            placed = blockPlacementController_.TryPlace({37, 0, slot * 5}, Math::kHalfPi) &&
+            placed = blockPlacementController_.TryPlace({37, 0, slot * 5}, Engine::Math::kHalfPi) &&
                      blockInventory_.GetBlockCount(BlockType::Wall, slot) == 0 && placed;
             undo = blockPlacementController_.TryUndo() && blockInventory_.GetBlockCount(BlockType::Wall, slot) == 1 &&
                    !blockPlacementController_.TryUndo() && undo;
@@ -583,8 +583,8 @@ void GameRuntime::VerifyCampaignFlow() {
             dioramaCapture_ = false;
             comparisonActive_ = false;
             InputTestPlayback::Advance(*input, 0, 0, {});
-            Vector3 goal{};
-            std::vector<Vector3> bubbles, keys;
+            Engine::Vector3 goal{};
+            std::vector<Engine::Vector3> bubbles, keys;
             for (int y = 0; y < stageMap_.GetHeight(); ++y) {
                 for (int z = 0; z < stageMap_.GetDepth(); ++z) {
                     for (int x = 0; x < stageMap_.GetWidth(); ++x) {
@@ -654,8 +654,8 @@ void GameRuntime::VerifyCampaignFlow() {
             bool finalCameraMatches = true;
             if (player_->GetSkinnedObject() && player_->GetSkinnedObject()->GetObject3d()) {
                 const auto &uploaded = player_->GetSkinnedObject()->GetObject3d()->GetUploadedTransform();
-                const auto expected = Math::Multiply(
-                    uploaded.World, Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix()));
+                const auto expected = Engine::Math::Multiply(
+                    uploaded.World, Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix()));
                 for (int row = 0; row < 4; ++row) {
                     for (int col = 0; col < 4; ++col) {
                         finalCameraMatches =

@@ -14,7 +14,7 @@
 
 namespace {
 /// <summary>行ベクトル規約の行列を使い、ローカル座標をワールド座標へ変換する。</summary>
-Vector3 TransformPoint(const Vector3 &point, const Matrix4x4 &matrix) {
+Engine::Vector3 TransformPoint(const Engine::Vector3 &point, const Engine::Matrix4x4 &matrix) {
     return {point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0],
             point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1],
             point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2]};
@@ -26,8 +26,8 @@ BlenderRuntimeLevel::BlenderRuntimeLevel() = default;
 BlenderRuntimeLevel::~BlenderRuntimeLevel() = default;
 
 // 外部レベルを準備し、初期値と必要なリソースを設定する。
-void BlenderRuntimeLevel::Initialize(Object3dCommon *object3dCommon, DirectXCommon *dxCommon,
-                                     TextureManager *textureManager) {
+void BlenderRuntimeLevel::Initialize(Engine::Object3dCommon *object3dCommon, Engine::DirectXCommon *dxCommon,
+                                     Engine::TextureManager *textureManager) {
     object3dCommon_ = object3dCommon;
     dxCommon_ = dxCommon;
     textureManager_ = textureManager;
@@ -62,8 +62,8 @@ bool BlenderRuntimeLevel::Load(const std::string &filePath) {
 }
 
 // 外部レベルの各モデルへ、現在のカメラと光源の行列を渡す。
-void BlenderRuntimeLevel::Update(const Matrix4x4 &view, const Matrix4x4 &projection,
-                                 const Matrix4x4 &lightViewProjection) {
+void BlenderRuntimeLevel::Update(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection,
+                                 const Engine::Matrix4x4 &lightViewProjection) {
     for (RuntimeObject &runtimeObject : objects_) {
         if (!runtimeObject.object) {
             continue;
@@ -83,7 +83,7 @@ void BlenderRuntimeLevel::Draw() {
 }
 
 // 光源側のカメラから、形状を影の深度マップへ描画する。
-void BlenderRuntimeLevel::DrawShadow(const Matrix4x4 &lightViewProjection) {
+void BlenderRuntimeLevel::DrawShadow(const Engine::Matrix4x4 &lightViewProjection) {
     for (RuntimeObject &runtimeObject : objects_) {
         if (runtimeObject.object) {
             runtimeObject.object->DrawShadow(lightViewProjection);
@@ -117,11 +117,11 @@ bool BlenderRuntimeLevel::AppendObjectRecursive(const LevelObjectData &objectDat
             if (!modelPath.empty() && path.extension() == ".obj" && std::filesystem::exists(path)) {
                 RuntimeObject runtimeObject;
                 runtimeObject.transform = objectData.transform;
-                runtimeObject.model = Model::CreateFromOBJ(dxCommon_, path.parent_path().generic_string(),
-                                                           path.filename().generic_string(), textureManager_);
+                runtimeObject.model = Engine::Model::CreateFromOBJ(dxCommon_, path.parent_path().generic_string(),
+                                                                   path.filename().generic_string(), textureManager_);
 
                 if (runtimeObject.model) {
-                    runtimeObject.object = std::make_unique<Object3d>();
+                    runtimeObject.object = std::make_unique<Engine::Object3d>();
                     runtimeObject.object->Initialize(object3dCommon_);
                     runtimeObject.object->SetModel(runtimeObject.model.get());
                     runtimeObject.object->SetPosition(runtimeObject.transform.translate);
@@ -176,11 +176,12 @@ bool BlenderRuntimeLevel::IsPlayerSpawnType(const std::string &type) {
 }
 
 // ローカルの当たり判定へ変換を適用し、ワールド座標の箱を作る。
-WorldCollisionBox BlenderRuntimeLevel::MakeWorldCollisionBox(const Transform &transform,
+WorldCollisionBox BlenderRuntimeLevel::MakeWorldCollisionBox(const Engine::Transform &transform,
                                                              const LevelColliderData &collider) {
-    const Matrix4x4 world = Math::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
-    const Vector3 halfSize = {std::abs(collider.size.x) * 0.5f, std::abs(collider.size.y) * 0.5f,
-                              std::abs(collider.size.z) * 0.5f};
+    const Engine::Matrix4x4 world =
+        Engine::Math::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+    const Engine::Vector3 halfSize = {std::abs(collider.size.x) * 0.5f, std::abs(collider.size.y) * 0.5f,
+                                      std::abs(collider.size.z) * 0.5f};
 
     WorldCollisionBox result;
     const float highest = (std::numeric_limits<float>::max)();
@@ -191,10 +192,10 @@ WorldCollisionBox BlenderRuntimeLevel::MakeWorldCollisionBox(const Transform &tr
     for (int zSign = -1; zSign <= 1; zSign += 2) {
         for (int ySign = -1; ySign <= 1; ySign += 2) {
             for (int xSign = -1; xSign <= 1; xSign += 2) {
-                const Vector3 localPoint = {collider.center.x + halfSize.x * static_cast<float>(xSign),
-                                            collider.center.y + halfSize.y * static_cast<float>(ySign),
-                                            collider.center.z + halfSize.z * static_cast<float>(zSign)};
-                const Vector3 worldPoint = TransformPoint(localPoint, world);
+                const Engine::Vector3 localPoint = {collider.center.x + halfSize.x * static_cast<float>(xSign),
+                                                    collider.center.y + halfSize.y * static_cast<float>(ySign),
+                                                    collider.center.z + halfSize.z * static_cast<float>(zSign)};
+                const Engine::Vector3 worldPoint = TransformPoint(localPoint, world);
                 result.minimum.x = (std::min)(result.minimum.x, worldPoint.x);
                 result.minimum.y = (std::min)(result.minimum.y, worldPoint.y);
                 result.minimum.z = (std::min)(result.minimum.z, worldPoint.z);

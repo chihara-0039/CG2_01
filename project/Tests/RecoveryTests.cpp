@@ -40,19 +40,19 @@ std::unique_ptr<BaseScene> SceneFactory::CreateScene(SceneType type) const {
 // 復帰と画面遷移の時刻・入力受付を検証する。
 int main() {
     const StageFlyover::Pose destination{{4, 8, -12}, {.45f, 3.1f, 0}, .67f};
-    const Vector3 stageCenter{16, 6, 16};
+    const Engine::Vector3 stageCenter{16, 6, 16};
     for (float radius : {1.0f, 8.0f, 30.0f, 80.0f}) {
         const auto beginning = StageFlyover::Evaluate(0, stageCenter, radius, destination);
-        const Vector3 direction{stageCenter.x - beginning.position.x, stageCenter.y - beginning.position.y,
-                                stageCenter.z - beginning.position.z};
+        const Engine::Vector3 direction{stageCenter.x - beginning.position.x, stageCenter.y - beginning.position.y,
+                                        stageCenter.z - beginning.position.z};
         const float distance =
             std::sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
         // 巨大ステージは全体を無理に収めず、見せる範囲と距離に上限を設ける。
         assert(distance * std::sin(beginning.fov / 2) > (std::min)(radius, 22.0f));
         assert(distance <= 50.001f);
-        const Vector3 forward{std::sin(beginning.rotation.y) * std::cos(beginning.rotation.x),
-                              -std::sin(beginning.rotation.x),
-                              std::cos(beginning.rotation.y) * std::cos(beginning.rotation.x)};
+        const Engine::Vector3 forward{std::sin(beginning.rotation.y) * std::cos(beginning.rotation.x),
+                                      -std::sin(beginning.rotation.x),
+                                      std::cos(beginning.rotation.y) * std::cos(beginning.rotation.x)};
         assert((direction.x * forward.x + direction.y * forward.y + direction.z * forward.z) / distance > .999f);
         float previousAngle = std::atan2(stageCenter.x - beginning.position.x, stageCenter.z - beginning.position.z);
         float accumulatedAngle = 0;
@@ -87,8 +87,8 @@ int main() {
     }
     std::cout << "Stage flyover: four stage sizes, full 360-degree orbit, framing and exact landing passed\n";
     // 手前の主人公と奥の舞台が実際に同じ画角へ入るかを投影座標で確認する。
-    const auto visible = [](const Vector3 &point, const StageFlyover::Pose &camera) {
-        const Vector3 v{point.x - camera.position.x, point.y - camera.position.y, point.z - camera.position.z};
+    const auto visible = [](const Engine::Vector3 &point, const StageFlyover::Pose &camera) {
+        const Engine::Vector3 v{point.x - camera.position.x, point.y - camera.position.y, point.z - camera.position.z};
         const float sy = std::sin(camera.rotation.y), cy = std::cos(camera.rotation.y);
         const float sp = std::sin(camera.rotation.x), cp = std::cos(camera.rotation.x);
         const float depth = v.x * sy * cp - v.y * sp + v.z * cy * cp;
@@ -97,8 +97,9 @@ int main() {
         return depth > .01f && std::abs(x / depth) < std::tan(camera.fov / 2) * 1280 / 720 &&
                std::abs(y / depth) < std::tan(camera.fov / 2);
     };
-    const Vector3 spawn{4, 1.5f, 0};
-    for (const Vector3 center : {Vector3{4, 1, 0}, Vector3{16, 6, 16}, Vector3{-30, 12, -24}}) {
+    const Engine::Vector3 spawn{4, 1.5f, 0};
+    for (const Engine::Vector3 center :
+         {Engine::Vector3{4, 1, 0}, Engine::Vector3{16, 6, 16}, Engine::Vector3{-30, 12, -24}}) {
         for (float radius : {3.0f, 30.0f, 80.0f}) {
             for (float yaw : {0.0f, 1.6f, 3.1f}) {
                 const StageFlyover::Pose end{{4 - std::sin(yaw) * 12, 9, -std::cos(yaw) * 12}, {.55f, yaw, 0}, .67f};
@@ -116,9 +117,10 @@ int main() {
                            frame.letterbox <= 1);
                     assert(frame.landed == (time >= StageArrival::kFlightDuration));
                     assert(frame.playerVisible == (time >= StageArrival::kCloudExitTime));
-                    const Vector3 torso{frame.playerPosition.x, frame.playerPosition.y + .8f, frame.playerPosition.z};
-                    const Vector3 offset{frame.camera.position.x - torso.x, frame.camera.position.y - torso.y,
-                                         frame.camera.position.z - torso.z};
+                    const Engine::Vector3 torso{frame.playerPosition.x, frame.playerPosition.y + .8f,
+                                                frame.playerPosition.z};
+                    const Engine::Vector3 offset{frame.camera.position.x - torso.x, frame.camera.position.y - torso.y,
+                                                 frame.camera.position.z - torso.z};
                     const float clearance = std::sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
                     const float ex = end.position.x - spawn.x, ey = end.position.y - (spawn.y + .8f),
                                 ez = end.position.z - spawn.z;
@@ -129,8 +131,8 @@ int main() {
                                   << " radius=" << radius << " yaw=" << yaw << " t=" << time << "\n";
                     }
                     assert(visible(torso, frame.camera));
-                    const Vector3 tracked{torso.x - frame.camera.position.x, torso.y - frame.camera.position.y,
-                                          torso.z - frame.camera.position.z};
+                    const Engine::Vector3 tracked{torso.x - frame.camera.position.x, torso.y - frame.camera.position.y,
+                                                  torso.z - frame.camera.position.z};
                     const float camSy = std::sin(frame.camera.rotation.y), camCy = std::cos(frame.camera.rotation.y),
                                 camSp = std::sin(frame.camera.rotation.x), camCp = std::cos(frame.camera.rotation.x);
                     const float trackedDepth =
@@ -195,7 +197,7 @@ int main() {
     assert(impact.playerPosition.y - spawn.y > .3f); // Keep falling until actual contact, rather than hovering.
     std::cout << "Stage arrival: 27 layouts, distant stage tour, player framing, exact spawn and landing passed\n";
     // モデル本体が前傾・バンクし、着地では非ゼロの元姿勢にも正確に復帰する。
-    const Vector3 originalRotation{.12f, 3.05f, -.08f};
+    const Engine::Vector3 originalRotation{.12f, 3.05f, -.08f};
     const auto flight = StageArrival::Evaluate(StageArrival::kOrbitDuration * .5f, stageCenter, 30, spawn, destination,
                                                originalRotation);
     assert(flight.playerRotation.x < -.8f && std::abs(flight.playerRotation.z) > .1f);
@@ -275,7 +277,7 @@ int main() {
     assert(GameOverTimeline::Evaluate(0).flash == 0);
     assert(GameOverTimeline::EvaluateLetter(2.35f, 0).alpha > GameOverTimeline::EvaluateLetter(2.35f, 7).alpha);
     for (bool fall : {false, true}) {
-        const Vector3 initial{5, 2, 4}, body{0, 3.1f, 0}, cam{9, 8, -9}, aim{.4f, 3.1f, 0};
+        const Engine::Vector3 initial{5, 2, 4}, body{0, 3.1f, 0}, cam{9, 8, -9}, aim{.4f, 3.1f, 0};
         const auto frozen =
             GameOverTimeline::EvaluatePose(GameOverTimeline::kHitStop, fall, initial, body, cam, aim, .8f);
         if (fall) {
@@ -311,7 +313,7 @@ int main() {
     // 演出へ渡した速度を最初のフレームから保ち、ヒットストップ区間でも落下を続ける。
     for (int fps : {30, 60, 144}) {
         for (float speed : {-6.0f, -24.0f, -42.0f}) {
-            const Vector3 initial{5, -3, 4}, body{}, cam{9, 8, -9}, aim{.4f, 0, 0};
+            const Engine::Vector3 initial{5, -3, 4}, body{}, cam{9, 8, -9}, aim{.4f, 0, 0};
             float previousY = initial.y;
             for (int i = 1; i <= fps * 2; ++i) {
                 const float time = static_cast<float>(i) / fps;
@@ -454,7 +456,7 @@ int main() {
     SceneFactory factory;
     SceneManager *manager = SceneManager::GetInstance();
     manager->Initialize(&factory, route.front(), game);
-    const Matrix4x4 light{};
+    const Engine::Matrix4x4 light{};
     SceneUpdateContext context{light};
     for (size_t index = 0; index < route.size(); ++index) {
         manager->ChangeScene(route[index], game);

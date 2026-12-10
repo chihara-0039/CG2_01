@@ -27,7 +27,9 @@ class GameplayCameraController {
         fallback_ = fallback;
         cameraDirty_ = true;
     }
-    void ReapplyPreset(Camera *camera, Player *player, const StageMap &map) { ResetCamera(camera, player, map, currentStageIndex_); }
+    void ReapplyPreset(Engine::Camera *camera, Player *player, const StageMap &map) {
+        ResetCamera(camera, player, map, currentStageIndex_);
+    }
     // 箱庭を見回しやすいカメラの距離・角度・注視点を設定する。
     void ConfigureDiorama() {
         cameraDistance_ = 25;
@@ -42,7 +44,7 @@ class GameplayCameraController {
         cameraDirty_ = true;
     }
     // 箱庭の撮影に使う、固定の構図と追従設定を適用する。
-    void ConfigureDioramaShot(const Vector3 &pivot, float yaw, float pitch, float distance) {
+    void ConfigureDioramaShot(const Engine::Vector3 &pivot, float yaw, float pitch, float distance) {
         ConfigureDiorama();
         cameraPivot_ = pivot;
         cameraAngle_ = yaw;
@@ -69,7 +71,8 @@ class GameplayCameraController {
     /// <param name="input">入力管理オブジェクト</param>
     /// <param name="camera">操作対象のカメラ</param>
     /// <param name="winApp">ウィンドウ管理オブジェクト</param>
-    void Update(Input *input, Camera *camera, WinApp *winApp, Player *player, bool placementMode = false);
+    void Update(Engine::Input *input, Engine::Camera *camera, Engine::WinApp *winApp, Player *player,
+                bool placementMode = false);
 
     /// <summary>
     /// 現在のカメラ横回転角度（ラジアン）を取得します。
@@ -117,7 +120,7 @@ class GameplayCameraController {
     }
 
     bool IsFollowPlayerMode() const { return followPlayerMode_; }
-    void SetCameraPivot(const Vector3 &pivot) {
+    void SetCameraPivot(const Engine::Vector3 &pivot) {
         cameraPivot_ = pivot;
         cameraDirty_ = true;
     }
@@ -125,16 +128,16 @@ class GameplayCameraController {
     /// <summary>
     /// カメラ位置と角度をデフォルト状態にリセットし、即座に反映します。
     /// </summary>
-    void ResetCamera(Camera *camera, Player *player, const StageMap &stageMap, int stageIndex);
+    void ResetCamera(Engine::Camera *camera, Player *player, const StageMap &stageMap, int stageIndex);
 
     bool IsWallTransparencyEnabled() const { return enableWallTransparency_; }
 
     float GetWallTransparencyAlpha() const { return wallTransparencyAlpha_; }
 
   private:
-    void ApplyCamera(Camera *camera);
-    Vector2 ZoomRange() const;
-    void AddZoom(Camera *camera, float delta);
+    void ApplyCamera(Engine::Camera *camera);
+    Engine::Vector2 ZoomRange() const;
+    void AddZoom(Engine::Camera *camera, float delta);
 
   private:
     CameraControlTuning controls_;
@@ -156,7 +159,7 @@ class GameplayCameraController {
     float minFov_ = 0.25f;
     float maxFov_ = 1.0f;
 
-    Vector3 cameraPivot_ = {4.0f, 9.0f, 4.5f};
+    Engine::Vector3 cameraPivot_ = {4.0f, 9.0f, 4.5f};
     float cameraDistance_ = 35.0f;
     float cameraHeight_ = 20.0f;
 

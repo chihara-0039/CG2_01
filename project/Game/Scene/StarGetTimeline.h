@@ -31,8 +31,8 @@ inline Frame Evaluate(float time) {
     const float t = (std::max)(time, 0.0f);
     const float jump = std::clamp((t - kHopStart) / kHopSeconds, 0.0f, 1.0f);
     return {Ease(t / kLiftSeconds),
-            kHopHeight * std::sin(jump * Math::kPi),
-            (1 - Ease(t / kSpinSeconds)) * Math::kTwoPi,
+            kHopHeight * std::sin(jump * Engine::Math::kPi),
+            (1 - Ease(t / kSpinSeconds)) * Engine::Math::kTwoPi,
             kScaleBase + kScaleGrowth * Ease(t / kScaleSeconds) +
                 kScalePulse * std::sin(t * kScalePulseFrequency) * std::exp(-t * kScalePulseDamping),
             Ease(t / kLiftSeconds),

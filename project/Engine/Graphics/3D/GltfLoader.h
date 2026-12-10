@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+namespace Engine {
 class GltfLoader {
   public:
     // glTFファイルから頂点、ウェイト、スケルトン、アニメーション、およびテクスチャ情報をロードする
@@ -10,3 +11,5 @@ class GltfLoader {
                               std::vector<SkinnedVertexData> &outVertices, std::vector<Joint> &outJoints,
                               std::vector<MotionData> &outMotions, std::string &outTexturePath);
 };
+
+} // namespace Engine

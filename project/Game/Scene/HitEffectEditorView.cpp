@@ -150,7 +150,7 @@ void HitEffectEditorView::DrawRandomization(Context &context) {
 void HitEffectEditorView::DrawPresets(Context &context) {
     if (ImGui::CollapsingHeader("Presets", ImGuiTreeNodeFlags_DefaultOpen)) {
         if (ImGui::Button("Saber Impact", ImVec2(140, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 1.25f;
             context.settings.brightness = 1.55f;
             context.settings.slashCount = 18;
@@ -164,7 +164,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
         }
         ImGui::SameLine();
         if (ImGui::Button("Blue Flash", ImVec2(120, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.brightness = 1.9f;
             context.settings.lifeScale = 0.85f;
             context.settings.slashSpread = 2.2f;
@@ -180,7 +180,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
             context.burstRadius = 0.0f;
         }
         if (ImGui::Button("Spark Burst", ImVec2(140, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 0.9f;
             context.settings.brightness = 1.35f;
             context.settings.lifeScale = 1.45f;
@@ -199,7 +199,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
         }
         ImGui::SameLine();
         if (ImGui::Button("Heavy Hit", ImVec2(120, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 1.85f;
             context.settings.brightness = 1.25f;
             context.settings.lifeScale = 2.0f;
@@ -214,7 +214,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
             context.burstRadius = 0.0f;
         }
         if (ImGui::Button("Cinematic Finisher", ImVec2(-1, 28))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 2.15f;
             context.settings.brightness = 2.15f;
             context.settings.lifeScale = 1.55f;
@@ -240,7 +240,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
             context.emitPreviewBurst();
         }
         if (ImGui::Button("Lightning Slash", ImVec2(-1, 28))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 1.55f;
             context.settings.brightness = 2.05f;
             context.settings.lifeScale = 0.95f;
@@ -280,7 +280,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
             context.emitPreviewBurst();
         }
         if (ImGui::Button("Shock Ring", ImVec2(140, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 1.35f;
             context.settings.brightness = 1.75f;
             context.settings.lifeScale = 1.35f;
@@ -308,7 +308,7 @@ void HitEffectEditorView::DrawPresets(Context &context) {
         }
         ImGui::SameLine();
         if (ImGui::Button("Thin Cut", ImVec2(120, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.settings.size = 1.2f;
             context.settings.brightness = 2.2f;
             context.settings.lifeScale = 0.62f;
@@ -398,7 +398,7 @@ void HitEffectEditorView::DrawSpawn(Context &context) {
             context.camera->ForceReset(context.previewPosition, 4.0f, {0.25f, 0.0f, 0.0f});
         }
         if (ImGui::Button("Reset Tuning", ImVec2(-1, 24))) {
-            context.settings = ParticleManager::HitEffectSettings{};
+            context.settings = Engine::ParticleManager::HitEffectSettings{};
             context.mirrorSlash = false;
             context.burstCount = 1;
             context.burstRadius = 0.0f;

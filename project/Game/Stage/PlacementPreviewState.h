@@ -17,7 +17,7 @@ struct PlacementPreviewState {
     bool operator==(const PlacementPreviewState &) const = default;
     // 同じ描画を省けるか、カーソル・パーツ・地形・材質を項目名で比較する。
     static PlacementPreviewState Make(const StageMap &map, const Int3 &cursor, BlockType type, int customId,
-                                      float rotation, int validity, bool miniature, const Vector3 &scale) {
+                                      float rotation, int validity, bool miniature, const Engine::Vector3 &scale) {
         PlacementPreviewState key;
         key.cursor = {cursor.x, cursor.y, cursor.z};
         key.type = type;

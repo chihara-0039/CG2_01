@@ -4,7 +4,8 @@
 #include "Logger.h"
 #include <cassert>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // 3Dオブジェクトの共有描画設定を準備し、初期値と必要なリソースを設定する。
 void Object3dCommon::Initialize(DirectXCommon *dxCommon) {
@@ -511,3 +512,5 @@ void Object3dCommon::CreateInstancedShadowPipeline() {
         dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&instancedShadowPipelineState_));
     assert(SUCCEEDED(hr));
 }
+
+} // namespace Engine

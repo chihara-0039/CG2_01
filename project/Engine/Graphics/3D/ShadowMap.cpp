@@ -2,7 +2,8 @@
 #include "GraphicsHelpers.h"
 #include <cassert>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // 影の深度マップを準備し、初期値と必要なリソースを設定する。
 void ShadowMap::Initialize(DirectXCommon *dxCommon, TextureManager *textureManager) {
@@ -97,3 +98,5 @@ void ShadowMap::PostDraw(ID3D12GraphicsCommandList *commandList) {
     GraphicsHelpers::Transition(commandList, resource_.Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE,
                                 D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
+
+} // namespace Engine

@@ -174,7 +174,7 @@ void SkinningEditorController::DrawImGuiTimeline() {
 
         // 現在の Translation / Rotation (度数法) を表示
         if (i < joints.size()) {
-            const float rad2deg = 180.0f / Math::kPi;
+            const float rad2deg = 180.0f / Engine::Math::kPi;
             ImGui::Text("T:(%.1f, %.1f) R:(%.0f, %.0f, %.0f)", joints[i].translation.x, joints[i].translation.y,
                         joints[i].rotation.x * rad2deg, joints[i].rotation.y * rad2deg, joints[i].rotation.z * rad2deg);
         }
@@ -188,7 +188,8 @@ void SkinningEditorController::DrawImGuiTimeline() {
 //  SkinningEditorController::DrawImGuiSidePanel
 //  右パネル (Skinning Editor) の内容を描画する
 // 設定パネルの表示順を管理する。操作ごとの内容は専用パネルへ分ける。
-void SkinningEditorController::DrawImGuiSidePanel(Camera *camera, Player *player, Model *defaultObjModel) {
+void SkinningEditorController::DrawImGuiSidePanel(Engine::Camera *camera, Player *player,
+                                                  Engine::Model *defaultObjModel) {
     if (!skinnedObject_) {
         return;
     }
@@ -371,20 +372,20 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         ImGui::DragFloat3("Weapon Scale", &weaponAttachmentTransform_.scale.x, 0.01f, 0.01f, 5.0f, "%.2f");
     weaponPoseChanged |= ImGui::DragFloat3("Weapon Grip Point", &weaponGripPoint_.x, 0.01f, -10.0f, 10.0f, "%.2f");
     if (ImGui::Button("Reset Weapon Transform", ImVec2(-FLT_MIN, 24.0f))) {
-        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Engine::Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
         // 柄の端ではなく握りの中央が右手ジョイントへ重なる位置。
         weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Recommended Sword Pose", ImVec2(-FLT_MIN, 24.0f))) {
-        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
+        weaponAttachmentTransform_ = {{0.35f, 0.35f, 0.35f}, {Engine::Math::kHalfPi, 0.0f, 0.55f}, {0.0f, 0.0f, 0.0f}};
         // 柄の端ではなく握りの中央が右手ジョイントへ重なる位置。
         weaponGripPoint_ = {0.0f, -0.25f, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::TextDisabled("90-degree correction presets:");
     if (ImGui::Button("Rotate Z +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {0.0f, 0.0f, Math::kHalfPi};
+        weaponAttachmentTransform_.rotate = {0.0f, 0.0f, Engine::Math::kHalfPi};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -393,7 +394,7 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Rotate X +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {Math::kHalfPi, 0.0f, 0.0f};
+        weaponAttachmentTransform_.rotate = {Engine::Math::kHalfPi, 0.0f, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -402,7 +403,7 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
         weaponPoseChanged = true;
     }
     if (ImGui::Button("Rotate Y +90", ImVec2(weaponButtonWidth, 22.0f))) {
-        weaponAttachmentTransform_.rotate = {0.0f, Math::kHalfPi, 0.0f};
+        weaponAttachmentTransform_.rotate = {0.0f, Engine::Math::kHalfPi, 0.0f};
         weaponPoseChanged = true;
     }
     ImGui::SameLine();
@@ -420,7 +421,7 @@ void SkinningEditorController::DrawWeaponSettingsPanel() {
 }
 
 // モデルを確認するための視点と操作ガイドを表示する。
-void SkinningEditorController::DrawCameraPresetPanel(Camera *camera) {
+void SkinningEditorController::DrawCameraPresetPanel(Engine::Camera *camera) {
     // ----------------------------------------------------------
     // [ Camera Presets ] Blender スタイルのカメラプリセット
     // ----------------------------------------------------------
@@ -567,7 +568,7 @@ void SkinningEditorController::DrawBoneTransformPanel() {
     ImGui::Separator();
     ImGui::TextColored(ImVec4(0.3f, 0.8f, 1.0f, 1.0f), "[ Bone Transformations ]");
 
-    SkinnedModel *editableModel = skinnedObject_->GetModel();
+    Engine::SkinnedModel *editableModel = skinnedObject_->GetModel();
     const auto &joints = editableModel->GetJoints();
     int selectedJoint = skinnedObject_->GetSelectedJointIndex();
 
@@ -582,9 +583,9 @@ void SkinningEditorController::DrawBoneTransformPanel() {
 
     if (selectedJoint >= 0 && selectedJoint < static_cast<int>(joints.size())) {
         const auto &joint = joints[selectedJoint];
-        Vector3 editedTranslation = joint.translation;
-        Vector3 editedRotation = joint.rotation;
-        Vector3 editedScale = joint.scale;
+        Engine::Vector3 editedTranslation = joint.translation;
+        Engine::Vector3 editedRotation = joint.rotation;
+        Engine::Vector3 editedScale = joint.scale;
         bool transformChanged = false;
 
         ImGui::Text("Index: %d | Parent: %d | Children: %d", selectedJoint, joint.parentIndex,
@@ -592,9 +593,9 @@ void SkinningEditorController::DrawBoneTransformPanel() {
         ImGui::Separator();
 
         // 回転スライダー (ラジアン ↔ 度数法 で変換して表示)
-        const float deg2rad = Math::kPi / 180.0f;
-        const float rad2deg = 180.0f / Math::kPi;
-        Vector3 rotDeg = {joint.rotation.x * rad2deg, joint.rotation.y * rad2deg, joint.rotation.z * rad2deg};
+        const float deg2rad = Engine::Math::kPi / 180.0f;
+        const float rad2deg = 180.0f / Engine::Math::kPi;
+        Engine::Vector3 rotDeg = {joint.rotation.x * rad2deg, joint.rotation.y * rad2deg, joint.rotation.z * rad2deg};
 
         ImGui::Text("Rotation (Degrees):");
         if (ImGui::SliderFloat("Rot X", &rotDeg.x, -180.0f, 180.0f, "%.1f")) {

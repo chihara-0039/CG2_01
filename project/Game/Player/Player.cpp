@@ -17,7 +17,7 @@ constexpr float kSpikeTopBelowCellCenter = .2f;
 constexpr int kHazardSearchAboveCells = 2;
 constexpr float kPlayerShininess = .6f;
 constexpr float kPlayerMetallic = .15f;
-constexpr float kPlayerModelForwardYawOffset = Math::kPi;
+constexpr float kPlayerModelForwardYawOffset = Engine::Math::kPi;
 
 // 名前比較の表記揺れを減らすため、英字を小文字へそろえる。
 std::string ToLower(const std::string_view &text) {
@@ -39,7 +39,7 @@ bool ContainsAnyNameHint(const std::string &text, const std::vector<std::string>
 }
 
 // 候補名を順に照合し、プレイヤーの状態に合うモーションを探す。
-int FindMotionIndexByName(const std::vector<MotionData> &motions, const std::vector<std::string> &hints) {
+int FindMotionIndexByName(const std::vector<Engine::MotionData> &motions, const std::vector<std::string> &hints) {
     for (size_t i = 0; i < motions.size(); ++i) {
         if (ContainsAnyNameHint(motions[i].name, hints)) {
             return static_cast<int>(i);
@@ -52,8 +52,8 @@ int FindMotionIndexByName(const std::vector<MotionData> &motions, const std::vec
 Player::~Player() = default;
 
 // 初期化：描画用コンポーネントとモデルを設定
-void Player::Initialize(Object3dCommon *common, Model *model) {
-    object_ = Object3d::Create(common, model);
+void Player::Initialize(Engine::Object3dCommon *common, Engine::Model *model) {
+    object_ = Engine::Object3d::Create(common, model);
     // キノピオ隊長のように、モデルを直立させるための初期回転
     object_->SetRotation({0.0f, 0.0f, 0.0f});
 
@@ -70,11 +70,11 @@ void Player::Initialize(Object3dCommon *common, Model *model) {
 }
 
 // glTFプレイヤーを読み込み、モーションと描画設定を準備する。
-void Player::InitializeWithSkinnedGltf(Object3dCommon *common, DirectXCommon *dxCommon, const std::string &gltfPath,
-                                       TextureManager *textureManager) {
+void Player::InitializeWithSkinnedGltf(Engine::Object3dCommon *common, Engine::DirectXCommon *dxCommon,
+                                       const std::string &gltfPath, Engine::TextureManager *textureManager) {
     hasDedicatedMotions_ =
         gltfPath.ends_with("/Explorer/explorer.gltf") || gltfPath.ends_with("\\Explorer\\explorer.gltf");
-    skinnedObject_ = std::make_unique<SkinnedObject>();
+    skinnedObject_ = std::make_unique<Engine::SkinnedObject>();
     char legacy[sizeof("enabled")]{};
     GetEnvironmentVariableA("CG2_LEGACY_MODEL", legacy, sizeof(legacy));
     const bool isPlayerMesh = gltfPath.ends_with("/human/walk.gltf") || gltfPath.ends_with("\\human\\walk.gltf");
@@ -94,10 +94,10 @@ void Player::InitializeWithSkinnedGltf(Object3dCommon *common, DirectXCommon *dx
 }
 
 // 標準の人型モデルを用意し、スキニング付きプレイヤーとして初期化する。
-void Player::InitializeWithDefaultSkinned(Object3dCommon *common, DirectXCommon *dxCommon,
-                                          TextureManager *textureManager) {
+void Player::InitializeWithDefaultSkinned(Engine::Object3dCommon *common, Engine::DirectXCommon *dxCommon,
+                                          Engine::TextureManager *textureManager) {
     hasDedicatedMotions_ = false;
-    skinnedObject_ = std::make_unique<SkinnedObject>();
+    skinnedObject_ = std::make_unique<Engine::SkinnedObject>();
     skinnedObject_->Initialize(common, dxCommon, textureManager);
     if (auto *model = skinnedObject_->GetModel()) {
         model->EnsureDefaultPlayerMotions();
@@ -120,7 +120,7 @@ struct Player::MovementFrame {
 };
 // 入力と衝突の事実だけを状態へ渡す。センサーの真偽値は状態の代用にしない。
 PlayerActionFacts Player::ActionFacts() const {
-    Vector3 dir{};
+    Engine::Vector3 dir{};
     if (input_) {
         dir.x = input_->GetGamePadState().leftStickX + (input_->PushKey(DIK_D) ? 1.f : 0.f) -
                 (input_->PushKey(DIK_A) ? 1.f : 0.f);
@@ -152,7 +152,7 @@ PlayerActionFacts Player::ActionFacts() const {
 // 梯子状態から呼ばれる衝突付きの登攀処理。出口判定は従来の手順を維持する。
 void Player::MoveLadder() {
     auto &map = *movementFrame_->map;
-    const auto collision = [&](const Vector3 &pos) { return CheckCollision(pos, map, false); };
+    const auto collision = [&](const Engine::Vector3 &pos) { return CheckCollision(pos, map, false); };
     const float cameraRotY = movementFrame_->cameraYaw;
     const int gx = movementFrame_->gx, ladderY = movementFrame_->ladderY, gz = movementFrame_->gz;
     const float ladderInputX = movementFrame_->ladderX, ladderInputZ = movementFrame_->ladderZ;
@@ -169,7 +169,7 @@ void Player::MoveLadder() {
 
     // 1. 登る・下りる入力がある時だけ上下移動と吸い寄せを行う
     if (moveVertical != 0.0f) {
-        Vector3 nextPos = position_;
+        Engine::Vector3 nextPos = position_;
         nextPos.y += moveVertical * tuning_.ladderSpeed;
         if (moveVertical > 0.0f) {
             int topY = ladderY;
@@ -180,7 +180,7 @@ void Player::MoveLadder() {
         }
         // 下端でも、実際に押しているワールド方向の出口を優先する。
         const float exitYaw = std::atan2(-ladderMove.world.x, -ladderMove.world.z);
-        Vector3 exit{};
+        Engine::Vector3 exit{};
         if (moveVertical > 0.0f && LadderTraversal::TryExit(map, gx, ladderY, gz, position_, collision, exit)) {
             position_ = exit;
             isOnLadder_ = false;
@@ -194,13 +194,13 @@ void Player::MoveLadder() {
 
             // ★修正：ハシゴの芯に吸い寄せる際にも壁判定を行う！
             // これで横からハシゴに触れてもブロックにめり込みません
-            Vector3 targetPosX = position_;
+            Engine::Vector3 targetPosX = position_;
             targetPosX.x += (static_cast<float>(gx) - position_.x) * tuning_.ladderSnap;
             if (!CheckCollision(targetPosX, map)) {
                 position_.x = targetPosX.x;
             }
 
-            Vector3 targetPosZ = position_;
+            Engine::Vector3 targetPosZ = position_;
             targetPosZ.z += (static_cast<float>(gz) - position_.z) * tuning_.ladderSnap;
             if (!CheckCollision(targetPosZ, map)) {
                 position_.z = targetPosZ.z;
@@ -209,8 +209,8 @@ void Player::MoveLadder() {
 
     } else if (moveSide != 0.0f) {
         // 梯子に沿う横方向の入力は、通常歩行と同じ向きへ移動する。
-        const Vector3 side{ladderMove.side.x * tuning_.ladderSpeed, 0, ladderMove.side.z * tuning_.ladderSpeed};
-        Vector3 nextPos = position_;
+        const Engine::Vector3 side{ladderMove.side.x * tuning_.ladderSpeed, 0, ladderMove.side.z * tuning_.ladderSpeed};
+        Engine::Vector3 nextPos = position_;
         nextPos.x += side.x;
         if (!CheckCollision(nextPos, map)) {
             position_.x = nextPos.x;
@@ -232,12 +232,12 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     auto &map = *movementFrame_->map;
     const auto *input = input_;
     const float cameraRotY = movementFrame_->cameraYaw;
-    Vector3 move{};
+    Engine::Vector3 move{};
 
     // --- 【通常移動モード】（ここが消えていたのでフリーズしていました） ---
 
     // 入力方向をカメラの水平向きに合わせてワールド移動へ変換する。
-    Vector3 inputDir = {0, 0, 0};
+    Engine::Vector3 inputDir = {0, 0, 0};
     if (input->PushKey(DIK_W)) {
         inputDir.z += 1.0f;
     }
@@ -306,7 +306,7 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
 
     // ▼ ▼ 追加：動く足場への追従処理 ▼ ▼
     // 足元より少し下の位置をチェック
-    Vector3 footCheckPos = position_;
+    Engine::Vector3 footCheckPos = position_;
     // プレイヤーの足元よりほんの少し低い位置を判定するための座標
     float footCheckY = position_.y - tuning_.footProbeDepth;
     // 左右の判定半径を少しだけ小さく（0.8倍に）することで、ギリギリの端っこに乗ったときのガタつきを防ぐ
@@ -341,7 +341,7 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     const MapCell *cell = map.GetCell(px, py, pz);
     if (cell && cell->type == BlockType::Checkpoint) {
         // 中間地点に触れたらリスポーン地点を更新する
-        const Vector3 checkpointPos = position_; // The current foot position is already collision-safe.
+        const Engine::Vector3 checkpointPos = position_; // The current foot position is already collision-safe.
         SetRespawnPosition(checkpointPos);
 
         // ※必要に応じて「触れた瞬間に旗が上がる」ような演出を入れたり、
@@ -372,7 +372,7 @@ void Player::MoveGround(float inputScale, bool jumpRequested) {
     MoveHorizontal(map);
 
     // Y軸衝突判定
-    Vector3 nextPosY = position_;
+    Engine::Vector3 nextPosY = position_;
     nextPosY.y += velocity_.y;
     if (CheckCollision(nextPosY, map)) {
         if (velocity_.y < 0) {
@@ -392,7 +392,7 @@ void Player::MoveHorizontal(StageMap &map) {
                                                  tuning_.horizontalCollisionStep)));
     const float dx = velocity_.x / steps, dz = velocity_.z / steps;
     for (int step = 0; step < steps; ++step) {
-        Vector3 next = position_;
+        Engine::Vector3 next = position_;
         next.x += dx;
         if (!CheckCollision(next, map)) {
             position_.x = next.x;
@@ -419,14 +419,14 @@ void Player::MoveDash() {
         const float length = std::hypot(x, z);
         const float yaw = movementFrame_->cameraYaw;
         airDashDirection_ = length > tuning_.directionThreshold
-                                ? Vector3{(x * std::cos(yaw) + z * std::sin(yaw)) / length, 0,
-                                          (-x * std::sin(yaw) + z * std::cos(yaw)) / length}
-                                : Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
+                                ? Engine::Vector3{(x * std::cos(yaw) + z * std::sin(yaw)) / length, 0,
+                                                  (-x * std::sin(yaw) + z * std::cos(yaw)) / length}
+                                : Engine::Vector3{std::sin(GetFacingYaw()), 0, std::cos(GetFacingYaw())};
         rotation_.y = std::atan2(airDashDirection_.x, airDashDirection_.z) + kPlayerModelForwardYawOffset;
     }
     velocity_ = {airDashDirection_.x * tuning_.dashSpeed, tuning_.dashFallSpeed, airDashDirection_.z * tuning_.dashSpeed};
     MoveHorizontal(*movementFrame_->map);
-    Vector3 next = position_;
+    Engine::Vector3 next = position_;
     next.y += velocity_.y;
     if (!CheckCollision(next, *movementFrame_->map)) {
         position_.y = next.y;
@@ -448,15 +448,15 @@ void Player::ResetAirActions() {
 }
 
 // 壁の鍵を消費せず、四方向の短い探査から蹴り返す方向を求める。
-Vector3 Player::FindWallNormal() {
+Engine::Vector3 Player::FindWallNormal() {
     if (isGrounded_ || isOnLadder_ || !stageCollisionEnabled_) {
         return {};
     }
     const float probeDistance = tuning_.wallProbeDistance;
-    const Vector3 offsets[] = {
+    const Engine::Vector3 offsets[] = {
         {probeDistance, 0, 0}, {-probeDistance, 0, 0}, {0, 0, probeDistance}, {0, 0, -probeDistance}};
     for (const auto &offset : offsets) {
-        Vector3 probe{position_.x + offset.x, position_.y, position_.z + offset.z};
+        Engine::Vector3 probe{position_.x + offset.x, position_.y, position_.z + offset.z};
         if (CheckCollision(probe, *movementFrame_->map, false)) {
             return {-offset.x / probeDistance, 0, -offset.z / probeDistance};
         }
@@ -483,7 +483,7 @@ void Player::MoveVertical(StageMap &map) {
     const float dy = velocity_.y / steps;
     isGrounded_ = false;
     for (int i = 0; i < steps; ++i) {
-        Vector3 next = position_;
+        Engine::Vector3 next = position_;
         next.y += dy;
         if (CheckCollision(next, map)) {
             isGrounded_ = dy < 0;
@@ -512,10 +512,10 @@ void Player::MoveGroundPound() {
 }
 
 // 更新：移動・重力・当たり判定の処理
-void Player::Update(const Input *input, StageMap &map, float cameraRotY, const Matrix4x4 &lightVP,
-                    DirectXCommon *dxCommon, bool deferFailure, bool deferTransform) {
+void Player::Update(const Engine::Input *input, StageMap &map, float cameraRotY, const Engine::Matrix4x4 &lightVP,
+                    Engine::DirectXCommon *dxCommon, bool deferFailure, bool deferTransform) {
     input_ = input;
-    const Vector3 movementStart = position_;
+    const Engine::Vector3 movementStart = position_;
 
     // UI表示フラグを毎フレームリセット
     isNearPSwitch_ = false;
@@ -523,7 +523,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     isNearKeyBlock_ = false;
 
     // 歩行と同じカメラ基準の入力で、足場の縁にある梯子へ降り始める。
-    const auto collision = [&](const Vector3 &pos) { return CheckCollision(pos, map, false); };
+    const auto collision = [&](const Engine::Vector3 &pos) { return CheckCollision(pos, map, false); };
     float ladderInputX = input->GetGamePadState().leftStickX;
     float ladderInputZ = input->GetGamePadState().leftStickY;
     if (input->PushKey(DIK_D)) {
@@ -544,7 +544,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     if (ladderInputLength < tuning_.ladderInputDeadZone) {
         ladderBottomExitUntilRelease_ = false;
     }
-    Vector3 entry{};
+    Engine::Vector3 entry{};
     if (stageCollisionEnabled_ && !isOnLadder_ && !ladderBottomExitUntilRelease_ &&
         LadderTraversal::TryEnterFromTop(map, position_, collision, entry, cameraRotY, ladderInputX, ladderInputZ)) {
         position_ = entry;
@@ -679,7 +679,7 @@ void Player::Update(const Input *input, StageMap &map, float cameraRotY, const M
     }
 collision_end:
 
-    animationDisplacement_ = Math::Subtract(position_, movementStart);
+    animationDisplacement_ = Engine::Math::Subtract(position_, movementStart);
 
     // --- 表示更新 ---
     if (isSkinned_ && skinnedObject_) {
@@ -703,7 +703,7 @@ collision_end:
 }
 
 // Object3d の行列を更新する（ライトカメラの行列も渡す）
-void Player::UpdateTransform(const Matrix4x4 &lightVP, DirectXCommon *dxCommon) {
+void Player::UpdateTransform(const Engine::Matrix4x4 &lightVP, Engine::DirectXCommon *dxCommon) {
     if (isSkinned_ && skinnedObject_) {
         skinnedObject_->SetPosition(position_);
         skinnedObject_->SetRotation(rotation_);
@@ -756,9 +756,9 @@ void Player::DoorWarp(StageMap &map) {
                 // ワープ先の座標を設定
                 // ※ destination.y（ブロックの底面）にプレイヤーの足元がぴったり乗るよう、
                 //    キノピオ隊長の着地位置として少しだけ高さを浮かせます（+0.1fなど環境に合わせて調整）
-                const Vector3 exitPosition = {static_cast<float>(destination.x),
-                                              static_cast<float>(destination.y) + tuning_.doorExitLift,
-                                              static_cast<float>(destination.z)};
+                const Engine::Vector3 exitPosition = {static_cast<float>(destination.x),
+                                                      static_cast<float>(destination.y) + tuning_.doorExitLift,
+                                                      static_cast<float>(destination.z)};
                 // Inspect the exit without opening gates or consuming the held key.
                 if (CheckCollision(exitPosition, map, false)) {
                     return;
@@ -854,7 +854,7 @@ bool Player::IsRunInputActive() const {
         return true;
     }
 
-    const GamePadState &gamePad = input_->GetGamePadState();
+    const Engine::GamePadState &gamePad = input_->GetGamePadState();
     const float stickPower = std::hypot(gamePad.leftStickX, gamePad.leftStickY);
     return input_->IsGamePadConnected() &&
            (stickPower > tuning_.runStickThreshold || gamePad.rightTrigger > tuning_.runTriggerThreshold);
@@ -980,7 +980,7 @@ void Player::ApplyDedicatedAnimation(const IPlayerState &state) {
 }
 
 // 衝突判定ロジック
-bool Player::CheckCollision(const Vector3 &pos, StageMap &map, bool allowKeyUse) {
+bool Player::CheckCollision(const Engine::Vector3 &pos, StageMap &map, bool allowKeyUse) {
     // DebugView は表示中の地形と StageMap が別物なので、グリッドの壁判定を使わない。
     // 足元だけは簡易床として残し、自由移動中に落下し続けないようにする。
     if (!stageCollisionEnabled_) {
@@ -1043,15 +1043,15 @@ bool Player::CheckCollision(const Vector3 &pos, StageMap &map, bool allowKeyUse)
 }
 
 // Blender側から取り込んだ当たり判定と、プレイヤーの重なりを検査する。
-bool Player::CheckExternalCollision(const Vector3 &pos) const {
+bool Player::CheckExternalCollision(const Engine::Vector3 &pos) const {
     // 外部レベルを使わない従来ステージでは、追加判定を行わず即座に終了する。
     if (!externalCollisionBoxes_) {
         return false;
     }
 
     // position_は足元基準なので、Y方向だけ上へプレイヤー身長を伸ばす。
-    const Vector3 playerMin = {pos.x - radius_.x, pos.y, pos.z - radius_.z};
-    const Vector3 playerMax = {pos.x + radius_.x, pos.y + radius_.y * 2.0f, pos.z + radius_.z};
+    const Engine::Vector3 playerMin = {pos.x - radius_.x, pos.y, pos.z - radius_.z};
+    const Engine::Vector3 playerMax = {pos.x + radius_.x, pos.y + radius_.y * 2.0f, pos.z + radius_.z};
 
     // 辺同士が触れているだけの状態は「重なり」に含めない。
     // これにより床の上へ静止しているプレイヤーが常時衝突状態になるのを防ぐ。
@@ -1154,7 +1154,7 @@ void Player::Draw() {
 }
 
 // 影の描画：ライトカメラの行列を渡して影を描く
-void Player::DrawShadow(const Matrix4x4 &lightViewProjection) {
+void Player::DrawShadow(const Engine::Matrix4x4 &lightViewProjection) {
     if (isSkinned_ && skinnedObject_) {
         skinnedObject_->DrawShadow(lightViewProjection);
     } else if (object_) {

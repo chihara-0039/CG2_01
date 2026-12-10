@@ -16,8 +16,8 @@ class GameBgmController {
         PlayingGame
     };
 
-    Sound sound_;
-    Sound::SoundData gameBgmData_{};
+    Engine::Sound sound_;
+    Engine::Sound::SoundData gameBgmData_{};
     State state_ = State::Stopped;
     float volume_ = 0.5f;
     bool initialized_ = false;

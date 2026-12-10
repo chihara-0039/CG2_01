@@ -20,7 +20,7 @@ template <class Settings> void ReadLightningAppearance(const json &item, Setting
 }
 
 // 色の各成分をJSONへ書き出す。
-void WriteColor(json &item, const char *key, const Vector4 &color) {
+void WriteColor(json &item, const char *key, const Engine::Vector4 &color) {
     const std::string prefix = key;
     item[prefix + "_r"] = color.x;
     item[prefix + "_g"] = color.y;
@@ -29,7 +29,7 @@ void WriteColor(json &item, const char *key, const Vector4 &color) {
 }
 
 // JSONの色成分を読み、欠けた項目は既定値で補う。
-void ReadColor(const json &item, const char *key, Vector4 &color, const Vector4 &fallback) {
+void ReadColor(const json &item, const char *key, Engine::Vector4 &color, const Engine::Vector4 &fallback) {
     const std::string prefix = key;
     color.x = item.value(prefix + "_r", fallback.x);
     color.y = item.value(prefix + "_g", fallback.y);
@@ -410,7 +410,7 @@ bool EffectPresetStore::LoadStormPreset(const std::string &path, const std::stri
                                         const std::string &name, StormPreset &preset, std::string &status) const {
     if (!std::filesystem::exists(path)) {
         if (name == defaultName) {
-            preset.settings = ParticleManager::StormEffectSettings{};
+            preset.settings = Engine::ParticleManager::StormEffectSettings{};
             return true;
         }
         return false;

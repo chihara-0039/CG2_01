@@ -21,7 +21,7 @@ void GameRuntime::Initialize() {
 
     sceneManager_ = SceneManager::GetInstance();
     sceneManager_->Initialize(&sceneFactory_, GetCurrentSceneType(), *this);
-    LifecycleTrace::Mark("startup-scenes");
+    Engine::LifecycleTrace::Mark("startup-scenes");
     InitializeCaptureTools();
 #ifndef NDEBUG
     wchar_t openEditor[2]{};
@@ -58,36 +58,36 @@ void GameRuntime::InitializePlatformSystems() {
     WeatherPresetManager::GetInstance().LoadPresets();
     LoadEffectPresetNames();
 
-    LifecycleTrace::Mark("startup-presets");
-    winApp = std::make_unique<WinApp>();
+    Engine::LifecycleTrace::Mark("startup-presets");
+    winApp = std::make_unique<Engine::WinApp>();
     winApp->Initialize();
 
-    dxCommon = std::make_unique<DirectXCommon>();
+    dxCommon = std::make_unique<Engine::DirectXCommon>();
     dxCommon->Initialize(winApp.get());
 
-    LifecycleTrace::Mark("startup-dx");
-    input = std::make_unique<Input>();
+    Engine::LifecycleTrace::Mark("startup-dx");
+    input = std::make_unique<Engine::Input>();
     input->Initialize(winApp.get());
 
-    srvManager = std::make_unique<SrvManager>();
-    srvManager->Initialize(dxCommon.get(), SrvManager::kMaxSRVCount);
+    srvManager = std::make_unique<Engine::SrvManager>();
+    srvManager->Initialize(dxCommon.get(), Engine::SrvManager::kMaxSRVCount);
 
-    textureManager = std::make_unique<TextureManager>();
+    textureManager = std::make_unique<Engine::TextureManager>();
     textureManager->Initialize(dxCommon.get(), srvManager.get());
 
-    spriteCommon = std::make_unique<SpriteCommon>();
+    spriteCommon = std::make_unique<Engine::SpriteCommon>();
     spriteCommon->SetTextureManager(textureManager.get());
     spriteCommon->Initialize(dxCommon.get());
 
-    object3dCommon = std::make_unique<Object3dCommon>();
+    object3dCommon = std::make_unique<Engine::Object3dCommon>();
     object3dCommon->SetTextureManager(textureManager.get());
     object3dCommon->Initialize(dxCommon.get());
 
-    LifecycleTrace::Mark("startup-draw-pipelines");
-    particleManager = std::make_unique<ParticleManager>();
+    Engine::LifecycleTrace::Mark("startup-draw-pipelines");
+    particleManager = std::make_unique<Engine::ParticleManager>();
     particleManager->Initialize(dxCommon.get(), textureManager.get());
 
-    LifecycleTrace::Mark("startup-particles");
+    Engine::LifecycleTrace::Mark("startup-particles");
 }
 
 // モデル、プレイヤー、カメラと初期ステージの状態を準備する。
@@ -95,13 +95,13 @@ void GameRuntime::InitializeWorldState() {
     stageSelect_ = std::make_unique<StageSelect>();
     stageSelect_->Initialize(object3dCommon.get(), input.get(), 0, false);
 
-    LifecycleTrace::Mark("startup-previews");
-    models.push_back(std::unique_ptr<Model>(
-        Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/block", "block.obj", textureManager.get())));
-    models.push_back(std::unique_ptr<Model>(
-        Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/axis", "axis.obj", textureManager.get())));
-    models.push_back(std::unique_ptr<Model>(
-        Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/player", "player.obj", textureManager.get())));
+    Engine::LifecycleTrace::Mark("startup-previews");
+    models.push_back(std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/block", "block.obj", textureManager.get())));
+    models.push_back(std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/axis", "axis.obj", textureManager.get())));
+    models.push_back(std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/player", "player.obj", textureManager.get())));
 
     blenderRuntimeLevel_.Initialize(object3dCommon.get(), dxCommon.get(), textureManager.get());
     const char *runtimeLevelPath = std::filesystem::exists("Resources/Levels/game_level.json")
@@ -110,20 +110,20 @@ void GameRuntime::InitializeWorldState() {
     strncpy_s(blenderLevelPath_.data(), blenderLevelPath_.size(), runtimeLevelPath, _TRUNCATE);
     // 外部レベルはエディターの読込操作で読み、タイトル用に先読みしない。
 
-    Object3d *debugFloor = CreateObject(models[0].get(), {-25.0f, 0.0f, 0.0f});
+    Engine::Object3d *debugFloor = CreateObject(models[0].get(), {-25.0f, 0.0f, 0.0f});
     debugFloor->SetScale({10.0f, 1.0f, 10.0f});
     debugFloor->SetEnvironmentCoefficient(debugObjectEnvironmentCoefficient_);
 
-    Object3d *debugAxisA = CreateObject(models[1].get(), {-23.0f, 0.0f, 0.0f});
+    Engine::Object3d *debugAxisA = CreateObject(models[1].get(), {-23.0f, 0.0f, 0.0f});
     debugAxisA->SetEnvironmentCoefficient(debugObjectEnvironmentCoefficient_);
 
-    Object3d *debugAxisB = CreateObject(models[1].get(), {-27.0f, 0.0f, 0.0f});
+    Engine::Object3d *debugAxisB = CreateObject(models[1].get(), {-27.0f, 0.0f, 0.0f});
     debugAxisB->SetEnvironmentCoefficient(debugObjectEnvironmentCoefficient_);
 
     uint32_t texHandle = textureManager->LoadTexture("Resources/Models/axis/uvChecker.png");
-    sprite = Sprite::Create(spriteCommon.get(), texHandle);
+    sprite = Engine::Sprite::Create(spriteCommon.get(), texHandle);
 
-    LifecycleTrace::Mark("startup-debug-level");
+    Engine::LifecycleTrace::Mark("startup-debug-level");
     bgmController_.Initialize();
 
     player_ = std::make_unique<Player>();
@@ -139,8 +139,8 @@ void GameRuntime::InitializeWorldState() {
     player_->SetPosition({0.0f, 1.5f, 0.0f});
     player_->SetExternalCollisionBoxes(nullptr);
 
-    LifecycleTrace::Mark("startup-player-audio");
-    camera = std::make_unique<Camera>();
+    Engine::LifecycleTrace::Mark("startup-player-audio");
+    camera = std::make_unique<Engine::Camera>();
 #ifndef NDEBUG
     camera->SetAspectRatio(1280.0f / 720.0f);
 #endif
@@ -175,14 +175,14 @@ void GameRuntime::InitializeWorldState() {
         effectPreviewShowGPUParticleSphere_ = false;
     }
 
-    LifecycleTrace::Mark("startup-stage-data");
+    Engine::LifecycleTrace::Mark("startup-stage-data");
 }
 
 // 空・影・地形描画と、操作成功時の通知先を接続する。
 void GameRuntime::InitializeWorldGraphics() {
-    skydomeModel_ = std::unique_ptr<Model>(
-        Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/skydome", "skydome.obj", textureManager.get()));
-    skydomeObject_ = Object3d::Create(object3dCommon.get(), skydomeModel_.get());
+    skydomeModel_ = std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/skydome", "skydome.obj", textureManager.get()));
+    skydomeObject_ = Engine::Object3d::Create(object3dCommon.get(), skydomeModel_.get());
     skydomeObject_->SetEnableLighting(false);
     skydomeObject_->SetScale({90.0f, 90.0f, 90.0f});
 
@@ -192,12 +192,12 @@ void GameRuntime::InitializeWorldGraphics() {
     skybox_->Initialize(object3dCommon.get(), skyboxTextureHandle_);
     skybox_->SetScale({50.0f, 50.0f, 50.0f});
 
-    LifecycleTrace::Mark("startup-sky");
+    Engine::LifecycleTrace::Mark("startup-sky");
     stageRenderer_ = std::make_unique<StageRenderer>();
     stageRenderer_->Initialize(object3dCommon.get());
     // 回廊の動きに合わせた発生通知を、共通パーティクル管理へ接続する。
     stageRenderer_->SetTurnFeedback(
-        [this](const Vector3 &position, const Vector3 &velocity, float strength, bool emitStones) {
+        [this](const Engine::Vector3 &position, const Engine::Vector3 &velocity, float strength, bool emitStones) {
             if (particleManager) {
                 particleManager->EmitStoneDebris(position, velocity, strength, emitStones);
             }
@@ -205,16 +205,16 @@ void GameRuntime::InitializeWorldGraphics() {
     stageRenderer_->SetBlockScale({1.0f, 1.0f, 1.0f});
     // タイトルでは初期ステージの描画オブジェクトを作らず、使用する画面まで待つ。
 
-    LifecycleTrace::Mark("startup-stage-renderer");
+    Engine::LifecycleTrace::Mark("startup-stage-renderer");
     mapCursor_ = std::make_unique<MapCursor>();
     mapCursor_->Initialize(object3dCommon.get());
     mapCursor_->SetIndex({0, 0, 0}, stageMap_);
     mapCursor_->SetScale({0.9f, 0.9f, 0.9f});
 
-    shadowMap_ = std::make_unique<ShadowMap>();
+    shadowMap_ = std::make_unique<Engine::ShadowMap>();
     shadowMap_->Initialize(dxCommon.get(), textureManager.get());
 
-    lightCamera_ = std::make_unique<LightCamera>();
+    lightCamera_ = std::make_unique<Engine::LightCamera>();
     lightCamera_->Initialize();
 
     InitializeBlockControllers();
@@ -226,8 +226,8 @@ void GameRuntime::InitializeWorldGraphics() {
             if (particleManager && player_) {
                 auto target = player_->GetPosition();
                 target.y += .8f;
-                particleManager->EmitAdventureEffect(undo ? ParticleManager::AdventureEffect::Undo
-                                                          : ParticleManager::AdventureEffect::Place,
+                particleManager->EmitAdventureEffect(undo ? Engine::ParticleManager::AdventureEffect::Undo
+                                                          : Engine::ParticleManager::AdventureEffect::Place,
                                                      position, target);
             }
         });
@@ -237,11 +237,11 @@ void GameRuntime::InitializeWorldGraphics() {
             buildStatus_ = event.undo ? 4 : 3;
             placementFeedbackUntil_ = std::chrono::steady_clock::now() + std::chrono::seconds(2);
         });
-    bubblePickupController_.SetCollectCallback([this](const Vector3 &position) {
+    bubblePickupController_.SetCollectCallback([this](const Engine::Vector3 &position) {
         if (particleManager && player_) {
             auto target = player_->GetPosition();
             target.y += .8f;
-            particleManager->EmitAdventureEffect(ParticleManager::AdventureEffect::Collect, position, target);
+            particleManager->EmitAdventureEffect(Engine::ParticleManager::AdventureEffect::Collect, position, target);
         }
     });
 
@@ -256,73 +256,73 @@ void GameRuntime::InitializeInterface() {
     blockInventoryUI_ = std::make_unique<BlockInventoryUI>();
     blockInventoryUI_->Initialize(dxCommon.get(), spriteCommon.get(), textureManager.get(), &blockInventory_);
 
-    LifecycleTrace::Mark("startup-gameplay-ui");
+    Engine::LifecycleTrace::Mark("startup-gameplay-ui");
     tutorialSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play.png"));
     tutorialSprite_->SetPosition({24, 651});
     tutorialSprite_->SetSize({1000, 40});
 
     placementTutorialSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place.png"));
     placementTutorialSprite_->SetPosition({24, 651});
     placementTutorialSprite_->SetSize({1200, 44});
 
-    inventoryTutorialSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/inventory-help.png"));
+    inventoryTutorialSprite_ = Engine::Sprite::Create(
+        spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/inventory-help.png"));
     inventoryTutorialSprite_->SetPosition({20, 20});
     inventoryTutorialSprite_->SetSize({1000, 120});
 
     controllerTutorialSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play-pad.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/play-pad.png"));
     controllerTutorialSprite_->SetPosition({24, 651});
     controllerTutorialSprite_->SetSize({1000, 40});
 
     controllerPlacementTutorialSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place-pad.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/place-pad.png"));
     controllerPlacementTutorialSprite_->SetPosition({24, 651});
     controllerPlacementTutorialSprite_->SetSize({1200, 44});
 
-    controllerInventoryTutorialSprite_ = Sprite::Create(
+    controllerInventoryTutorialSprite_ = Engine::Sprite::Create(
         spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/inventory-help-pad.png"));
     controllerInventoryTutorialSprite_->SetPosition({20, 20});
     controllerInventoryTutorialSprite_->SetSize({1000, 120});
 
     // ゲーム開始時の目的と、ステージ選択時の操作をSpriteで案内する。
     objectiveGuideTexture_ = textureManager->LoadTexture("Resources/UI/adventure/objective.png");
-    objectiveGuideSprite_ = Sprite::Create(spriteCommon.get(), objectiveGuideTexture_);
+    objectiveGuideSprite_ = Engine::Sprite::Create(spriteCommon.get(), objectiveGuideTexture_);
     objectiveGuideSprite_->SetPosition({320.0f, 165.0f});
     objectiveGuideSprite_->SetSize({640.0f, 72.0f});
     keyProgressSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/keys-0-0.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/keys-0-0.png"));
     keyProgressSprite_->SetPosition({24, 24});
     keyProgressSprite_->SetSize({244, 76});
 
     // 選択中の島を、軽く弾む金色の星で示す。
-    stageSelectAccentSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/selection-star.png"));
+    stageSelectAccentSprite_ = Engine::Sprite::Create(
+        spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/selection-star.png"));
     stageSelectAccentSprite_->SetAnchorPoint({.5f, .5f});
     stageSelectAccentSprite_->SetSize({40, 40});
     stageSelectAccentSprite_->SetPosition({28, 258});
     stageSelectAccentSprite_->Update();
 
     stageSelectGuideTexture_ = textureManager->LoadTexture("Resources/UI/adventure/select-0.png");
-    stageSelectGuideSprite_ = Sprite::Create(spriteCommon.get(), stageSelectGuideTexture_);
+    stageSelectGuideSprite_ = Engine::Sprite::Create(spriteCommon.get(), stageSelectGuideTexture_);
     stageSelectGuideSprite_->SetPosition({0, 0});
     stageSelectGuideSprite_->SetSize({1280, 720});
 
     stageSelectGuideXboxTexture_ = textureManager->LoadTexture("Resources/UI/adventure/select-0-pad.png");
-    stageSelectGuideXboxSprite_ = Sprite::Create(spriteCommon.get(), stageSelectGuideXboxTexture_);
+    stageSelectGuideXboxSprite_ = Engine::Sprite::Create(spriteCommon.get(), stageSelectGuideXboxTexture_);
     stageSelectGuideXboxSprite_->SetPosition({0, 0});
     stageSelectGuideXboxSprite_->SetSize({1280, 720});
 
     // ゴール到達後にステージ選択へ戻る操作を案内する。
     clearGuideTexture_ = textureManager->LoadTexture("Resources/Models/Journal/guide.png");
-    clearGuideSprite_ = Sprite::Create(spriteCommon.get(), clearGuideTexture_);
+    clearGuideSprite_ = Engine::Sprite::Create(spriteCommon.get(), clearGuideTexture_);
     clearGuideSprite_->SetPosition({0, 0});
     clearGuideSprite_->SetSize({1280, 720});
 
     clearGuideXboxTexture_ = textureManager->LoadTexture("Resources/Models/Journal/guide-pad.png");
-    clearGuideXboxSprite_ = Sprite::Create(spriteCommon.get(), clearGuideXboxTexture_);
+    clearGuideXboxSprite_ = Engine::Sprite::Create(spriteCommon.get(), clearGuideXboxTexture_);
     clearGuideXboxSprite_->SetPosition({0, 0});
     clearGuideXboxSprite_->SetSize({1280, 720});
 
@@ -343,39 +343,39 @@ void GameRuntime::InitializeInterface() {
         textureManager->LoadTexture(prefix + "-pad.png");
     }
     pauseKeyboardSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause.png"));
     pauseKeyboardSprite_->SetPosition({0.0f, 0.0f});
     pauseKeyboardSprite_->SetSize({1280.0f, 720.0f});
 
     pauseXboxSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause-pad.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/pause-pad.png"));
     pauseXboxSprite_->SetPosition({0.0f, 0.0f});
     pauseXboxSprite_->SetSize({1280.0f, 720.0f});
 
     starGetSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/star-get.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/star-get.png"));
     starGetSprite_->SetPosition({380.0f, 595.0f});
     starGetSprite_->SetSize({520.0f, 110.0f});
 
     goalDirectionSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/compass.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/compass.png"));
     goalDirectionSprite_->SetAnchorPoint({0.5f, 0.5f});
     goalDirectionSprite_->SetPosition({1220.0f, 620.0f});
     goalDirectionSprite_->SetSize({42.0f, 42.0f});
 
-    menuExitKeyboardSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/title-controls.png"));
+    menuExitKeyboardSprite_ = Engine::Sprite::Create(
+        spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/title-controls.png"));
     menuExitKeyboardSprite_->SetPosition({24.0f, 651.0f});
     menuExitKeyboardSprite_->SetSize({1000.0f, 44.0f});
 
-    menuExitXboxSprite_ = Sprite::Create(spriteCommon.get(),
-                                         textureManager->LoadTexture("Resources/UI/adventure/title-controls-pad.png"));
+    menuExitXboxSprite_ = Engine::Sprite::Create(
+        spriteCommon.get(), textureManager->LoadTexture("Resources/UI/adventure/title-controls-pad.png"));
     menuExitXboxSprite_->SetPosition({24.0f, 651.0f});
     menuExitXboxSprite_->SetSize({1000.0f, 44.0f});
 
     // 共通シーン遷移用の全画面暗転。白テクスチャへ黒色を乗算して使用する。
     sceneFadeSprite_ =
-        Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/inventory/white.png"));
+        Engine::Sprite::Create(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/inventory/white.png"));
     sceneFadeSprite_->SetPosition({0.0f, 0.0f});
     sceneFadeSprite_->SetSize({1280.0f, 720.0f});
     sceneFadeSprite_->SetColor({0.0f, 0.0f, 0.0f, 0.0f});
@@ -397,15 +397,15 @@ void GameRuntime::InitializeInterface() {
     startIntro_->Initialize(spriteCommon.get(), textureManager->LoadTexture("Resources/UI/arrival_cloud.png"),
                             textureManager->LoadTexture("Resources/UI/gameover/sparkle.png"), object3dCommon.get());
 
-    LifecycleTrace::Mark("startup-menu-ui");
+    Engine::LifecycleTrace::Mark("startup-menu-ui");
 }
 
 // モデルを持つ3Dオブジェクトを作り、初期位置を設定する。
-Object3d *GameRuntime::CreateObject(Model *model, const Vector3 &initialPosition) {
-    auto createdObject = Object3d::Create(object3dCommon.get(), model);
+Engine::Object3d *GameRuntime::CreateObject(Engine::Model *model, const Engine::Vector3 &initialPosition) {
+    auto createdObject = Engine::Object3d::Create(object3dCommon.get(), model);
     createdObject->SetPosition(initialPosition);
     createdObject->SetRotation({1.57f, 0.0f, 0.0f});
-    Object3d *createdObjectRawPtr = createdObject.get();
+    Engine::Object3d *createdObjectRawPtr = createdObject.get();
     objectList.push_back(std::move(createdObject));
     return createdObjectRawPtr;
 }
@@ -416,7 +416,7 @@ bool GameRuntime::ApplyRuntimePlayerSpawn() {
         return false;
     }
 
-    const Vector3 &spawn = blenderRuntimeLevel_.GetPlayerSpawn();
+    const Engine::Vector3 &spawn = blenderRuntimeLevel_.GetPlayerSpawn();
     player_->SetPosition(spawn);
     player_->SetRespawnPosition(spawn);
     return true;
@@ -509,7 +509,7 @@ void GameRuntime::UpdateBlenderLevelFileWatch() {
             blenderLevelChangeStableTime_ = 0.0f;
         }
         blenderLevelReloadPending_ = true;
-        blenderLevelChangeStableTime_ += SimulationTime::kFixedDeltaSeconds;
+        blenderLevelChangeStableTime_ += Engine::SimulationTime::kFixedDeltaSeconds;
     }
 
     // BlenderがJSONを書き終える前に開かないよう、更新時刻が安定してから確認を出す。
@@ -560,7 +560,8 @@ bool GameRuntime::IsRuntimeLevelVisible() const {
 }
 
 // 外部レベルのオブジェクトへ、カメラと光源の変換を渡す。
-void GameRuntime::UpdateRuntimeLevelObjects(const Matrix4x4 &view, const Matrix4x4 &proj, const Matrix4x4 &lightVP) {
+void GameRuntime::UpdateRuntimeLevelObjects(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &proj,
+                                            const Engine::Matrix4x4 &lightVP) {
     if (!IsRuntimeLevelVisible()) {
         return;
     }
@@ -576,7 +577,7 @@ void GameRuntime::DrawRuntimeLevelObjects() {
 }
 
 // 外部レベルの形状を、影の深度マップへ描画する。
-void GameRuntime::DrawRuntimeLevelShadows(const Matrix4x4 &lightVP) {
+void GameRuntime::DrawRuntimeLevelShadows(const Engine::Matrix4x4 &lightVP) {
     if (!IsRuntimeLevelVisible()) {
         return;
     }
@@ -598,9 +599,9 @@ void GameRuntime::EnsureTerrainInitialized() {
         return;
     }
 
-    terrainModel_ = std::unique_ptr<Model>(
-        Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/terrain", "terrain.obj", textureManager.get()));
-    terrainObject_ = Object3d::Create(object3dCommon.get(), terrainModel_.get());
+    terrainModel_ = std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon.get(), "Resources/Models/terrain", "terrain.obj", textureManager.get()));
+    terrainObject_ = Engine::Object3d::Create(object3dCommon.get(), terrainModel_.get());
     terrainObject_->SetPosition({0.0f, 0.0f, 0.0f});
     terrainObject_->SetScale({1.0f, 1.0f, 1.0f});
     terrainObject_->SetRotation({0.0f, 0.0f, 0.0f});
@@ -625,7 +626,7 @@ void GameRuntime::Finalize() {
         SetCursor(LoadCursor(nullptr, IDC_ARROW));
         ShowWindow(winApp->GetHwnd(), SW_HIDE);
     }
-    LifecycleTrace::Mark("window-hidden");
+    Engine::LifecycleTrace::Mark("window-hidden");
     if (dxCommon) {
         dxCommon->Recorder().Finish();
     }
@@ -634,24 +635,24 @@ void GameRuntime::Finalize() {
         dxCommon->WaitForGpu();
     }
 
-    LifecycleTrace::Mark("shutdown-gpu-idle");
+    Engine::LifecycleTrace::Mark("shutdown-gpu-idle");
     if (sceneManager_) {
         sceneManager_->Finalize(*this);
         sceneManager_ = nullptr;
     }
 
-    LifecycleTrace::Mark("shutdown-scenes");
+    Engine::LifecycleTrace::Mark("shutdown-scenes");
     bgmController_.Finalize();
     starGetPresentation_.Finalize();
 
-    LifecycleTrace::Mark("shutdown-audio");
+    Engine::LifecycleTrace::Mark("shutdown-audio");
     dxCommon->FinalizeImGui();
 
-    ModelManager::Finalize();
+    Engine::ModelManager::Finalize();
     objectList.clear();
     models.clear();
 
-    LifecycleTrace::Mark("shutdown-models");
+    Engine::LifecycleTrace::Mark("shutdown-models");
     if (gameplayUIManager_) {
         gameplayUIManager_->Finalize();
     }
@@ -661,7 +662,7 @@ void GameRuntime::Finalize() {
     }
     blockInventoryUI_.reset();
 
-    LifecycleTrace::Mark("shutdown-ui");
+    Engine::LifecycleTrace::Mark("shutdown-ui");
     player_.reset();
     terrainObject_.reset();
     terrainModel_.reset();
@@ -684,16 +685,16 @@ void GameRuntime::Finalize() {
     shadowMap_.reset();
     lightCamera_.reset();
 
-    LifecycleTrace::Mark("shutdown-world");
+    Engine::LifecycleTrace::Mark("shutdown-world");
     particleManager.reset();
     object3dCommon.reset();
     spriteCommon.reset();
-    LifecycleTrace::Mark("shutdown-pipelines");
+    Engine::LifecycleTrace::Mark("shutdown-pipelines");
     textureManager.reset();
     input.reset();
-    LifecycleTrace::Mark("shutdown-textures-input");
+    Engine::LifecycleTrace::Mark("shutdown-textures-input");
     dxCommon.reset();
-    LifecycleTrace::Mark("shutdown-dx");
+    Engine::LifecycleTrace::Mark("shutdown-dx");
     if (winApp) {
         winApp->Finalize();
     }

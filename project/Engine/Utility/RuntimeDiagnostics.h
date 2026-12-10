@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+namespace Engine {
 namespace RuntimeDiagnostics {
 // 例外・Direct3Dエラーだけをローカルへ残す。エラー処理中に動的メモリを確保しない。
 inline void Write(const char *source, const char *message) noexcept {
@@ -36,3 +37,5 @@ inline void Write(const char *source, const char *message) noexcept {
     ReleaseSRWLockExclusive(&lock);
 }
 }
+
+} // namespace Engine

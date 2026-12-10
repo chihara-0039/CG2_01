@@ -4,7 +4,8 @@
 #include "Logger.h"
 #include <cassert>
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // スキニング付きモデルの共有描画設定を準備し、初期値と必要なリソースを設定する。
 void SkinnedObjectCommon::Initialize(DirectXCommon *dxCommon) {
@@ -91,7 +92,7 @@ void SkinnedObjectCommon::CreateRootSignature() {
 
     // 0. マテリアル (PS b0)
     // 1. Transform (トランスフォーム)ationMatrix (VS b0)
-    // 2: DirectionalLight (PS b1)
+    // 2: SkinnedDirectionalLight (PS b1)
     // 3. Texture (テクスチャ) (PS t0)
     // 4. ShadowMap (シャドウマップ) (PS t1)
     D3D12_ROOT_PARAMETER rootParameters[6] = {};
@@ -252,7 +253,7 @@ void SkinnedObjectCommon::CreateShadowPipeline() {
 void SkinnedObjectCommon::CreateLightBuffer() {
     auto device = dxCommon_->GetDevice();
     auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(DirectionalLight) + 0xff) & ~0xff);
+    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(SkinnedDirectionalLight) + 0xff) & ~0xff);
 
     device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
                                     nullptr, IID_PPV_ARGS(&lightResource_));
@@ -398,3 +399,5 @@ void SkinnedObjectCommon::CreateInstancedShadowPipeline() {
         dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&instancedShadowPipelineState_));
     assert(SUCCEEDED(hr));
 }
+
+} // namespace Engine

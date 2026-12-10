@@ -27,7 +27,7 @@ bool FogExplorer::TryScan() {
     return true;
 }
 // 移動と経過時間に合わせて、探索の進み具合と表示用状態を更新する。
-void FogExplorer::Update(float seconds, const Vector3 &player, float cameraYaw, bool paused) {
+void FogExplorer::Update(float seconds, const Engine::Vector3 &player, float cameraYaw, bool paused) {
     origin_ = player;
     direction_ = {std::sin(cameraYaw), 0, std::cos(cameraYaw)};
     if (!paused) {
@@ -40,7 +40,7 @@ void FogExplorer::Update(float seconds, const Vector3 &player, float cameraYaw, 
     radius_ = 36 * Smooth(0, .9f, age_);
 }
 // 指定地点の周囲を探索済みにし、新しく晴れた霧の量を返す。
-float FogExplorer::RevealAt(const Vector3 &world) const {
+float FogExplorer::RevealAt(const Engine::Vector3 &world) const {
     if (!mode_) {
         return 0;
     }

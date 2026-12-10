@@ -11,6 +11,7 @@
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "xinput.lib")
 
+namespace Engine {
 struct MouseState {
     LONG x, y;       // 前フレームからのマウス移動量
     int wheel;       // ホイール回転量
@@ -104,3 +105,5 @@ class Input {
     BYTE key_[256] = {};
     BYTE keyPre_[256] = {}; // 1フレーム前のキー状態。トリガー判定に使う。
 };
+
+} // namespace Engine

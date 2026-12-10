@@ -6,8 +6,10 @@
 
 #include "MyMath.h"
 
+namespace Engine {
 class Input;
 class ParticleManager;
+}
 
 /// パーティクル／ストームのショーケース再生順序とUI状態を所有する。
 class EffectShowcaseController {
@@ -20,8 +22,9 @@ class EffectShowcaseController {
     void Reset();
 
     /// 入力と自動再生を更新する。ステージ選択へ戻る場合はtrueを返す。
-    bool Update(Input &input, ParticleManager *particles, const Vector3 &position, const LoadPreset &loadStorm,
-                const LoadPreset &loadHit, const SimpleAction &emitHit, const SimpleAction &refreshPresets);
+    bool Update(Engine::Input &input, Engine::ParticleManager *particles, const Engine::Vector3 &position,
+                const LoadPreset &loadStorm, const LoadPreset &loadHit, const SimpleAction &emitHit,
+                const SimpleAction &refreshPresets);
 
     /// ヒット発生時の一時ライトを開始し、毎フレーム減衰させる。
     void NotifyImpact();
@@ -37,7 +40,7 @@ class EffectShowcaseController {
 
   private:
     bool IsStormIndex(int index) const;
-    void SelectPreset(int index, bool play, ParticleManager *particles, const Vector3 &position,
+    void SelectPreset(int index, bool play, Engine::ParticleManager *particles, const Engine::Vector3 &position,
                       const LoadPreset &loadStorm, const LoadPreset &loadHit, const SimpleAction &emitHit);
 
     std::vector<std::string> presetNames_;

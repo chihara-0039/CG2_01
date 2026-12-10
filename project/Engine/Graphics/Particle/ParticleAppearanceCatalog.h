@@ -5,6 +5,7 @@
 #include <array>
 #include <optional>
 
+namespace Engine {
 namespace ParticleAppearance {
 struct ColorPair {
     Vector4 primary;
@@ -55,3 +56,5 @@ struct Settings {
     }
 };
 } // namespace ParticleAppearance
+
+} // namespace Engine

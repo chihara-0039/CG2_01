@@ -113,9 +113,9 @@ inline void AerialStates() {
 }
 // 編集カメラの各モード、GUI停止、復帰、ホイールとパッドの動作を確認する。
 inline void CameraStates() {
-    CameraControlFlow flow, other;
-    CameraControlPose pose{{0, 0, 0}, {0, 0, 0}, 10};
-    CameraControlInput input;
+    Engine::CameraControlFlow flow, other;
+    Engine::CameraControlPose pose{{0, 0, 0}, {0, 0, 0}, 10};
+    Engine::CameraControlInput input;
     input.middle = true;
     input.mouseX = 20;
     input.mouseY = 10;
@@ -150,7 +150,7 @@ inline void Run() {
     PlayerStates();
     CameraStates();
     static_assert(std::has_virtual_destructor_v<IPlayerState>);
-    static_assert(std::has_virtual_destructor_v<ICameraControlState>);
+    static_assert(std::has_virtual_destructor_v<Engine::ICameraControlState>);
     std::cout
         << "PASS: Engine camera states and Player action states own transitions and dispatch through base interfaces\n";
 }

@@ -132,7 +132,7 @@ class StageMap {
     void SetVisualStyle(const std::string &style) { visualStyle_ = style; }
 
     // 追加
-    void Update(float deltaTime, const Vector3 &playerPos);
+    void Update(float deltaTime, const Engine::Vector3 &playerPos);
 
     // 時間差ブロック用の経過時間操作メソッド
     void ResetTime() { accumulatedTime_ = 0.0f; }
@@ -243,20 +243,20 @@ class StageMap {
     const std::vector<EnemyRef> &GetEnemies() const { return enemies_; }
 
     // 環境設定（背景色、ライト）のゲッター・セッター
-    const Vector4 &GetClearColor() const { return clearColor_; }
-    void SetClearColor(const Vector4 &color) { clearColor_ = color; }
+    const Engine::Vector4 &GetClearColor() const { return clearColor_; }
+    void SetClearColor(const Engine::Vector4 &color) { clearColor_ = color; }
 
     // ライトの強さ、色、方向のゲッター・セッター
     float GetLightIntensity() const { return lightIntensity_; }
     void SetLightIntensity(float intensity) { lightIntensity_ = intensity; }
 
     // ライトの色のゲッター・セッター
-    const Vector3 &GetLightColor() const { return lightColor_; }
-    void SetLightColor(const Vector3 &color) { lightColor_ = color; }
+    const Engine::Vector3 &GetLightColor() const { return lightColor_; }
+    void SetLightColor(const Engine::Vector3 &color) { lightColor_ = color; }
 
     // ライトの方向のゲッター・セッター
-    const Vector3 &GetLightDirection() const { return lightDirection_; }
-    void SetLightDirection(const Vector3 &dir) { lightDirection_ = dir; }
+    const Engine::Vector3 &GetLightDirection() const { return lightDirection_; }
+    void SetLightDirection(const Engine::Vector3 &dir) { lightDirection_ = dir; }
 
     // 天候プリセット名のゲッター・セッター
     const std::string &GetWeatherPresetName() const { return weatherPresetName_; }
@@ -290,10 +290,10 @@ class StageMap {
     std::string visualStyle_ = "Auto";
     std::string loadedFileName_;
     std::vector<RotationRegion> rotationRegions_;
-    Vector4 clearColor_ = {0.1f, 0.25f, 0.5f, 1.0f}; // デフォルトの青背景
+    Engine::Vector4 clearColor_ = {0.1f, 0.25f, 0.5f, 1.0f}; // デフォルトの青背景
     float lightIntensity_ = 1.0f;
-    Vector3 lightColor_ = {0.9f, 0.9f, 0.9f};
-    Vector3 lightDirection_ = {0.5f, -1.0f, 0.5f};
+    Engine::Vector3 lightColor_ = {0.9f, 0.9f, 0.9f};
+    Engine::Vector3 lightDirection_ = {0.5f, -1.0f, 0.5f};
 
   private:
     int ToIndex(int x, int y, int z) const;

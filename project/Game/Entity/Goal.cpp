@@ -3,7 +3,7 @@
 #include <cmath>
 
 // プレイヤーとゴールの位置を比較し、到達範囲に入ったか判定する。
-bool Goal::Check(const Vector3 &pos, const Vector3 &radius, const StageMap &map) {
+bool Goal::Check(const Engine::Vector3 &pos, const Engine::Vector3 &radius, const StageMap &map) {
     // StageMap の整数座標はブロック中心。プレイヤーは足元基準のAABBとして、
     // 実際に重なっている全セルを調べる。角だけの点判定では、見た目では星に
     // 触れていても中心を取りこぼすことがあった。

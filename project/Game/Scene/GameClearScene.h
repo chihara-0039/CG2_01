@@ -36,14 +36,14 @@ class GameClearScene final : public BaseScene {
         Stamp,
         Count
     };
-    std::array<std::unique_ptr<Model>, Count> models_;
-    std::array<std::unique_ptr<Object3d>, Count> objects_;
-    Camera camera_;
+    std::array<std::unique_ptr<Engine::Model>, Count> models_;
+    std::array<std::unique_ptr<Engine::Object3d>, Count> objects_;
+    Engine::Camera camera_;
     // 本の専用カメラと深度で描き、背景花火とは独立して更新する。
-    std::unique_ptr<ParticleManager> stampParticles_;
-    Sound sound_;
-    Sound::SoundData pageSound_{}, stampSound_{};
-    static Sound::SoundData MakeSound(bool stamp);
+    std::unique_ptr<Engine::ParticleManager> stampParticles_;
+    Engine::Sound sound_;
+    Engine::Sound::SoundData pageSound_{}, stampSound_{};
+    static Engine::Sound::SoundData MakeSound(bool stamp);
     std::chrono::steady_clock::time_point lastUpdate_{};
     float elapsed_ = 0;
     JournalResult::Frame frame_{};

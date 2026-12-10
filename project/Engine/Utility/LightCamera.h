@@ -1,6 +1,7 @@
 #pragma once
 #include "MyMath.h"
 
+namespace Engine {
 /// <summary>
 /// 影を作るための「ライト視点カメラ」クラス。
 /// 平行光源（太陽光）は遠近感がないため、正投影(Orthographic)を使用します。
@@ -25,3 +26,5 @@ class LightCamera {
     // ステージ全体をカバーできるように 64.0f に設定
     float shadowRange_ = 64.0f;
 };
+
+} // namespace Engine

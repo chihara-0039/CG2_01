@@ -5,7 +5,7 @@
 #include <vector>
 
 // 空の背景を準備し、初期値と必要なリソースを設定する。
-void Skybox::Initialize(Object3dCommon *object3dCommon, uint32_t textureHandle) {
+void Skybox::Initialize(Engine::Object3dCommon *object3dCommon, uint32_t textureHandle) {
     assert(object3dCommon);
     object3dCommon_ = object3dCommon;
     textureHandle_ = textureHandle;
@@ -16,19 +16,19 @@ void Skybox::Initialize(Object3dCommon *object3dCommon, uint32_t textureHandle) 
     CreateMesh();
 
     // 2. 定数バッファ作成 (Transform)
-    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(TransformationMatrix) + 0xff) & ~0xff);
+    auto heapProps = Engine::GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = Engine::GraphicsHelpers::BufferDescription((sizeof(Engine::TransformationMatrix) + 0xff) & ~0xff);
 
     HRESULT hr =
         device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
                                         nullptr, IID_PPV_ARGS(&transformationResource_));
     assert(SUCCEEDED(hr));
     transformationResource_->Map(0, nullptr, (void **)&transformationData_);
-    transformationData_->WVP = Math::MakeIdentity4x4();
-    transformationData_->World = Math::MakeIdentity4x4();
+    transformationData_->WVP = Engine::Math::MakeIdentity4x4();
+    transformationData_->World = Engine::Math::MakeIdentity4x4();
 
     // 3. 定数バッファ作成 (Material)
-    resDesc.Width = (sizeof(Material) + 0xff) & ~0xff;
+    resDesc.Width = (sizeof(Engine::Material) + 0xff) & ~0xff;
     hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
                                          nullptr, IID_PPV_ARGS(&materialResource_));
     assert(SUCCEEDED(hr));
@@ -38,7 +38,7 @@ void Skybox::Initialize(Object3dCommon *object3dCommon, uint32_t textureHandle) 
     materialData_->shininess = 0.0f;
     materialData_->metallic = 0.0f;
     materialData_->emissive = 0.0f;
-    materialData_->uvTransform = Math::MakeIdentity4x4();
+    materialData_->uvTransform = Engine::Math::MakeIdentity4x4();
 
     // 4. PSO作成
     CreateGraphicsPipeline();
@@ -52,7 +52,7 @@ void Skybox::CreateMesh() {
     auto device = object3dCommon_->GetDxCommon()->GetDevice();
 
     struct Vertex {
-        Vector4 position;
+        Engine::Vector4 position;
     };
 
     // 24頂点 (6面 * 4頂点)
@@ -95,8 +95,8 @@ void Skybox::CreateMesh() {
     vertices[23].position = {1.0f, -1.0f, -1.0f, 1.0f};
 
     // 頂点バッファ作成
-    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-    auto resDesc = GraphicsHelpers::BufferDescription(sizeof(vertices));
+    auto heapProps = Engine::GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = Engine::GraphicsHelpers::BufferDescription(sizeof(vertices));
 
     HRESULT hr =
         device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
@@ -151,10 +151,11 @@ void Skybox::CreateGraphicsPipeline() {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}};
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
-    GraphicsHelpers::SetMeshShaders(psoDesc, object3dCommon_->GetRootSignature(),
-                                    {inputElementDescs, _countof(inputElementDescs)}, vsBlob.Get(), psBlob.Get());
+    Engine::GraphicsHelpers::SetMeshShaders(psoDesc, object3dCommon_->GetRootSignature(),
+                                            {inputElementDescs, _countof(inputElementDescs)}, vsBlob.Get(),
+                                            psBlob.Get());
 
-    GraphicsHelpers::SetSolidRasterizer(psoDesc, D3D12_CULL_MODE_NONE);
+    Engine::GraphicsHelpers::SetSolidRasterizer(psoDesc, D3D12_CULL_MODE_NONE);
 
     psoDesc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
@@ -175,14 +176,16 @@ void Skybox::CreateGraphicsPipeline() {
 
 // カメラと背景色を反映し、空を描くための変換定数を更新する。
 void Skybox::Update() {
-    Matrix4x4 worldMatrix = Math::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
-    Matrix4x4 wvpMatrix = Math::Multiply(worldMatrix, Math::Multiply(viewMatrix_, projectionMatrix_));
+    Engine::Matrix4x4 worldMatrix =
+        Engine::Math::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+    Engine::Matrix4x4 wvpMatrix =
+        Engine::Math::Multiply(worldMatrix, Engine::Math::Multiply(viewMatrix_, projectionMatrix_));
 
     transformationData_->WVP = wvpMatrix;
     transformationData_->World = worldMatrix;
 }
 
-void Skybox::Update(const Vector3 &cameraPosition) {
+void Skybox::Update(const Engine::Vector3 &cameraPosition) {
     transform_.translate = cameraPosition;
     Update();
 }
@@ -190,7 +193,7 @@ void Skybox::Update(const Vector3 &cameraPosition) {
 // 空の背景の表示対象を選び、描画コマンドを記録する。
 void Skybox::Draw() {
     auto commandList = object3dCommon_->GetDxCommon()->GetCommandList();
-    TextureManager *textureManager = object3dCommon_->GetTextureManager();
+    Engine::TextureManager *textureManager = object3dCommon_->GetTextureManager();
 
     if (!textureManager) {
         return;

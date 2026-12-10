@@ -10,6 +10,7 @@
 #include <filesystem>
 #include "json.hpp"
 
+namespace Engine {
 using json = nlohmann::json;
 namespace {
 json ToJson(const Vector3 &value) {
@@ -763,3 +764,5 @@ void SkinnedModel::PlayAnimation(const std::string &animationName) {
 void SkinnedModel::EvaluateAnimation(float time) {
     ApplyMotion(time);
 }
+
+} // namespace Engine

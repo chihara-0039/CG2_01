@@ -4,17 +4,19 @@
 #include <string>
 #include <vector>
 
+namespace Engine {
 class ParticleManager;
 struct Vector3;
+}
 
 // Stormエフェクトのプリセット一覧、選択状態、保存／読込を所有する。
 // 描画ループからファイルI/Oとエディタ状態を分離するためのController。
 class StormEffectEditorController {
   public:
     void Initialize();
-    bool Save(const std::string &name, const ParticleManager &particles);
-    bool Load(const std::string &name, ParticleManager &particles);
-    void Draw(ParticleManager &particles, const Vector3 &previewPosition);
+    bool Save(const std::string &name, const Engine::ParticleManager &particles);
+    bool Load(const std::string &name, Engine::ParticleManager &particles);
+    void Draw(Engine::ParticleManager &particles, const Engine::Vector3 &previewPosition);
 
     bool IsStormPreset(const std::string &name) const;
     void Select(int index);

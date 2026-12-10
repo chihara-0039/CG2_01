@@ -8,9 +8,9 @@ inline constexpr size_t MaxEdgeSources = 16;
 inline constexpr size_t MaxSurfaceSources = 48;
 
 // 候補全体から等間隔に採用し、偏りと発生数の増加を抑える。
-inline std::vector<Vector3> SampleEvenly(const std::vector<Vector3> &candidates, size_t maximum) {
+inline std::vector<Engine::Vector3> SampleEvenly(const std::vector<Engine::Vector3> &candidates, size_t maximum) {
     const size_t count = (std::min)(maximum, candidates.size());
-    std::vector<Vector3> sources;
+    std::vector<Engine::Vector3> sources;
     sources.reserve(count);
     for (size_t index = 0; index < count; ++index) {
         sources.push_back(candidates[index * candidates.size() / count]);
@@ -19,7 +19,7 @@ inline std::vector<Vector3> SampleEvenly(const std::vector<Vector3> &candidates,
 }
 
 // 実在する石の外縁だけから発生させる。空の島や長い回廊でも発生点は16個まで。
-inline std::vector<Vector3> FindEdges(const StageMap &map, const RotationRegion &region) {
+inline std::vector<Engine::Vector3> FindEdges(const StageMap &map, const RotationRegion &region) {
     std::vector<int> bottom(region.size * region.size, -1);
     for (int z = 0; z < region.size; ++z) {
         for (int x = 0; x < region.size; ++x) {
@@ -35,7 +35,7 @@ inline std::vector<Vector3> FindEdges(const StageMap &map, const RotationRegion 
     const auto filled = [&](int x, int z) {
         return x >= 0 && z >= 0 && x < region.size && z < region.size && bottom[z * region.size + x] >= 0;
     };
-    std::vector<Vector3> candidates;
+    std::vector<Engine::Vector3> candidates;
     for (int z = 0; z < region.size; ++z) {
         for (int x = 0; x < region.size; ++x) {
             if (!filled(x, z)) {
@@ -72,8 +72,8 @@ inline std::vector<Vector3> FindEdges(const StageMap &map, const RotationRegion 
     return SampleEvenly(candidates, MaxEdgeSources);
 }
 // 地形全体の露出面を拾い、床・柱・アーチの高さにも砂埃を分散する。
-inline std::vector<Vector3> FindSurfaces(const StageMap &map, const RotationRegion &region) {
-    std::vector<Vector3> candidates;
+inline std::vector<Engine::Vector3> FindSurfaces(const StageMap &map, const RotationRegion &region) {
+    std::vector<Engine::Vector3> candidates;
     constexpr int directions[][3] = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
     for (int z = region.z; z < region.z + region.size; ++z) {
         for (int x = region.x; x < region.x + region.size; ++x) {
@@ -94,5 +94,4 @@ inline std::vector<Vector3> FindSurfaces(const StageMap &map, const RotationRegi
     }
     return SampleEvenly(candidates, MaxSurfaceSources);
 }
-
 }

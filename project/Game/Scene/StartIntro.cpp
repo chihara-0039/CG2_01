@@ -5,23 +5,23 @@
 #include <cstring>
 
 // ステージ到着の演出を準備し、初期値と必要なリソースを設定する。
-void StartIntro::Initialize(SpriteCommon *common, uint32_t cloudTexture, uint32_t starTexture,
-                            Object3dCommon *objectCommon) {
+void StartIntro::Initialize(Engine::SpriteCommon *common, uint32_t cloudTexture, uint32_t starTexture,
+                            Engine::Object3dCommon *objectCommon) {
     for (auto &bar : bars_) {
-        bar = Sprite::Create(common, 0);
+        bar = Engine::Sprite::Create(common, 0);
     }
     for (auto &cloud : clouds_) {
-        cloud = Sprite::Create(common, cloudTexture);
+        cloud = Engine::Sprite::Create(common, cloudTexture);
         cloud->SetAnchorPoint({.5f, .5f});
     }
     for (auto &star : trailStars_) {
-        star = Sprite::Create(common, starTexture);
+        star = Engine::Sprite::Create(common, starTexture);
         star->SetAnchorPoint({.5f, .5f});
     }
-    launchCloudModel_ = Model::CreateFromOBJ(objectCommon->GetDxCommon(), "Resources/Models/Diorama", "cloud.obj",
-                                             objectCommon->GetTextureManager());
+    launchCloudModel_ = Engine::Model::CreateFromOBJ(objectCommon->GetDxCommon(), "Resources/Models/Diorama",
+                                                     "cloud.obj", objectCommon->GetTextureManager());
     for (auto &cloud : launchCloudObjects_) {
-        cloud = Object3d::Create(objectCommon, launchCloudModel_.get());
+        cloud = Engine::Object3d::Create(objectCommon, launchCloudModel_.get());
         cloud->SetColor({1, 1, 1, 1});
         cloud->SetShininess(.04f);
         cloud->SetMetallic(0);
@@ -32,8 +32,8 @@ void StartIntro::Initialize(SpriteCommon *common, uint32_t cloudTexture, uint32_
 }
 
 // 到着演出で使う短い音を、PCMのサンプル列として生成する。
-Sound::SoundData StartIntro::MakeTone(bool landing) {
-    Sound::SoundData data{};
+Engine::Sound::SoundData StartIntro::MakeTone(bool landing) {
+    Engine::Sound::SoundData data{};
     data.wfex.wFormatTag = WAVE_FORMAT_PCM;
     data.wfex.nChannels = 1;
     data.wfex.nSamplesPerSec = 44100;
@@ -52,8 +52,8 @@ Sound::SoundData StartIntro::MakeTone(bool landing) {
         const float white = static_cast<float>((noise >> 8) & 65535) / 32767.5f - 1;
         filtered += .045f * (white - filtered);
         phase += 6.28318530718 * (landing ? 95 * std::exp(-time * 9) : 180) / 44100;
-        const float envelope =
-            landing ? (std::min)(time / .008f, 1.0f) * std::exp(-time * 12) : std::sin(time / duration * Math::kPi);
+        const float envelope = landing ? (std::min)(time / .008f, 1.0f) * std::exp(-time * 12)
+                                       : std::sin(time / duration * Engine::Math::kPi);
         // 位相はdoubleで蓄積し、波形を音量計算へ渡す時点でfloatへ明示変換する。
         const float wave = static_cast<float>(std::sin(phase));
         const float value = landing ? .65f * wave + filtered : filtered;
@@ -64,8 +64,8 @@ Sound::SoundData StartIntro::MakeTone(bool landing) {
 }
 
 // 開始地点とカメラ姿勢を保存し、雲を抜ける到着演出を開始する。
-void StartIntro::Begin(Camera *camera, const Vector3 &center, float radius, const Vector3 &spawn,
-                       const Vector3 &spawnRotation) {
+void StartIntro::Begin(Engine::Camera *camera, const Engine::Vector3 &center, float radius,
+                       const Engine::Vector3 &spawn, const Engine::Vector3 &spawnRotation) {
     elapsed_ = 0;
     active_ = true;
     goPending_ = false;
@@ -89,7 +89,7 @@ void StartIntro::Begin(Camera *camera, const Vector3 &center, float radius, cons
 }
 
 // 到着時刻に合わせて飛行・雲・カメラを進め、通常プレイへ引き渡す。
-void StartIntro::Update(Camera *camera, bool visible) {
+void StartIntro::Update(Engine::Camera *camera, bool visible) {
     if (!active_) {
         return;
     }
@@ -127,7 +127,7 @@ void StartIntro::Update(Camera *camera, bool visible) {
 }
 
 // 到着演出を終了し、プレイ用のカメラと入力状態へ戻す。
-void StartIntro::Cancel(Camera *camera) {
+void StartIntro::Cancel(Engine::Camera *camera) {
     if (active_ && !frame_.landed && camera) {
         camera->SetPosition(gameCamera_.position);
         camera->SetRotation(gameCamera_.rotation);
@@ -160,7 +160,7 @@ void StartIntro::UpdateSprites() {
     }
     // Star streaks open outward during acceleration and disappear before landing.
     const float cruise = std::clamp(elapsed_ / StageArrival::kOrbitDuration, 0.0f, 1.0f);
-    const float speed = std::sin(cruise * Math::kPi);
+    const float speed = std::sin(cruise * Engine::Math::kPi);
     for (size_t i = 0; i < trailStars_.size(); ++i) {
         const float index = static_cast<float>(i), angle = index * 2.39996323f;
         const float phase = std::fmod(elapsed_ * .7f + index * .137f, 1.0f);
@@ -168,14 +168,14 @@ void StartIntro::UpdateSprites() {
             {640 + std::cos(angle) * (200 + phase * 570), 360 + std::sin(angle) * (120 + phase * 350)});
         const float size = 9 + phase * 18;
         trailStars_[i]->SetSize({size, size * (1 + 2 * speed)});
-        trailStars_[i]->SetRotation(angle - Math::kHalfPi);
+        trailStars_[i]->SetRotation(angle - Engine::Math::kHalfPi);
         trailStars_[i]->SetColor({.65f + .35f * (i % 2), .85f, 1, speed * (1 - phase)});
         trailStars_[i]->Update();
     }
     // 半透明の雲が左右へ流れ、奥のステージと手前のプレイヤーを開示する。
     const float spread = std::clamp((elapsed_ - .35f) / 2.1f, 0.0f, 1.0f);
     for (size_t i = 0; i < clouds_.size(); ++i) {
-        const float angle = static_cast<float>(i) * Math::kQuarterPi;
+        const float angle = static_cast<float>(i) * Engine::Math::kQuarterPi;
         clouds_[i]->SetPosition(
             {640 + std::cos(angle) * (120 + 1150 * spread), 360 + std::sin(angle) * (80 + 650 * spread)});
         clouds_[i]->SetSize({1050, 650});
@@ -214,13 +214,14 @@ int StartIntro::ConsumeFlightCloud() {
 }
 
 // 出発時の画面を覆う雲を、専用の表示設定で描く。
-void StartIntro::DrawLaunchCloud(const Matrix4x4 &view, const Matrix4x4 &projection, const Matrix4x4 &lightVP) {
+void StartIntro::DrawLaunchCloud(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection,
+                                 const Engine::Matrix4x4 &lightVP) {
     if (!active_ || elapsed_ >= 2.0f) {
         return;
     }
     const float fade = std::clamp((elapsed_ - 1.1f) / .9f, 0.0f, 1.0f);
     const float scale = 1 - fade * fade * (3 - 2 * fade);
-    const Vector3 offsets[] = {{0, .6f, 0}, {-1.8f, .1f, 0}, {1.8f, .25f, 0}, {0, .3f, -1.6f}, {0, .4f, 1.6f}};
+    const Engine::Vector3 offsets[] = {{0, .6f, 0}, {-1.8f, .1f, 0}, {1.8f, .25f, 0}, {0, .3f, -1.6f}, {0, .4f, 1.6f}};
     for (size_t i = 0; i < launchCloudObjects_.size(); ++i) {
         auto &cloud = launchCloudObjects_[i];
         const auto o = offsets[i];

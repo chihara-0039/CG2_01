@@ -4,6 +4,7 @@
 #include <dxgi1_6.h>
 #include <wrl.h>
 
+namespace Engine {
 // 終了時のDXGIデバッグ情報から、解放されていないGPU資源を報告する。
 D3DResourceLeakChecker::~D3DResourceLeakChecker() {
 
@@ -23,3 +24,5 @@ D3DResourceLeakChecker::~D3DResourceLeakChecker() {
         // ALLに含まれるAPPとD3D12を重複して走査しない。
     }
 }
+
+} // namespace Engine

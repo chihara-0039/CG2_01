@@ -2,6 +2,7 @@
 #include "MyMath.h"
 #include "../../../Resources/shaders/hlsl/ParticleShapeIds.hlsli"
 
+namespace Engine {
 namespace ParticleShape {
 inline constexpr float kCircle = PARTICLE_SHAPE_CIRCLE;
 inline constexpr float kStreak = PARTICLE_SHAPE_STREAK;
@@ -56,3 +57,5 @@ struct Particle {
     float lifeTime; // 時間(現在)
     float maxTime;  // (最大)
 };
+
+} // namespace Engine

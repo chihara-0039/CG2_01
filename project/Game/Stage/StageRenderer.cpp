@@ -36,7 +36,7 @@ StageRenderer::~StageRenderer() {
 }
 
 // ステージ描画で使うモデルと、インスタンシング用の共通バッファを初期化する。
-void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
+void StageRenderer::Initialize(Engine::Object3dCommon *object3dCommon) {
     assert(object3dCommon);
     object3dCommon_ = object3dCommon;
     char legacyPreview[2]{};
@@ -49,95 +49,96 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
                        legacyScan[0] == '1';
 
     // ブロック種別ごとに表示モデルを読み込む。StageMap のセル種別とここでのモデルが対応する。
-    groundModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/block", "block.obj",
-                                        object3dCommon_->GetTextureManager());
-
-    dioramaCloud_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden", "cloud.obj",
-                                         object3dCommon_->GetTextureManager());
-    collectibleKeyModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/Adventure", "key.obj",
+    groundModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/block", "block.obj",
                                                 object3dCommon_->GetTextureManager());
-    dioramaGrass_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden", "grass.obj",
-                                         object3dCommon_->GetTextureManager());
-    dioramaStone_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden", "stone.obj",
-                                         object3dCommon_->GetTextureManager());
-    dioramaBridge_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
-                                          "bridge.obj", object3dCommon_->GetTextureManager());
+
+    dioramaCloud_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
+                                                 "cloud.obj", object3dCommon_->GetTextureManager());
+    collectibleKeyModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/Adventure",
+                                                        "key.obj", object3dCommon_->GetTextureManager());
+    dioramaGrass_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
+                                                 "grass.obj", object3dCommon_->GetTextureManager());
+    dioramaStone_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
+                                                 "stone.obj", object3dCommon_->GetTextureManager());
+    dioramaBridge_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/DioramaGarden",
+                                                  "bridge.obj", object3dCommon_->GetTextureManager());
     // 全素材で同じアトラスを共有し、ブロックごとの画像読込を増やさない。
     for (size_t index = 0; index < TerrainMaterials::Catalog.size(); ++index) {
         terrainMaterialModels_[index] =
-            Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/TerrainPalette",
-                                 TerrainMaterials::Catalog[index].file, object3dCommon_->GetTextureManager());
+            Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/TerrainPalette",
+                                         TerrainMaterials::Catalog[index].file, object3dCommon_->GetTextureManager());
     }
     // 壁モデル。通常壁、Pブロック、ON/OFFブロックなど複数用途で使い回す。
-    wallModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                      object3dCommon_->GetTextureManager());
-    rotationPedestalModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/RotationPedestal",
-                                                  "pedestal.obj", object3dCommon_->GetTextureManager());
+    wallModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
+                                              object3dCommon_->GetTextureManager());
+    rotationPedestalModel_ =
+        Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/RotationPedestal",
+                                     "pedestal.obj", object3dCommon_->GetTextureManager());
 
     // はしごモデル設定
-    ladderModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/ladder", "ladder.obj",
-                                        object3dCommon_->GetTextureManager());
+    ladderModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/ladder", "ladder.obj",
+                                                object3dCommon_->GetTextureManager());
 
     // シャボン玉モデル設定
-    bubbleModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/soapBubbles",
-                                        "soapBubbles.obj", object3dCommon_->GetTextureManager());
+    bubbleModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/soapBubbles",
+                                                "soapBubbles.obj", object3dCommon_->GetTextureManager());
 
     // ゴールモデル設定
-    goalModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/star", "star.obj",
-                                      object3dCommon_->GetTextureManager());
+    goalModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/star", "star.obj",
+                                              object3dCommon_->GetTextureManager());
 
     // ドアモデル設定
-    doorModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/door", "door.obj",
-                                      object3dCommon_->GetTextureManager());
+    doorModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/door", "door.obj",
+                                              object3dCommon_->GetTextureManager());
 
     // Pスイッチモデル設定
-    pSwichModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/switch", "switch.obj",
-                                        object3dCommon_->GetTextureManager());
+    pSwichModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/switch", "switch.obj",
+                                                object3dCommon_->GetTextureManager());
 
     // Pブロックモデル設定
-    pBlockOnModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                          object3dCommon_->GetTextureManager());
+    pBlockOnModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
+                                                  object3dCommon_->GetTextureManager());
 
     // 崩れる足場
-    crumbleModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/CollapsedBlocks",
-                                         "CollapsedBlocks.obj", object3dCommon_->GetTextureManager());
+    crumbleModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/CollapsedBlocks",
+                                                 "CollapsedBlocks.obj", object3dCommon_->GetTextureManager());
     // 滑る足場
-    iceBlockModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/iceBlock", "iceBlock.obj",
-                                          object3dCommon_->GetTextureManager());
+    iceBlockModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/iceBlock",
+                                                  "iceBlock.obj", object3dCommon_->GetTextureManager());
     // 動く足場
-    movingFloorModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                             object3dCommon_->GetTextureManager());
+    movingFloorModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall",
+                                                     "wall.obj", object3dCommon_->GetTextureManager());
     // 鍵モデル設定
-    keyModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/key", "key.obj",
-                                     object3dCommon_->GetTextureManager());
+    keyModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/key", "key.obj",
+                                             object3dCommon_->GetTextureManager());
 
     // 鍵ブロックモデル設定
-    keyBlockModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                          object3dCommon_->GetTextureManager());
+    keyBlockModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
+                                                  object3dCommon_->GetTextureManager());
 
     // 中間地点モデル設定
-    checkpointModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/midpoint", "midpoint.obj",
-                                            object3dCommon_->GetTextureManager());
+    checkpointModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/midpoint",
+                                                    "midpoint.obj", object3dCommon_->GetTextureManager());
 
     // トゲモデル設定
-    spikeModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/spike", "spike.obj",
-                                       object3dCommon_->GetTextureManager());
+    spikeModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/spike", "spike.obj",
+                                               object3dCommon_->GetTextureManager());
 
     // ONブロックモデル
-    onBlockModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                         object3dCommon_->GetTextureManager());
+    onBlockModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
+                                                 object3dCommon_->GetTextureManager());
 
     //OFFブロックモデル
-    offBlockModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
-                                          object3dCommon_->GetTextureManager());
+    offBlockModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/wall", "wall.obj",
+                                                  object3dCommon_->GetTextureManager());
 
     // ONOFFスイッチモデル
-    onOffSwichModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/switch", "switch.obj",
-                                            object3dCommon_->GetTextureManager());
+    onOffSwichModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/switch",
+                                                    "switch.obj", object3dCommon_->GetTextureManager());
 
     // インスタンシング描画時に全インスタンスで共有する ViewProjection 定数バッファを作成する。
-    auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-    auto resDesc = GraphicsHelpers::BufferDescription((sizeof(ViewProjectionMatrix) + 0xff) & ~0xff);
+    auto heapProps = Engine::GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+    auto resDesc = Engine::GraphicsHelpers::BufferDescription((sizeof(ViewProjectionMatrix) + 0xff) & ~0xff);
 
     HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
@@ -149,7 +150,7 @@ void StageRenderer::Initialize(Object3dCommon *object3dCommon) {
 // ギミックの時間変化を、描画オブジェクトの位置・色・透明度へ反映する。
 void StageRenderer::UpdateEffect(const StageMap &stageMap) {
     if (legacyStageScan_) {
-        for (Object3d *obj : StageCrumblingFloorEffectUpdater::Apply(stageMap, isEditorMode_, objects_)) {
+        for (Engine::Object3d *obj : StageCrumblingFloorEffectUpdater::Apply(stageMap, isEditorMode_, objects_)) {
             MarkDirty(obj);
         }
         return;
@@ -233,7 +234,7 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
 
         // 3Dオブジェクトの作成
         for (int partIndex = 0; partIndex < partCount; ++partIndex) {
-            std::unique_ptr<Object3d> cloudPartObject = Object3d::Create(
+            std::unique_ptr<Engine::Object3d> cloudPartObject = Engine::Object3d::Create(
                 object3dCommon_, UsesDioramaStyle(stageMap) ? dioramaCloud_.get()
                                                             : bubbleModel_.get()); // 球体モデルを雲のパーツとして使用
             cloudPartObject->SetEnableLighting(true); // ライティングで立体感（ローポリ雲の綺麗な陰影）を出す
@@ -243,9 +244,9 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
             cloudPartObject->SetEmissive(0.25f);
 
             // 初期位置とスケール
-            Vector3 cloudPartPosition = {cloud.basePosition.x + cloud.localOffsets[partIndex].x,
-                                         cloud.basePosition.y + cloud.localOffsets[partIndex].y,
-                                         cloud.basePosition.z + cloud.localOffsets[partIndex].z};
+            Engine::Vector3 cloudPartPosition = {cloud.basePosition.x + cloud.localOffsets[partIndex].x,
+                                                 cloud.basePosition.y + cloud.localOffsets[partIndex].y,
+                                                 cloud.basePosition.z + cloud.localOffsets[partIndex].z};
             cloudPartObject->SetPosition(cloudPartPosition);
             cloudPartObject->SetScale(cloud.localScales[partIndex]);
 
@@ -262,7 +263,7 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
 // セルの種類と編集モードから、表示オブジェクトと更新対象の索引を構築する。
 void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
     // 所有中のモデルと更新先を一度だけ束ね、各セルは定義の番号で参照する。
-    const std::array<Model *, static_cast<size_t>(CellVisuals::ModelSource::Count)> models{
+    const std::array<Engine::Model *, static_cast<size_t>(CellVisuals::ModelSource::Count)> models{
         {nullptr, wallModel_.get(), ladderModel_.get(), bubbleModel_.get(), goalModel_.get(), doorModel_.get(),
          pSwichModel_.get(), pBlockOnModel_.get(), crumbleModel_.get(), iceBlockModel_.get(), movingFloorModel_.get(),
          keyModel_.get(), keyBlockModel_.get(), checkpointModel_.get(), spikeModel_.get(), onOffSwichModel_.get(),
@@ -270,21 +271,33 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
     using Tint = decltype(&StageRenderer::ApplyPartTint);
     static constexpr std::array<Tint, 5> tints{{nullptr, &StageRenderer::ApplyPartTint, &StageRenderer::ApplyBubbleTint,
                                                 &StageRenderer::ApplySwitchTint, &StageRenderer::ApplyKeyTint}};
-    using Register = void (*)(StageRenderer &, Object3d *, const Vector3 &, const Int3 &);
+    using Register = void (*)(StageRenderer &, Engine::Object3d *, const Engine::Vector3 &, const Int3 &);
     static constexpr std::array<Register, 9> registrations{{
         nullptr,
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.wallObjects_.push_back(o); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &) { r.goalObjects_.push_back(o); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pSwitchObjects_.push_back({o, s, i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &s, const Int3 &i) { r.pBlockObjects_.push_back({o, s, i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.timedBlockInstances_.push_back({o, i}); },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) {
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &) {
+            r.wallObjects_.push_back(o);
+        },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &) {
+            r.goalObjects_.push_back(o);
+        },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &s, const Int3 &i) {
+            r.pSwitchObjects_.push_back({o, s, i});
+        },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &s, const Int3 &i) {
+            r.pBlockObjects_.push_back({o, s, i});
+        },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &i) {
+            r.timedBlockInstances_.push_back({o, i});
+        },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &i) {
             r.crumblingFloorInstances_.push_back({o, i});
         },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) {
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &i) {
             r.movingFloorInstances_.push_back({o, i});
         },
-        [](StageRenderer &r, Object3d *o, const Vector3 &, const Int3 &i) { r.enemyInstances_.push_back({o, i}); },
+        [](StageRenderer &r, Engine::Object3d *o, const Engine::Vector3 &, const Int3 &i) {
+            r.enemyInstances_.push_back({o, i});
+        },
     }};
 
     // ステージマップの全セルを走査して、ブロックがある場所に対応するモデルのオブジェクトを生成していく
@@ -312,8 +325,9 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                 }
 
                 // ブロックがあるセルに対して、ブロックの種類に応じたモデルのオブジェクトを生成
-                Vector3 position = {// ステージマップのセルの位置をワールド座標に変換してオブジェクトの位置とする
-                                    static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
+                Engine::Vector3 position = {
+                    // ステージマップのセルの位置をワールド座標に変換してオブジェクトの位置とする
+                    static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
 
                 // ブロックの種類に応じて、対応するモデルを使ってオブジェクトを生成
                 if (RotationControlVisual::UsesPedestal(stageMap, {x, y, z})) {
@@ -333,12 +347,13 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
                 if (definition->alternate && cell->variant == definition->alternateVariant) {
                     source = *definition->alternate;
                 }
-                Model *model = source == CellVisuals::ModelSource::Terrain
-                                   ? ResolveTerrainModel(stageMap, *cell, {x, y, z})
-                                   : models[static_cast<size_t>(source)];
-                const Vector3 base = definition->relativeScale ? blockScale_ : Vector3{1, 1, 1};
-                const Vector3 scale{base.x * definition->scale, base.y * definition->scale, base.z * definition->scale};
-                const Vector3 rotation{0, definition->rotate ? cell->rotationY : 0, 0};
+                Engine::Model *model = source == CellVisuals::ModelSource::Terrain
+                                           ? ResolveTerrainModel(stageMap, *cell, {x, y, z})
+                                           : models[static_cast<size_t>(source)];
+                const Engine::Vector3 base = definition->relativeScale ? blockScale_ : Engine::Vector3{1, 1, 1};
+                const Engine::Vector3 scale{base.x * definition->scale, base.y * definition->scale,
+                                            base.z * definition->scale};
+                const Engine::Vector3 rotation{0, definition->rotate ? cell->rotationY : 0, 0};
                 auto *object =
                     CreateStageObject(model, position, scale, rotation, definition->material.value_or(cell->type));
                 if (!object) {
@@ -359,20 +374,20 @@ void StageRenderer::BuildCellVisuals(const StageMap &stageMap) {
 }
 
 // 複合パーツの登録色を優先し、旧配置用variantの色も対応表から適用する。
-void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object) {
     if (cell.variant >= 1 && cell.variant <= 5) {
         if (const auto *part = map.GetCustomPart(cell.variant)) {
             const bool miniatureBridge = cell.type == BlockType::Wall && UsesDioramaStyle(map) && cell.variant == 1 &&
                                          part->name == "RUIN-BRIDGE";
-            object.SetColor(miniatureBridge ? Vector4{1, 1, 1, 1}
-                                            : Vector4{part->colorR, part->colorG, part->colorB, 1});
+            object.SetColor(miniatureBridge ? Engine::Vector4{1, 1, 1, 1}
+                                            : Engine::Vector4{part->colorR, part->colorG, part->colorB, 1});
         }
         return;
     }
     struct VariantColor {
         BlockType type;
         int variant;
-        Vector4 color;
+        Engine::Vector4 color;
     };
     static constexpr std::array<VariantColor, 2> colors{
         {{BlockType::Wall, 6, {1, .4f, .4f, 1}}, {BlockType::Ladder, 7, {.4f, 1, .4f, 1}}}};
@@ -385,7 +400,7 @@ void StageRenderer::ApplyPartTint(const StageMap &map, const MapCell &cell, Obje
 }
 
 // シャボン玉はカスタムパーツの色、または中身の種類の色を使う。
-void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object) {
     const int id = UnpackBubbleCustomId(cell.variant);
     if (id >= 1 && id <= StageGrid::kCustomPartCount) {
         if (const auto *part = map.GetCustomPart(id)) {
@@ -393,9 +408,9 @@ void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Ob
         }
         return;
     }
-    static constexpr std::array<std::pair<BlockType, Vector4>, 2> colors{
+    static constexpr std::array<std::pair<BlockType, Engine::Vector4>, 2> colors{
         {{BlockType::Wall, {1, .5f, .5f, .95f}}, {BlockType::Ladder, {.5f, 1, .5f, .95f}}}};
-    Vector4 color{1, 1, 1, .95f};
+    Engine::Vector4 color{1, 1, 1, .95f};
     for (const auto &[type, value] : colors) {
         if (type == UnpackBubbleType(cell.variant)) {
             color = value;
@@ -406,16 +421,16 @@ void StageRenderer::ApplyBubbleTint(const StageMap &map, const MapCell &cell, Ob
 }
 
 // 初回生成にも更新時と同じスイッチ配色を使う。
-void StageRenderer::ApplySwitchTint(const StageMap &map, const MapCell &cell, Object3d &object) {
+void StageRenderer::ApplySwitchTint(const StageMap &map, const MapCell &cell, Engine::Object3d &object) {
     if (const auto color = SwitchColors::Get(cell.type, map.IsOnState(), cell.isSolid)) {
         object.SetColor(*color);
     }
 }
 
 // 収集鍵と旧ギミック鍵で異なる色・発光だけを選び、設定手順を共有する。
-void StageRenderer::ApplyKeyTint(const StageMap &, const MapCell &cell, Object3d &object) {
+void StageRenderer::ApplyKeyTint(const StageMap &, const MapCell &cell, Engine::Object3d &object) {
     struct Appearance {
-        Vector4 color;
+        Engine::Vector4 color;
         float emissive;
     };
     static constexpr std::array<Appearance, 2> colors{{{{.60f, .80f, 1, 1}, .02f}, {{1, .78f, .25f, 1}, .12f}}};
@@ -440,7 +455,7 @@ size_t StageRenderer::GetIndividualInstanceBufferCount() const {
 }
 
 // 使用中のオブジェクトにだけ、現在のカメラ行列を渡す。
-void StageRenderer::SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection) {
+void StageRenderer::SetCamera(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection) {
     // 全てのオブジェクトに対して、カメラのビュー行列とプロジェクション行列を設定する
     for (size_t i = 0; i < activeObjectCount_; ++i) {
         objects_[i]->SetCamera(view, projection);
@@ -456,7 +471,7 @@ void StageRenderer::SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection
 }
 
 // 全てのオブジェクトの更新処理を呼び出す
-void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
+void StageRenderer::Update(const StageMap &stageMap, const Engine::Matrix4x4 &lightVP) {
     lastLightVP_ = lightVP;
 
     // -------------------------------------------------------------
@@ -492,13 +507,13 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
         const MapCell *cell = stageMap.GetCell(instance.cellIndex.x, instance.cellIndex.y, instance.cellIndex.z);
         // セルが存在し、かつ動く床のセルである場合のみ位置を更新
         if (cell && cell->type == BlockType::MovingFloor) {
-            Vector3 basePosition = {static_cast<float>(instance.cellIndex.x) * blockScale_.x,
-                                    static_cast<float>(instance.cellIndex.y) * blockScale_.y,
-                                    static_cast<float>(instance.cellIndex.z) * blockScale_.z};
+            Engine::Vector3 basePosition = {static_cast<float>(instance.cellIndex.x) * blockScale_.x,
+                                            static_cast<float>(instance.cellIndex.y) * blockScale_.y,
+                                            static_cast<float>(instance.cellIndex.z) * blockScale_.z};
 
-            Vector3 newPosition = {basePosition.x + (cell->currentOffsetX * blockScale_.x),
-                                   basePosition.y + (cell->currentOffsetY * blockScale_.y),
-                                   basePosition.z + (cell->currentOffsetZ * blockScale_.z)};
+            Engine::Vector3 newPosition = {basePosition.x + (cell->currentOffsetX * blockScale_.x),
+                                           basePosition.y + (cell->currentOffsetY * blockScale_.y),
+                                           basePosition.z + (cell->currentOffsetZ * blockScale_.z)};
 
             instance.object->SetPosition(newPosition);
             instance.object->Update(lightVP); // 動く床のみ行列を更新
@@ -513,13 +528,13 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
         // セルが存在し、かつ敵のセルである場合のみ位置を更新
         if (cell && (cell->type == BlockType::EnemyWalker || cell->type == BlockType::EnemyFlyer ||
                      cell->type == BlockType::EnemyChaser)) {
-            Vector3 basePosition = {static_cast<float>(instance.cellIndex.x) * blockScale_.x,
-                                    static_cast<float>(instance.cellIndex.y) * blockScale_.y,
-                                    static_cast<float>(instance.cellIndex.z) * blockScale_.z};
+            Engine::Vector3 basePosition = {static_cast<float>(instance.cellIndex.x) * blockScale_.x,
+                                            static_cast<float>(instance.cellIndex.y) * blockScale_.y,
+                                            static_cast<float>(instance.cellIndex.z) * blockScale_.z};
 
-            Vector3 newPosition = {basePosition.x + (cell->currentOffsetX * blockScale_.x),
-                                   basePosition.y + (cell->currentOffsetY * blockScale_.y),
-                                   basePosition.z + (cell->currentOffsetZ * blockScale_.z)};
+            Engine::Vector3 newPosition = {basePosition.x + (cell->currentOffsetX * blockScale_.x),
+                                           basePosition.y + (cell->currentOffsetY * blockScale_.y),
+                                           basePosition.z + (cell->currentOffsetZ * blockScale_.z)};
 
             instance.object->SetPosition(newPosition);
             instance.object->Update(lightVP);
@@ -552,7 +567,7 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
     }
 
     // 雲の更新
-    float dt = SimulationTime::kFixedDeltaSeconds;
+    float dt = Engine::SimulationTime::kFixedDeltaSeconds;
     int mapWidth = stageMap.GetWidth();
     float scaleX = blockScale_.x;
     float rightLimit = mapWidth * scaleX + 50.0f;
@@ -575,9 +590,9 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
 
         // 各パーツ（球体）の位置を更新
         for (size_t i = 0; i < cloud.objects.size(); ++i) {
-            Vector3 partPos = {cloud.basePosition.x + cloud.localOffsets[i].x,
-                               cloud.basePosition.y + cloud.localOffsets[i].y + offsetY,
-                               cloud.basePosition.z + cloud.localOffsets[i].z};
+            Engine::Vector3 partPos = {cloud.basePosition.x + cloud.localOffsets[i].x,
+                                       cloud.basePosition.y + cloud.localOffsets[i].y + offsetY,
+                                       cloud.basePosition.z + cloud.localOffsets[i].z};
             cloud.objects[i]->SetPosition(partPos);
 
             // 雲の色を完全に白に設定 (陰影のみライティングで反映される)
@@ -598,7 +613,7 @@ void StageRenderer::Update(const StageMap &stageMap, const Matrix4x4 &lightVP) {
 }
 
 // 全てのオブジェクトの影描画処理を呼び出す
-void StageRenderer::DrawShadow(const Matrix4x4 &lightVP) {
+void StageRenderer::DrawShadow(const Engine::Matrix4x4 &lightVP) {
     auto commandList = object3dCommon_->GetDxCommon()->GetCommandList();
     if (!commandList) {
         return;
@@ -618,9 +633,9 @@ void StageRenderer::DrawShadow(const Matrix4x4 &lightVP) {
 
     // ビュー行列とプロジェクション行列を取得して定数バッファに設定
     if (firstGroup && !firstGroup->instances.empty() && viewProjectionData_) {
-        Object3d *firstObj = firstGroup->instances.front().object;
+        Engine::Object3d *firstObj = firstGroup->instances.front().object;
         viewProjectionData_->viewProjection =
-            Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
+            Engine::Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
         viewProjectionData_->lightViewProjection = lightVP;
     }
 
@@ -681,9 +696,9 @@ void StageRenderer::DrawTransparent() {
 
     // ビュー行列とプロジェクション行列を取得して定数バッファに設定
     if (firstGroup && !firstGroup->instances.empty() && viewProjectionData_) {
-        Object3d *firstObj = firstGroup->instances.front().object;
+        Engine::Object3d *firstObj = firstGroup->instances.front().object;
         viewProjectionData_->viewProjection =
-            Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
+            Engine::Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
         viewProjectionData_->lightViewProjection = lastLightVP_;
     }
 
@@ -753,9 +768,9 @@ void StageRenderer::Draw() {
     }
 
     if (firstGroup && !firstGroup->instances.empty() && viewProjectionData_) {
-        Object3d *firstObj = firstGroup->instances.front().object;
+        Engine::Object3d *firstObj = firstGroup->instances.front().object;
         viewProjectionData_->viewProjection =
-            Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
+            Engine::Math::Multiply(firstObj->GetViewMatrix(), firstObj->GetProjectionMatrix());
         viewProjectionData_->lightViewProjection = lastLightVP_;
     }
 
@@ -806,7 +821,7 @@ void StageRenderer::Draw() {
 }
 
 // 指定したモデルのインスタンス描画用バッファを取得、または必要に応じて作成する
-ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT numInstances, bool preview,
+ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Engine::Model *model, UINT numInstances, bool preview,
                                                           bool transparent) {
     auto &cache = preview ? previewInstancedBuffers_ : transparent ? transparentInstancedBuffers_ : instancedBuffers_;
     auto &info = cache[model];
@@ -815,8 +830,8 @@ ID3D12Resource *StageRenderer::GetOrCreateInstancedBuffer(Model *model, UINT num
         info.maxInstances = numInstances + 64;
 
         // D3D12_HEAP_PROPERTIES と D3D12_RESOURCE_DESC を使ってバッファを作成
-        auto heapProps = GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-        auto resDesc = GraphicsHelpers::BufferDescription(sizeof(InstanceData) * info.maxInstances);
+        auto heapProps = Engine::GraphicsHelpers::HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+        auto resDesc = Engine::GraphicsHelpers::BufferDescription(sizeof(InstanceData) * info.maxInstances);
 
         // 既存のバッファがある場合は解放する
         HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
@@ -868,7 +883,7 @@ void StageRenderer::Clear() {
 // ON/OFF切り替えの結果を、対応ブロックの見た目へ反映する。
 void StageRenderer::ApplyOnOffVisualState(const StageMap &stageMap) {
     if (legacyStageScan_) {
-        for (Object3d *obj : StageOnOffVisualController::Apply(stageMap, objects_)) {
+        for (Engine::Object3d *obj : StageOnOffVisualController::Apply(stageMap, objects_)) {
             MarkDirty(obj);
         }
         return;
@@ -917,11 +932,12 @@ void StageRenderer::ClearPlacementPreview() {
 }
 
 // 指定したモデルと位置・スケール・回転を使ってオブジェクトを生成し、リストに追加して返す
-Object3d *StageRenderer::CreateStageObject(Model *model, const Vector3 &position, const Vector3 &scale,
-                                           const Vector3 &rotation, BlockType type) {
-    Object3d *obj = nullptr;
+Engine::Object3d *StageRenderer::CreateStageObject(Engine::Model *model, const Engine::Vector3 &position,
+                                                   const Engine::Vector3 &scale, const Engine::Vector3 &rotation,
+                                                   BlockType type) {
+    Engine::Object3d *obj = nullptr;
     if (activeObjectCount_ >= objects_.size()) {
-        auto newObj = std::make_unique<Object3d>();
+        auto newObj = std::make_unique<Engine::Object3d>();
         newObj->InitializeForInstancing(object3dCommon_);
         obj = newObj.get();
         objects_.push_back(std::move(newObj));
@@ -957,13 +973,13 @@ Object3d *StageRenderer::CreateStageObject(Model *model, const Vector3 &position
     if (type == BlockType::OnOffSwitch || type == BlockType::OnBlock || type == BlockType::OffBlock) {
         onOffVisualObjects_.push_back({type, obj});
     }
-    obj->Update(Math::MakeIdentity4x4());
+    obj->Update(Engine::Math::MakeIdentity4x4());
     return obj;
 }
 
 // PSwitchのON/OFF状態に応じて、PSwitchとPBlockの見た目を更新する
 void StageRenderer::ApplyPSwitchVisualState(const StageMap &stageMap) {
-    for (Object3d *obj : StagePSwitchVisualController::Apply(stageMap, pSwitchObjects_, pBlockObjects_)) {
+    for (Engine::Object3d *obj : StagePSwitchVisualController::Apply(stageMap, pSwitchObjects_, pBlockObjects_)) {
         MarkDirty(obj);
     }
 }
@@ -972,17 +988,17 @@ void StageRenderer::ApplyPSwitchVisualState(const StageMap &stageMap) {
 void StageRenderer::BuildRenderGroups() {
     renderGroups_.clear();
     objectToInstanceMap_.clear();
-    std::unordered_map<Model *, size_t> modelToGroupIndex;
+    std::unordered_map<Engine::Model *, size_t> modelToGroupIndex;
 
     // 各オブジェクトをモデルごとにグループ化
     for (size_t i = 0; i < activeObjectCount_; ++i) {
-        Object3d *obj = objects_[i].get();
+        Engine::Object3d *obj = objects_[i].get();
         if (!obj || !obj->GetModel()) {
             continue;
         }
 
         // モデルごとにグループ化するためのマップを使用
-        Model *model = obj->GetModel();
+        Engine::Model *model = obj->GetModel();
         auto it = modelToGroupIndex.find(model);
         size_t groupIndex = 0;
 
@@ -1021,9 +1037,9 @@ void StageRenderer::BuildRenderGroups() {
         HRESULT hr = group.buffer->Map(0, nullptr, (void **)&dataBegin);
         if (SUCCEEDED(hr)) {
             for (UINT i = 0; i < numInstances; ++i) {
-                Object3d *obj = group.instances[i].object;
+                Engine::Object3d *obj = group.instances[i].object;
                 const auto &tf = obj->GetTransform();
-                group.instanceData[i].world = Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
+                group.instanceData[i].world = Engine::Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
 
                 const auto &mat = obj->GetMaterial();
                 group.instanceData[i].color = mat.color;
@@ -1042,17 +1058,17 @@ void StageRenderer::BuildRenderGroups() {
 // --- 高速インスタンシング用：プレビュー用レンダーグループの構築 ---
 void StageRenderer::BuildPreviewRenderGroups() {
     previewRenderGroups_.clear();
-    std::unordered_map<Model *, size_t> modelToGroupIndex;
+    std::unordered_map<Engine::Model *, size_t> modelToGroupIndex;
 
     // 各プレビューオブジェクトをモデルごとにグループ化
     for (size_t i = 0; i < previewObjects_.size(); ++i) {
-        Object3d *obj = previewObjects_[i].get();
+        Engine::Object3d *obj = previewObjects_[i].get();
         if (!obj || !obj->GetModel()) {
             continue;
         }
 
         // モデルごとにグループ化するためのマップを使用
-        Model *model = obj->GetModel();
+        Engine::Model *model = obj->GetModel();
         auto it = modelToGroupIndex.find(model);
         size_t groupIndex = 0;
         // モデルがまだグループ化されていない場合、新しいグループを作成
@@ -1090,9 +1106,9 @@ void StageRenderer::BuildPreviewRenderGroups() {
         // 転送が成功した場合、各インスタンスのデータをコピー
         if (SUCCEEDED(hr)) {
             for (UINT i = 0; i < numInstances; ++i) {
-                Object3d *obj = group.instances[i].object;
+                Engine::Object3d *obj = group.instances[i].object;
                 const auto &tf = obj->GetTransform();
-                group.instanceData[i].world = Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
+                group.instanceData[i].world = Engine::Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
 
                 // マテリアル情報もコピー
                 const auto &mat = obj->GetMaterial();
@@ -1119,7 +1135,8 @@ void StageRenderer::SetGoalVisual(GoalVisualState state) {
     }
     goalVisual_ = state;
     for (auto *obj : goalObjects_) {
-        obj->SetColor(state == GoalVisualState::Locked ? Vector4{.42f, .53f, .58f, 1} : Vector4{1, .9f, .48f, 1});
+        obj->SetColor(state == GoalVisualState::Locked ? Engine::Vector4{.42f, .53f, .58f, 1}
+                                                       : Engine::Vector4{1, .9f, .48f, 1});
         obj->SetEmissive(state == GoalVisualState::Locked ? 0.0f : .28f);
         const float size = state == GoalVisualState::Reached ? kCollectedGoalScale : kVisibleGoalScale;
         obj->SetScale({blockScale_.x * size, blockScale_.y * size, blockScale_.z * size});
@@ -1128,7 +1145,7 @@ void StageRenderer::SetGoalVisual(GoalVisualState state) {
 }
 
 // 地形が変わった範囲を記録し、必要な部分の再構築を要求する。
-void StageRenderer::MarkDirty(Object3d *obj) {
+void StageRenderer::MarkDirty(Engine::Object3d *obj) {
     auto it = objectToInstanceMap_.find(obj);
     if (it != objectToInstanceMap_.end()) {
         size_t groupIdx = it->second.first;
@@ -1138,7 +1155,7 @@ void StageRenderer::MarkDirty(Object3d *obj) {
         // 範囲チェックをしてからキャッシュデータを更新
         if (instIdx < group.instanceData.size()) {
             const auto &tf = obj->GetTransform();
-            group.instanceData[instIdx].world = Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
+            group.instanceData[instIdx].world = Engine::Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
 
             // マテリアル情報も更新
             const auto &mat = obj->GetMaterial();
@@ -1159,8 +1176,8 @@ void StageRenderer::RebuildTransparencyGroups() {
     objectToInstanceMap_.clear();
 
     // オブジェクトをモデルごとにグループ化するラムダ関数
-    auto AddToGroups = [&](std::vector<RenderGroup> &groups, Object3d *obj, size_t index) {
-        Model *model = obj->GetModel();
+    auto AddToGroups = [&](std::vector<RenderGroup> &groups, Engine::Object3d *obj, size_t index) {
+        Engine::Model *model = obj->GetModel();
 
         // 既存のグループを検索
         RenderGroup *targetGroup = nullptr;
@@ -1203,7 +1220,7 @@ void StageRenderer::RebuildTransparencyGroups() {
     };
 
     // MovingFloorオブジェクトかどうかを判定するラムダ関数
-    auto IsMovingFloorObject = [&](Object3d *obj) {
+    auto IsMovingFloorObject = [&](Engine::Object3d *obj) {
         for (const auto &instance : movingFloorInstances_) {
             if (instance.object == obj) {
                 return true;
@@ -1214,7 +1231,7 @@ void StageRenderer::RebuildTransparencyGroups() {
 
     // 全てのオブジェクトを走査して、透明か不透明かでグループ分けする
     for (size_t i = 0; i < activeObjectCount_; ++i) {
-        Object3d *obj = objects_[i].get();
+        Engine::Object3d *obj = objects_[i].get();
         if (!obj || !obj->GetModel()) {
             continue;
         }
@@ -1255,11 +1272,11 @@ void StageRenderer::RebuildTransparencyGroups() {
             // 転送が成功した場合、各インスタンスのデータをコピー
             if (SUCCEEDED(hr)) {
                 for (UINT i = 0; i < numInstances; ++i) {
-                    Object3d *obj = group.instances[i].object;
+                    Engine::Object3d *obj = group.instances[i].object;
                     const auto &tf = obj->GetTransform();
                     const auto &mat = obj->GetMaterial();
 
-                    group.instanceData[i].world = Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
+                    group.instanceData[i].world = Engine::Math::MakeAffineMatrix(tf.scale, tf.rotate, tf.translate);
                     group.instanceData[i].color = mat.color;
                     group.instanceData[i].shininess = mat.shininess;
                     group.instanceData[i].metallic = mat.metallic;
@@ -1279,8 +1296,8 @@ void StageRenderer::RebuildTransparencyGroups() {
 }
 
 // 壁の透明化処理を更新する
-void StageRenderer::UpdateWallTransparency(const Vector3 &cameraPos, const Vector3 &playerPos, bool enableTransparency,
-                                           float transparencyAlpha, int currentStageIndex) {
+void StageRenderer::UpdateWallTransparency(const Engine::Vector3 &cameraPos, const Engine::Vector3 &playerPos,
+                                           bool enableTransparency, float transparencyAlpha, int currentStageIndex) {
     // 壁の透明化処理を適用する
     StageWallTransparencyController::Apply(wallObjects_, cameraPos, playerPos, enableTransparency, transparencyAlpha,
                                            currentStageIndex);
@@ -1288,9 +1305,9 @@ void StageRenderer::UpdateWallTransparency(const Vector3 &cameraPos, const Vecto
 }
 
 // 雲の透明化処理を更新する
-void StageRenderer::UpdateCloudTransparency(const Vector3 &cameraPos, const Vector3 &playerPos) {
+void StageRenderer::UpdateCloudTransparency(const Engine::Vector3 &cameraPos, const Engine::Vector3 &playerPos) {
     // カメラから自機への視線ベクトルを計算
-    Vector3 viewLine = {playerPos.x - cameraPos.x, playerPos.y - cameraPos.y, playerPos.z - cameraPos.z};
+    Engine::Vector3 viewLine = {playerPos.x - cameraPos.x, playerPos.y - cameraPos.y, playerPos.z - cameraPos.z};
 
     // 視線ベクトルの長さの二乗を計算
     float lineLenSq = viewLine.x * viewLine.x + viewLine.y * viewLine.y + viewLine.z * viewLine.z;
@@ -1303,7 +1320,7 @@ void StageRenderer::UpdateCloudTransparency(const Vector3 &cameraPos, const Vect
     // 雲のリストを走査して、視線に近い雲を透明化する
     for (auto &cloud : clouds_) {
         for (size_t i = 0; i < cloud.objects.size(); ++i) {
-            Object3d *obj = cloud.objects[i].get();
+            Engine::Object3d *obj = cloud.objects[i].get();
 
             // 雲オブジェクトが存在しない場合はスキップ
             if (!obj) {
@@ -1311,9 +1328,10 @@ void StageRenderer::UpdateCloudTransparency(const Vector3 &cameraPos, const Vect
             }
 
             // 雲の位置を取得
-            Vector3 cloudPos = obj->GetPosition();
+            Engine::Vector3 cloudPos = obj->GetPosition();
 
-            Vector3 cameraToCloud = {cloudPos.x - cameraPos.x, cloudPos.y - cameraPos.y, cloudPos.z - cameraPos.z};
+            Engine::Vector3 cameraToCloud = {cloudPos.x - cameraPos.x, cloudPos.y - cameraPos.y,
+                                             cloudPos.z - cameraPos.z};
 
             // カメラ→自機の線分上のどの位置に雲が近いか
             float t = (cameraToCloud.x * viewLine.x + cameraToCloud.y * viewLine.y + cameraToCloud.z * viewLine.z) /
@@ -1326,8 +1344,8 @@ void StageRenderer::UpdateCloudTransparency(const Vector3 &cameraPos, const Vect
             }
 
             // 視線上の最近接点を計算
-            Vector3 closestPoint = {cameraPos.x + viewLine.x * t, cameraPos.y + viewLine.y * t,
-                                    cameraPos.z + viewLine.z * t};
+            Engine::Vector3 closestPoint = {cameraPos.x + viewLine.x * t, cameraPos.y + viewLine.y * t,
+                                            cameraPos.z + viewLine.z * t};
 
             float dx = cloudPos.x - closestPoint.x;
             float dy = cloudPos.y - closestPoint.y;
@@ -1368,7 +1386,7 @@ void StageRenderer::BeginRegionTurn(const StageMap &map, const RotationRegion &r
     AdvanceRegionTurn(0, lastLightVP_);
 }
 // インスタンス描画と影の両方へ、同じ回転途中の行列を渡す。
-void StageRenderer::AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP) {
+void StageRenderer::AdvanceRegionTurn(float deltaTime, const Engine::Matrix4x4 &lightVP) {
     turnMotion_.Advance(deltaTime);
     UpdateTurnFeedback(deltaTime);
     for (const auto &entry : turningObjects_) {
@@ -1386,9 +1404,10 @@ void StageRenderer::AdvanceRegionTurn(float deltaTime, const Matrix4x4 &lightVP)
 // 外縁は砂埃と落石、地形の表面は砂埃だけを発生させる。
 void StageRenderer::PrepareTurnEmitters(const StageMap &map, const RotationRegion &region) {
     turnEmitters_.clear();
-    const auto addSources = [&](const std::vector<Vector3> &sources, bool emitStones) {
+    const auto addSources = [&](const std::vector<Engine::Vector3> &sources, bool emitStones) {
         for (const auto &source : sources) {
-            const Vector3 position{source.x * blockScale_.x, source.y * blockScale_.y, source.z * blockScale_.z};
+            const Engine::Vector3 position{source.x * blockScale_.x, source.y * blockScale_.y,
+                                           source.z * blockScale_.z};
             turnEmitters_.push_back({position, emitStones});
         }
     };
@@ -1419,7 +1438,7 @@ void StageRenderer::EmitTurnFeedback(float strength) {
     if (!turnFeedback_) {
         return;
     }
-    constexpr float quarterTurn = Math::kHalfPi;
+    constexpr float quarterTurn = Engine::Math::kHalfPi;
     constexpr float outwardSpeed = .8f;
     constexpr float inheritedRotation = .06f;
     const float duration = turnMotion_.TotalDuration();
@@ -1427,19 +1446,21 @@ void StageRenderer::EmitTurnFeedback(float strength) {
     const float direction = turnReverse_ ? -1.f : 1.f;
     const float angularSpeed = direction * quarterTurn * 6 * progress * (1 - progress) / duration;
     for (const auto &emitter : turnEmitters_) {
-        const Transform target{{1, 1, 1}, {0, 0, 0}, emitter.position};
+        const Engine::Transform target{{1, 1, 1}, {0, 0, 0}, emitter.position};
         const auto position = turnMotion_.Sample(target, turnPivot_).translate;
         const float offsetX = position.x - turnPivot_.x;
         const float offsetZ = position.z - turnPivot_.z;
         const float radius = (std::max)(1.f, std::hypot(offsetX, offsetZ));
-        const Vector3 velocity{offsetX / radius * outwardSpeed - offsetZ * angularSpeed * inheritedRotation, -.2f,
-                               offsetZ / radius * outwardSpeed + offsetX * angularSpeed * inheritedRotation};
+        const Engine::Vector3 velocity{offsetX / radius * outwardSpeed - offsetZ * angularSpeed * inheritedRotation,
+                                       -.2f,
+                                       offsetZ / radius * outwardSpeed + offsetX * angularSpeed * inheritedRotation};
         turnFeedback_(position, velocity, strength, emitter.emitStones);
     }
 }
 
 // 床・壁の素材を一箇所で解決し、従来の草地や橋の指定との互換性を保つ。
-Model *StageRenderer::ResolveTerrainModel(const StageMap &map, const MapCell &cell, const Int3 &position) const {
+Engine::Model *StageRenderer::ResolveTerrainModel(const StageMap &map, const MapCell &cell,
+                                                  const Int3 &position) const {
     const int materialIndex = TerrainMaterials::Index(cell.variant);
     if (materialIndex >= 0) {
         return terrainMaterialModels_[materialIndex].get();

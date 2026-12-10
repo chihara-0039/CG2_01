@@ -189,7 +189,7 @@ void StageMap::Initialize(int width, int height, int depth) {
 }
 
 // 移動床・敵・崩れる床など、セルに属するギミックの時間と状態を進める。
-void StageMap::Update(float deltaTime, const Vector3 &playerPos) {
+void StageMap::Update(float deltaTime, const Engine::Vector3 &playerPos) {
     // ステージ全体で共有する経過時間。時間制ブロックなどの周期演出に使う。
     accumulatedTime_ += deltaTime;
 

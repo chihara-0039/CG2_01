@@ -19,7 +19,8 @@
 #include "externals/imgui/imgui_impl_win32.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 
-using namespace Microsoft::WRL;
+namespace Engine {
+using Microsoft::WRL::ComPtr;
 
 // 保持するGPU資源と参照を解放する。
 DirectXCommon::~DirectXCommon() {
@@ -958,3 +959,5 @@ void DirectXCommon::FinalizeImGui() {
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
 }
+
+} // namespace Engine

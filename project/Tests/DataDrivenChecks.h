@@ -101,24 +101,24 @@ inline void VerifyDataDrivenBlocks() {
 // 描画リソースを作らずに、全シェーダーと定数スロットの登録・不正IDの処理を確認する。
 inline void VerifyDataDrivenGraphicsDefinitions() {
     std::set<std::wstring> shaders;
-    for (const auto &effect : PostEffects::Catalog) {
+    for (const auto &effect : Engine::PostEffects::Catalog) {
         assert(effect.constantSlot < 6 && effect.name[0]);
         assert(std::filesystem::exists(std::filesystem::path("project") / effect.shader));
         assert(shaders.insert(effect.shader).second);
     }
-    assert(PostEffects::Get(3).constantSlot == 1 && PostEffects::Get(8).constantSlot == 2);
-    assert(PostEffects::Get(8).usesDepth && !PostEffects::Get(7).usesDepth);
-    assert(PostEffects::Get(9).constantSlot == 3 && PostEffects::Get(10).constantSlot == 4);
-    assert(PostEffects::Get(11).constantSlot == 5 && PostEffects::Get(12).constantSlot == 0);
-    assert(PostEffects::Index(-1) == 0 && PostEffects::Index(13) == 0 &&
-           PostEffects::Index(std::numeric_limits<int>::max()) == 0);
+    assert(Engine::PostEffects::Get(3).constantSlot == 1 && Engine::PostEffects::Get(8).constantSlot == 2);
+    assert(Engine::PostEffects::Get(8).usesDepth && !Engine::PostEffects::Get(7).usesDepth);
+    assert(Engine::PostEffects::Get(9).constantSlot == 3 && Engine::PostEffects::Get(10).constantSlot == 4);
+    assert(Engine::PostEffects::Get(11).constantSlot == 5 && Engine::PostEffects::Get(12).constantSlot == 0);
+    assert(Engine::PostEffects::Index(-1) == 0 && Engine::PostEffects::Index(13) == 0 &&
+           Engine::PostEffects::Index(std::numeric_limits<int>::max()) == 0);
     assert(GameplayCameraPresets::Get(0).angle == 5.55f && GameplayCameraPresets::Get(1).wallAlpha == .5f);
     assert(GameplayCameraPresets::Get(7).distance == .6f);
     const auto &large = GameplayCameraPresets::Get(8);
     assert(large.unit == GameplayCameraPresets::DistanceUnit::World && large.distance == 22 && large.height == 16);
     assert(GameplayCameraPresets::Get(-1).fov == .5f && GameplayCameraPresets::Get(100).distance == 2);
-    assert(ParticleAppearance::ForSurface(ContactSurface::Snow).lift == 1.4f);
-    assert(ParticleAppearance::ForSurface(ContactSurface::Stone).color.w == .34f);
-    assert(ParticleAppearance::ForSurface(static_cast<ContactSurface>(-1)).color.x == .62f);
+    assert(Engine::ParticleAppearance::ForSurface(Engine::ContactSurface::Snow).lift == 1.4f);
+    assert(Engine::ParticleAppearance::ForSurface(Engine::ContactSurface::Stone).color.w == .34f);
+    assert(Engine::ParticleAppearance::ForSurface(static_cast<Engine::ContactSurface>(-1)).color.x == .62f);
     std::cout << "PASS: 13 shader registrations and root slots, six camera presets and surface appearance retain valid defaults\n";
 }

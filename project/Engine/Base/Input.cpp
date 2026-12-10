@@ -7,6 +7,7 @@
 #include <limits>
 #include <iterator>
 
+namespace Engine {
 namespace {
 constexpr BYTE kDirectInputPressed = 0x80;
 constexpr int kAsyncKeyPressed = 0x8000;
@@ -309,3 +310,5 @@ void Input::FinishCameraMouseLookFrame() {
     cameraMouseActive_ = cameraMouseActive_ && cameraMouseRequested_;
     cameraMouseRequested_ = false;
 }
+
+} // namespace Engine

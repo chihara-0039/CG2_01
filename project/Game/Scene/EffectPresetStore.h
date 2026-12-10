@@ -16,7 +16,7 @@ class EffectPresetStore {
 
     // ヒット/斬撃系エフェクトの保存単位。
     struct HitPreset {
-        ParticleManager::HitEffectSettings settings{};
+        Engine::ParticleManager::HitEffectSettings settings{};
         bool showGpuSphere = true;
         bool mirrorSlash = false;
         bool includeInShowcase = true;
@@ -26,7 +26,7 @@ class EffectPresetStore {
 
     // 雨・嵐など継続発生するエフェクトの保存単位。
     struct StormPreset {
-        ParticleManager::StormEffectSettings settings{};
+        Engine::ParticleManager::StormEffectSettings settings{};
         bool includeInShowcase = true;
     };
 

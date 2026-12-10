@@ -1,5 +1,6 @@
 #pragma once
 
+namespace Engine {
 // 粒子更新の軌道・拡縮・回転。発生レシピとは独立して調整する。
 struct ParticleMotionTuning {
     float accentGravity = .25f;          // 演出粒の落下係数（m/s^2）
@@ -34,3 +35,5 @@ struct ParticleMotionTuning {
     float fireworkRemainingSize = .075f; // 花火の寿命に応じたサイズ（m）
 };
 inline constexpr ParticleMotionTuning kDefaultParticleMotionTuning{};
+
+} // namespace Engine

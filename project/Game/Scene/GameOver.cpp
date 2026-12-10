@@ -7,9 +7,9 @@
 #include <cstring>
 
 // 失敗と再挑戦の演出を準備し、初期値と必要なリソースを設定する。
-void GameOver::Initialize(SpriteCommon *common, const std::array<uint32_t, 9> &textures) {
+void GameOver::Initialize(Engine::SpriteCommon *common, const std::array<uint32_t, 9> &textures) {
     const auto make = [common](uint32_t texture) {
-        auto sprite = Sprite::Create(common, texture);
+        auto sprite = Engine::Sprite::Create(common, texture);
         return sprite;
     };
     for (auto &strip : iris_) {
@@ -41,8 +41,8 @@ void GameOver::Initialize(SpriteCommon *common, const std::array<uint32_t, 9> &t
     confirmSound_ = MakeSound(3);
 }
 // 演出の用途に合わせたPCM波形を生成し、再生用の音声データへまとめる。
-Sound::SoundData GameOver::MakeSound(int kind) {
-    Sound::SoundData data{};
+Engine::Sound::SoundData GameOver::MakeSound(int kind) {
+    Engine::Sound::SoundData data{};
     data.wfex.wFormatTag = WAVE_FORMAT_PCM;
     data.wfex.nChannels = 1;
     data.wfex.nSamplesPerSec = 44100;
@@ -68,7 +68,7 @@ Sound::SoundData GameOver::MakeSound(int kind) {
         phase += 6.28318530718 * note / 44100;
         const float sine = static_cast<float>(std::sin(phase));
         const float harmonic = static_cast<float>(std::sin(phase * 2.002));
-        const float thud = std::sin(time * 95.0f * Math::kTwoPi) * std::exp(-time * 24);
+        const float thud = std::sin(time * 95.0f * Engine::Math::kTwoPi) * std::exp(-time * 24);
         const float envelope = (std::min)(time / .009f, 1.0f) * (1 - t) * (1 - t);
         const float wave = kind == 0 ? sine * .24f + thud * .25f : sine * .3f + harmonic * .09f;
         const int16_t sample = static_cast<int16_t>(wave * envelope * 16000);
@@ -77,7 +77,8 @@ Sound::SoundData GameOver::MakeSound(int kind) {
     return data;
 }
 // 失敗時の位置・姿勢・カメラを保存し、再挑戦の演出を開始する。
-void GameOver::Begin(Camera *camera, const Vector3 &position, const Vector3 &rotation, bool fall, float fallVelocity) {
+void GameOver::Begin(Engine::Camera *camera, const Engine::Vector3 &position, const Engine::Vector3 &rotation,
+                     bool fall, float fallVelocity) {
     initialPosition_ = position_ = position;
     initialRotation_ = rotation_ = rotation;
     cameraPosition_ = camera->GetPosition();
@@ -97,7 +98,8 @@ void GameOver::Begin(Camera *camera, const Vector3 &position, const Vector3 &rot
     UpdateSprites();
 }
 // 失敗演出を進め、再挑戦・選択画面への移動・入力解禁の状態を更新する。
-GameOver::Action GameOver::Update(Camera *camera, const Input &input, bool visible, ParticleManager *particles) {
+GameOver::Action GameOver::Update(Engine::Camera *camera, const Engine::Input &input, bool visible,
+                                  Engine::ParticleManager *particles) {
     if (!flow_.Active()) {
         return Action::None;
     }
@@ -122,7 +124,7 @@ GameOver::Action GameOver::Update(Camera *camera, const Input &input, bool visib
     if (fall_ && particles && flow_.Elapsed() < 1.6f) {
         trailTimer_ -= delta;
         if (trailTimer_ <= 0) {
-            particles->EmitSceneEffect(ParticleManager::SceneEffect::FallTrail,
+            particles->EmitSceneEffect(Engine::ParticleManager::SceneEffect::FallTrail,
                                        {position_.x, position_.y + .5f, position_.z});
             trailTimer_ = .07f;
         }
@@ -212,8 +214,8 @@ void GameOver::UpdateSprites() {
         letters_[i]->SetColor({1, 1, 1, visible ? letter.alpha : 0});
         letters_[i]->Update();
     }
-    const Vector2 positions[] = {{640, 220}, {640, 320}, {640, 425}, {640, 505}, {640, 628}};
-    const Vector2 sizes[] = {{900, 150}, {800, 65}, {600, 70}, {600, 70}, {900, 56}};
+    const Engine::Vector2 positions[] = {{640, 220}, {640, 320}, {640, 425}, {640, 505}, {640, 628}};
+    const Engine::Vector2 sizes[] = {{900, 150}, {800, 65}, {600, 70}, {600, 70}, {900, 56}};
     for (size_t i = 0; i < labels_.size(); ++i) {
         const float slide = i == 2 ? 18 * (1 - alpha) : i == 3 ? 30 * (1 - alpha) : 0;
         labels_[i]->SetPosition({positions[i].x, positions[i].y + slide});
@@ -232,7 +234,7 @@ void GameOver::UpdateSprites() {
         const float index = static_cast<float>(i);
         const float angle = index * 2.39996323f;
         const bool menu = time >= 1.95f;
-        const float distance = (45 + static_cast<float>(i % 5) * 22) * std::sin(burst * Math::kPi);
+        const float distance = (45 + static_cast<float>(i % 5) * 22) * std::sin(burst * Engine::Math::kPi);
         const float x = menu ? 85 + std::fmod(index * 173 + time * 3, 1110.0f) : 640 + std::cos(angle) * distance;
         const float y = menu ? 70 + std::fmod(index * 97 + time * 2, 580.0f)
                              : 350 + std::sin(angle) * distance * .45f + 220 * burst * burst;
@@ -269,7 +271,7 @@ void GameOver::Draw() {
     }
 }
 // 中断前のカメラへ戻し、失敗演出と効果音を停止する。
-void GameOver::Cancel(Camera *camera) {
+void GameOver::Cancel(Engine::Camera *camera) {
     if (flow_.Active() && !flow_.Revealing() && camera) {
         camera->SetPosition(cameraPosition_);
         camera->SetRotation(cameraRotation_);

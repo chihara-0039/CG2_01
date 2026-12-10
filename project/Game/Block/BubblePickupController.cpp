@@ -21,7 +21,7 @@ void BubblePickupController::Initialize(StageMap *stageMap, StageRenderer *stage
     for (int y = 0; y < stageMap_->GetHeight(); ++y) {
         for (int z = 0; z < stageMap_->GetDepth(); ++z) {
             for (int x = 0; x < stageMap_->GetWidth(); ++x) {
-                const const MapCell *cell = stageMap_->GetCell(x, y, z);
+                const MapCell *cell = stageMap_->GetCell(x, y, z);
                 if (cell != nullptr && cell->type == BlockType::BubblePickup) {
                     ++totalPickupCount_;
                 }
@@ -30,12 +30,12 @@ void BubblePickupController::Initialize(StageMap *stageMap, StageRenderer *stage
     }
 }
 
-void BubblePickupController::SetCollectCallback(std::function<void(const Vector3 &)> callback) {
+void BubblePickupController::SetCollectCallback(std::function<void(const Engine::Vector3 &)> callback) {
     collectCallback_ = std::move(callback);
 }
 
 // プレイヤー周囲のセルを調べ、接触したシャボン玉の中身を在庫へ移す。
-void BubblePickupController::Update(const Vector3 &playerPosition) {
+void BubblePickupController::Update(const Engine::Vector3 &playerPosition) {
     if (!stageMap_ || !stageRenderer_ || !inventory_) {
         return;
     }
@@ -56,7 +56,7 @@ void BubblePickupController::Update(const Vector3 &playerPosition) {
 }
 
 // ワールド座標を、対応するステージのセル番号へ変換する。
-Int3 BubblePickupController::ToGridIndex(const Vector3 &position) const {
+Int3 BubblePickupController::ToGridIndex(const Engine::Vector3 &position) const {
     Int3 index{};
 
     // x/z は四捨五入気味にする

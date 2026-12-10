@@ -8,12 +8,12 @@
 class IslandTurnCameraMotion {
   public:
     struct Pose {
-        Vector3 position;
-        Vector3 rotation;
+        Engine::Vector3 position;
+        Engine::Vector3 rotation;
         float fov;
     };
     // プレイ時の向きを保ったまま、島の中心を見渡す撮影位置を求める。
-    void Begin(const Pose &source, const Vector3 &focus, int regionSize) {
+    void Begin(const Pose &source, const Engine::Vector3 &focus, int regionSize) {
         source_ = source;
         active_ = regionSize >= 21;
         float x = source.position.x - focus.x, z = source.position.z - focus.z;
@@ -41,8 +41,8 @@ class IslandTurnCameraMotion {
         float weight = std::clamp((std::min)(progress, 1 - progress) / .25f, 0.f, 1.f);
         weight = weight * weight * (3 - 2 * weight);
         const auto lerp = [weight](float from, float to) { return from + (to - from) * weight; };
-        const float yaw =
-            source_.rotation.y + std::remainder(overview_.rotation.y - source_.rotation.y, Math::kTwoPi) * weight;
+        const float yaw = source_.rotation.y +
+                          std::remainder(overview_.rotation.y - source_.rotation.y, Engine::Math::kTwoPi) * weight;
         return {{lerp(source_.position.x, overview_.position.x), lerp(source_.position.y, overview_.position.y),
                  lerp(source_.position.z, overview_.position.z)},
                 {lerp(source_.rotation.x, overview_.rotation.x), yaw, lerp(source_.rotation.z, 0)},

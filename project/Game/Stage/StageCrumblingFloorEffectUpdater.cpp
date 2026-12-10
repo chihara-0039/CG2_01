@@ -4,11 +4,11 @@
 #include "StageMap.h"
 
 // 崩れる床の進行状態を描画オブジェクトに反映する。
-std::vector<Object3d *> StageCrumblingFloorEffectUpdater::Apply(const StageMap &stageMap, bool isEditorMode,
-                                                                const std::vector<std::unique_ptr<Object3d>> &objects) {
+std::vector<Engine::Object3d *> StageCrumblingFloorEffectUpdater::Apply(
+    const StageMap &stageMap, bool isEditorMode, const std::vector<std::unique_ptr<Engine::Object3d>> &objects) {
 
     // 変更があったオブジェクトのポインタを返す。
-    std::vector<Object3d *> dirtyObjects;
+    std::vector<Engine::Object3d *> dirtyObjects;
     size_t objIndex = 0;
 
     // objectsはStageRenderer::BuildFromStageMapと同じセル走査順で作られている前提。
@@ -30,7 +30,7 @@ std::vector<Object3d *> StageCrumblingFloorEffectUpdater::Apply(const StageMap &
                     return dirtyObjects;
                 }
 
-                Object3d *obj = objects[objIndex].get();
+                Engine::Object3d *obj = objects[objIndex].get();
                 if (cell->type == BlockType::CrumblingFloor) {
                     // 崩れる床の進行状態はMapCell側の色成分と透明度で表現する。
                     obj->SetColor({1.0f, cell->colorG, cell->colorB, cell->opacity});

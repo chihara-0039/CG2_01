@@ -26,8 +26,8 @@ class StageEditorController {
     /// <summary>
     /// エディタモードにおける毎フレームの更新処理（キー入力、配置・削除判定など）を行います。
     /// </summary>
-    void Update(Input *input, StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
-                LightCamera *lightCamera, Player *player, Camera *camera);
+    void Update(Engine::Input *input, StageMap &stageMap, StageRenderer *stageRenderer, MapCursor *mapCursor,
+                Engine::LightCamera *lightCamera, Player *player, Engine::Camera *camera);
 
     /// <summary>
     /// ImGui によるエディタ用パネル（セーブロード、設定、ツールバー）を描画します。
@@ -37,13 +37,13 @@ class StageEditorController {
     /// <summary>
     /// WASD/QE キーによるマップカーソルの三次元移動処理を行います。
     /// </summary>
-    void HandleCursorInput(Input *input, StageMap &stageMap, MapCursor *mapCursor, LightCamera *lightCamera,
-                           Camera *camera);
+    void HandleCursorInput(Engine::Input *input, StageMap &stageMap, MapCursor *mapCursor,
+                           Engine::LightCamera *lightCamera, Engine::Camera *camera);
 
     /// <summary>
     /// IJKL/UO キーによるエディタ専用カメラの移動・回転操作を行います。
     /// </summary>
-    void HandleCameraInput(Input *input, Camera *camera);
+    void HandleCameraInput(Engine::Input *input, Engine::Camera *camera);
 
     /// <summary>
     /// 現在選択されているブロックの種類を取得します。
@@ -90,7 +90,7 @@ class StageEditorController {
     // ==========================================================
     // メンバ変数
     // ==========================================================
-    Vector3 editorBlockScale_{1.0f, 1.0f, 1.0f}; // エディタ内でのブロック表示スケール
+    Engine::Vector3 editorBlockScale_{1.0f, 1.0f, 1.0f}; // エディタ内でのブロック表示スケール
     float editorUniformBlockScale_ = 1.0f;       // 全体均等スケール調整用スライダー値
 
     std::vector<std::string> stageFiles_; // 保存されているステージファイル名リスト
@@ -123,7 +123,7 @@ class StageEditorController {
     int controllerVerticalHoldFrame_ = 0; // LB／RBによる上下移動のリピート入力用
 
     // キーのリピート入力を判定するヘルパー関数
-    bool RepeatKey(Input *input, BYTE key, int firstDelay = 20, int interval = 5);
+    bool RepeatKey(Engine::Input *input, BYTE key, int firstDelay = 20, int interval = 5);
 
     int newStageWidth_ = 64;
     int newStageHeight_ = 16;

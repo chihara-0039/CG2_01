@@ -39,8 +39,8 @@ inline void VerifyWeatherCourseEditorData() {
         assert(keys == course.keys && starts == 1 && goals == 1 && bubbles >= 4 && ladders >= 4);
         for (const auto &region : original.GetRotationRegions()) {
             // 固定島の台座からなら回転でき、領域内なら開始を拒否する。
-            const Vector3 control{static_cast<float>(region.control.x), region.control.y - .5f,
-                                  region.control.z - 1.f};
+            const Engine::Vector3 control{static_cast<float>(region.control.x), region.control.y - .5f,
+                                          region.control.z - 1.f};
             assert(!RotationIsland::Apply(map, {static_cast<float>(region.x), 30, static_cast<float>(region.z)}, false,
                                           region));
             for (int turn = 0; turn < 4; ++turn) {

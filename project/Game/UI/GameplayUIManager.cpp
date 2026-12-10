@@ -5,7 +5,8 @@
 
 namespace {
 // 3Dプロンプトはワールド上に置くが、常にカメラ方向へ向けることでUIとして読みやすくする。
-void UpdatePromptObject3D(Object3d *object, const Vector3 &promptPosition, Camera *camera, LightCamera *lightCamera) {
+void UpdatePromptObject3D(Engine::Object3d *object, const Engine::Vector3 &promptPosition, Engine::Camera *camera,
+                          Engine::LightCamera *lightCamera) {
     if (!object || !camera || !lightCamera) {
         return;
     }
@@ -13,7 +14,7 @@ void UpdatePromptObject3D(Object3d *object, const Vector3 &promptPosition, Camer
     object->SetPosition(promptPosition);
     object->SetScale({0.6f, 0.6f, 0.6f});
 
-    const Vector3 cameraPosition = camera->GetPosition();
+    const Engine::Vector3 cameraPosition = camera->GetPosition();
     const float faceCameraYaw = std::atan2f(cameraPosition.x - promptPosition.x, cameraPosition.z - promptPosition.z);
 
     object->SetRotation({0.0f, faceCameraYaw, 0.0f});
@@ -23,8 +24,8 @@ void UpdatePromptObject3D(Object3d *object, const Vector3 &promptPosition, Camer
 }
 
 // 操作案内と対象プロンプトを準備し、初期値と必要なリソースを設定する。
-void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *textureManager, SpriteCommon *spriteCommon,
-                                   Object3dCommon *object3dCommon) {
+void GameplayUIManager::Initialize(Engine::DirectXCommon *dxCommon, Engine::TextureManager *textureManager,
+                                   Engine::SpriteCommon *spriteCommon, Engine::Object3dCommon *object3dCommon) {
     spriteCommon_ = spriteCommon;
 
     // カメラ回転ガイド用の2D矢印スプライトを方向ごとに用意する。
@@ -33,40 +34,40 @@ void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *text
     cameraGuideUpTextureHandle_ = textureManager->LoadTexture("Resources/UI/arrow/arrow_up.png");
     cameraGuideDownTextureHandle_ = textureManager->LoadTexture("Resources/UI/arrow/arrow_down.png");
 
-    cameraGuideLeftSprite_ = Sprite::Create(spriteCommon, cameraGuideLeftTextureHandle_);
+    cameraGuideLeftSprite_ = Engine::Sprite::Create(spriteCommon, cameraGuideLeftTextureHandle_);
 
-    cameraGuideRightSprite_ = Sprite::Create(spriteCommon, cameraGuideRightTextureHandle_);
+    cameraGuideRightSprite_ = Engine::Sprite::Create(spriteCommon, cameraGuideRightTextureHandle_);
 
-    cameraGuideUpSprite_ = Sprite::Create(spriteCommon, cameraGuideUpTextureHandle_);
+    cameraGuideUpSprite_ = Engine::Sprite::Create(spriteCommon, cameraGuideUpTextureHandle_);
 
-    cameraGuideDownSprite_ = Sprite::Create(spriteCommon, cameraGuideDownTextureHandle_);
+    cameraGuideDownSprite_ = Engine::Sprite::Create(spriteCommon, cameraGuideDownTextureHandle_);
 
     // ドア、スイッチ、鍵など、プレイヤーが操作できる対象に出す「F」プロンプト。
     // 同じモデルを複数の Object3d に割り当て、表示位置だけ個別に更新する。
-    doorPromptModel_ =
-        std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon, "Resources/UI/F", "F.obj", textureManager));
+    doorPromptModel_ = std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon, "Resources/UI/F", "F.obj", textureManager));
 
-    doorPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
+    doorPromptObject_ = Engine::Object3d::Create(object3dCommon, doorPromptModel_.get());
     doorPromptObject_->SetEnableLighting(false);
     doorPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    pSwitchPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
+    pSwitchPromptObject_ = Engine::Object3d::Create(object3dCommon, doorPromptModel_.get());
     pSwitchPromptObject_->SetEnableLighting(false);
     pSwitchPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    keyPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
+    keyPromptObject_ = Engine::Object3d::Create(object3dCommon, doorPromptModel_.get());
     keyPromptObject_->SetEnableLighting(false);
     keyPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
-    keyBlockPromptObject_ = Object3d::Create(object3dCommon, doorPromptModel_.get());
+    keyBlockPromptObject_ = Engine::Object3d::Create(object3dCommon, doorPromptModel_.get());
     keyBlockPromptObject_->SetEnableLighting(false);
     keyBlockPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
     // はしご専用の3Dプロンプト。Fプロンプトとは別モデルを使う。
-    ladderPromptModel_ =
-        std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon, "Resources/UI/radderUI", "radderUI.obj", textureManager));
+    ladderPromptModel_ = std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon, "Resources/UI/radderUI", "radderUI.obj", textureManager));
 
-    ladderPromptObject_ = Object3d::Create(object3dCommon, ladderPromptModel_.get());
+    ladderPromptObject_ = Engine::Object3d::Create(object3dCommon, ladderPromptModel_.get());
     ladderPromptObject_->SetEnableLighting(false);
     ladderPromptObject_->SetScale({0.6f, 0.6f, 0.6f});
 
@@ -74,17 +75,18 @@ void GameplayUIManager::Initialize(DirectXCommon *dxCommon, TextureManager *text
     cameraModeStageTextureHandle_ = textureManager->LoadTexture("Resources/UI/stage_overview_icon.png");
     cameraModePlayerTextureHandle_ = textureManager->LoadTexture("Resources/UI/follow_player_icon.png");
 
-    cameraModeStageSprite_ = Sprite::Create(spriteCommon, cameraModeStageTextureHandle_);
+    cameraModeStageSprite_ = Engine::Sprite::Create(spriteCommon, cameraModeStageTextureHandle_);
     cameraModeStageSprite_->SetPosition({1180.0f, 100.0f});
     cameraModeStageSprite_->SetSize({64.0f, 64.0f});
 
-    cameraModePlayerSprite_ = Sprite::Create(spriteCommon, cameraModePlayerTextureHandle_);
+    cameraModePlayerSprite_ = Engine::Sprite::Create(spriteCommon, cameraModePlayerTextureHandle_);
     cameraModePlayerSprite_->SetPosition({1180.0f, 100.0f});
     cameraModePlayerSprite_->SetSize({64.0f, 64.0f});
 }
 
 // プレイヤー周囲の操作対象を調べ、位置に合うプロンプトを更新する。
-void GameplayUIManager::Update(bool isGamePlayMode, Player *player, Camera *camera, LightCamera *lightCamera) {
+void GameplayUIManager::Update(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                               Engine::LightCamera *lightCamera) {
     // 3Dプロンプトはプレイヤーの近接状態に依存するため、毎フレームプレイヤー情報から位置を更新する。
     UpdateDoorPrompt3D(isGamePlayMode, player, camera, lightCamera);
     UpdateLadderPrompt3D(isGamePlayMode, player, camera, lightCamera);
@@ -101,8 +103,8 @@ void GameplayUIManager::Update(bool isGamePlayMode, Player *player, Camera *came
 }
 
 // 操作可能な扉の位置へ、調べる案内を追従させる。
-void GameplayUIManager::UpdateDoorPrompt3D(bool isGamePlayMode, Player *player, Camera *camera,
-                                           LightCamera *lightCamera) {
+void GameplayUIManager::UpdateDoorPrompt3D(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                                           Engine::LightCamera *lightCamera) {
     if (!doorPromptObject_ || !player) {
         return;
     }
@@ -114,8 +116,8 @@ void GameplayUIManager::UpdateDoorPrompt3D(bool isGamePlayMode, Player *player, 
 }
 
 // 操作可能なPスイッチの位置へ、調べる案内を追従させる。
-void GameplayUIManager::UpdatePSwitchPrompt3D(bool isGamePlayMode, Player *player, Camera *camera,
-                                              LightCamera *lightCamera) {
+void GameplayUIManager::UpdatePSwitchPrompt3D(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                                              Engine::LightCamera *lightCamera) {
     if (!isGamePlayMode || !player || !player->IsNearPSwitch()) {
         return;
     }
@@ -124,8 +126,8 @@ void GameplayUIManager::UpdatePSwitchPrompt3D(bool isGamePlayMode, Player *playe
 }
 
 // 操作で拾う鍵の位置へ、調べる案内を追従させる。
-void GameplayUIManager::UpdateKeyPrompt3D(bool isGamePlayMode, Player *player, Camera *camera,
-                                          LightCamera *lightCamera) {
+void GameplayUIManager::UpdateKeyPrompt3D(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                                          Engine::LightCamera *lightCamera) {
     if (!isGamePlayMode || !player || !player->IsNearKey()) {
         return;
     }
@@ -134,8 +136,8 @@ void GameplayUIManager::UpdateKeyPrompt3D(bool isGamePlayMode, Player *player, C
 }
 
 // 解放可能な鍵ブロックの位置へ、調べる案内を追従させる。
-void GameplayUIManager::UpdateKeyBlockPrompt3D(bool isGamePlayMode, Player *player, Camera *camera,
-                                               LightCamera *lightCamera) {
+void GameplayUIManager::UpdateKeyBlockPrompt3D(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                                               Engine::LightCamera *lightCamera) {
     if (!isGamePlayMode || !player || !player->IsNearKeyBlock()) {
         return;
     }
@@ -144,8 +146,8 @@ void GameplayUIManager::UpdateKeyBlockPrompt3D(bool isGamePlayMode, Player *play
 }
 
 // 使用可能な梯子の位置へ、昇降の案内を追従させる。
-void GameplayUIManager::UpdateLadderPrompt3D(bool isGamePlayMode, Player *player, Camera *camera,
-                                             LightCamera *lightCamera) {
+void GameplayUIManager::UpdateLadderPrompt3D(bool isGamePlayMode, Player *player, Engine::Camera *camera,
+                                             Engine::LightCamera *lightCamera) {
     if (!ladderPromptObject_ || !player) {
         return;
     }
@@ -157,7 +159,7 @@ void GameplayUIManager::UpdateLadderPrompt3D(bool isGamePlayMode, Player *player
 }
 
 // 使用中の入力機器に合わせて、視点操作の案内表示を更新する。
-void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp *winApp) {
+void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Engine::Input *input, Engine::WinApp *winApp) {
     if (!isGamePlay) {
         return;
     }
@@ -171,8 +173,8 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
     const auto &mouse = input->GetMouseState();
 
     // 矢印ガイドはゲーム画面の端に配置する。デバッグ時はImGui領域を考慮して座標補正する。
-    const float screenWidth = static_cast<float>(WinApp::kClientWidth);
-    const float screenHeight = static_cast<float>(WinApp::kClientHeight);
+    const float screenWidth = static_cast<float>(Engine::WinApp::kClientWidth);
+    const float screenHeight = static_cast<float>(Engine::WinApp::kClientHeight);
     const float edgeRatio = 0.1f;
 
     const float leftGuideX = screenWidth * edgeRatio * 0.5f;
@@ -184,19 +186,19 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
     const float centerY = screenHeight * 0.5f;
 
 #ifdef NDEBUG
-    Vector2 leftGuideOffset = {0.0f, 0.0f};
-    Vector2 rightGuideOffset = {-40.0f, 0.0f};
-    Vector2 upGuideOffset = {0.0f, 0.0f};
-    Vector2 downGuideOffset = {0.0f, -60.0f};
+    Engine::Vector2 leftGuideOffset = {0.0f, 0.0f};
+    Engine::Vector2 rightGuideOffset = {-40.0f, 0.0f};
+    Engine::Vector2 upGuideOffset = {0.0f, 0.0f};
+    Engine::Vector2 downGuideOffset = {0.0f, -60.0f};
 #else
-    Vector2 leftGuideOffset = {0.0f, 0.0f};
-    Vector2 rightGuideOffset = {-20.0f, 0.0f};
-    Vector2 upGuideOffset = {0.0f, 0.0f};
-    Vector2 downGuideOffset = {0.0f, -20.0f};
+    Engine::Vector2 leftGuideOffset = {0.0f, 0.0f};
+    Engine::Vector2 rightGuideOffset = {-20.0f, 0.0f};
+    Engine::Vector2 upGuideOffset = {0.0f, 0.0f};
+    Engine::Vector2 downGuideOffset = {0.0f, -20.0f};
 #endif
 
     // 矢印を少し上下に揺らして、クリック可能なガイドだと分かりやすくする。
-    cameraGuideTime_ += SimulationTime::kFixedDeltaSeconds;
+    cameraGuideTime_ += Engine::SimulationTime::kFixedDeltaSeconds;
     const float floatPower = 6.0f;
     const float floatSpeed = 3.0f;
     const float floatingOffsetY = std::sin(cameraGuideTime_ * floatSpeed) * floatPower;
@@ -210,8 +212,8 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
         return;
     }
 
-    const float screenScaleX = static_cast<float>(WinApp::kWindowWidth) / currentClientWidth;
-    const float screenScaleY = static_cast<float>(WinApp::kWindowHeight) / currentClientHeight;
+    const float screenScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
+    const float screenScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
     const float scaledMouseX = static_cast<float>(mouse.posX) * screenScaleX;
     const float scaledMouseY = static_cast<float>(mouse.posY) * screenScaleY;
 
@@ -219,15 +221,15 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
     float offsetY = 0.0f;
 
 #if defined(USE_IMGUI) && !defined(NDEBUG)
-    offsetX = static_cast<float>(WinApp::kWindowWidth - WinApp::kClientWidth) / 2.0f;
+    offsetX = static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
 #endif
 
 #ifdef NDEBUG
     // Releaseではクライアント領域を基準にマウス座標を合わせる。
     const float mouseX =
-        static_cast<float>(mouse.posX) * (static_cast<float>(WinApp::kClientWidth) / currentClientWidth);
+        static_cast<float>(mouse.posX) * (static_cast<float>(Engine::WinApp::kClientWidth) / currentClientWidth);
     const float mouseY =
-        static_cast<float>(mouse.posY) * (static_cast<float>(WinApp::kClientHeight) / currentClientHeight);
+        static_cast<float>(mouse.posY) * (static_cast<float>(Engine::WinApp::kClientHeight) / currentClientHeight);
 #else
     // DebugではImGui表示分の横オフセットを差し引き、ゲーム画面内座標へ変換する。
     const float mouseX = scaledMouseX - offsetX;
@@ -237,12 +239,14 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Input *input, WinApp 
     const float normalSize = 64.0f;
     const float glowSize = 78.0f;
 
-    Vector2 leftGuidePosition = {leftGuideX + leftGuideOffset.x, centerY + leftGuideOffset.y + floatingOffsetY};
-    Vector2 rightGuidePosition = {rightGuideX + rightGuideOffset.x, centerY + rightGuideOffset.y + floatingOffsetY};
-    Vector2 upGuidePosition = {centerX + upGuideOffset.x, topGuideY + upGuideOffset.y + floatingOffsetY};
-    Vector2 downGuidePosition = {centerX + downGuideOffset.x, bottomGuideY + downGuideOffset.y + floatingOffsetY};
+    Engine::Vector2 leftGuidePosition = {leftGuideX + leftGuideOffset.x, centerY + leftGuideOffset.y + floatingOffsetY};
+    Engine::Vector2 rightGuidePosition = {rightGuideX + rightGuideOffset.x,
+                                          centerY + rightGuideOffset.y + floatingOffsetY};
+    Engine::Vector2 upGuidePosition = {centerX + upGuideOffset.x, topGuideY + upGuideOffset.y + floatingOffsetY};
+    Engine::Vector2 downGuidePosition = {centerX + downGuideOffset.x,
+                                         bottomGuideY + downGuideOffset.y + floatingOffsetY};
 
-    auto isMouseOverGuide = [&](Vector2 guidePosition) {
+    auto isMouseOverGuide = [&](Engine::Vector2 guidePosition) {
         return mouseX >= guidePosition.x && mouseX <= guidePosition.x + normalSize && mouseY >= guidePosition.y &&
                mouseY <= guidePosition.y + normalSize;
     };
@@ -297,7 +301,7 @@ void GameplayUIManager::DrawSprites(bool isGamePlayMode, bool isFollowPlayerMode
 }
 
 // 近くにある操作対象へ、ワールド空間の案内を描画する。
-void GameplayUIManager::Draw3DPrompts(bool isGamePlayMode, Player *player, Object3dCommon *object3dCommon,
+void GameplayUIManager::Draw3DPrompts(bool isGamePlayMode, Player *player, Engine::Object3dCommon *object3dCommon,
                                       ID3D12GraphicsCommandList *commandList,
                                       D3D12_GPU_DESCRIPTOR_HANDLE shadowSrvHandle) {
     if (!isGamePlayMode || !player) {

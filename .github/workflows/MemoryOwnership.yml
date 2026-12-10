@@ -1,4 +1,4 @@
-name: Memory ownership
+name: C++ ownership and namespaces
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - 'project/**/*.hpp'
       - 'project/Tools/Audit*.py'
       - 'project/Tests/test_memory_ownership_audit.py'
+      - 'project/Tests/test_engine_namespace_audit.py'
       - '.github/workflows/MemoryOwnership.yml'
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
       - 'project/**/*.hpp'
       - 'project/Tools/Audit*.py'
       - 'project/Tests/test_memory_ownership_audit.py'
+      - 'project/Tests/test_engine_namespace_audit.py'
       - '.github/workflows/MemoryOwnership.yml'
 
 jobs:
@@ -32,3 +34,7 @@ jobs:
         run: python -m unittest discover -s project/Tests -p test_memory_ownership_audit.py
       - name: Check authored C++
         run: python project/Tools/AuditMemoryOwnership.py --report generated/memory-ownership.json --check
+      - name: Test namespace detection
+        run: python -m unittest discover -s project/Tests -p test_engine_namespace_audit.py
+      - name: Check engine namespace boundaries
+        run: python project/Tools/AuditEngineNamespace.py --report generated/engine-namespace.json --check

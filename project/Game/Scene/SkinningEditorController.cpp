@@ -30,8 +30,8 @@ bool IsObjAssetIndex(int index, int objStartIndex, int gltfStartIndex) {
 }
 // ジョイント行列から拡大率とシアーを除き、向きと位置だけを取り出す。
 // モデル側の拡大率が武器へ重複適用されることによる巨大化を防ぐ。
-Matrix4x4 MakeRigidJointMatrix(const Matrix4x4 &source) {
-    Matrix4x4 result = Math::MakeIdentity4x4();
+Engine::Matrix4x4 MakeRigidJointMatrix(const Engine::Matrix4x4 &source) {
+    Engine::Matrix4x4 result = Engine::Math::MakeIdentity4x4();
 
     for (int row = 0; row < 3; ++row) {
         const float x = source.m[row][0];
@@ -79,11 +79,11 @@ std::string ResolveLevelModelPath(const std::string &fileName) {
 
     return fileName;
 }
-json Vector3ToJson(const Vector3 &value) {
+json Vector3ToJson(const Engine::Vector3 &value) {
     return json::array({value.x, value.y, value.z});
 }
 // JSONの数値配列を、エディタ用の3次元ベクトルへ変換する。
-Vector3 JsonToVector3(const json &value, const Vector3 &fallback) {
+Engine::Vector3 JsonToVector3(const json &value, const Engine::Vector3 &fallback) {
     if (!value.is_array() || value.size() < 3) {
         return fallback;
     }
@@ -120,8 +120,8 @@ std::string FindSidecarThumbnailPath(const std::string &modelPath) {
 //  SkinningEditorController::Initialize
 //  SkinnedObject・デバッグキューブ・グリッド線・モデルリストを生成する
 // ==========================================================
-void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, DirectXCommon *dxCommon,
-                                          TextureManager *textureManager) {
+void SkinningEditorController::Initialize(Engine::Object3dCommon *object3dCommon, Engine::DirectXCommon *dxCommon,
+                                          Engine::TextureManager *textureManager) {
     // 依存ポインタを保存 (所有権は持たない)
     object3dCommon_ = object3dCommon;
     dxCommon_ = dxCommon;
@@ -136,14 +136,14 @@ void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, Direct
     // ----------------------------------------------------------
     // 2. デバッグ用立方体モデルの読み込み (スケルトン描画に使用)
     // ----------------------------------------------------------
-    debugCubeModel_ =
-        std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon, "Resources/Models/cube", "cube.obj", textureManager));
+    debugCubeModel_ = std::unique_ptr<Engine::Model>(
+        Engine::Model::CreateFromOBJ(dxCommon, "Resources/Models/cube", "cube.obj", textureManager));
 
     // ----------------------------------------------------------
     // 3. プレビュー用 SkinnedObject の生成と初期化
     //    起動時はインデックス 0 (デフォルト人型) で初期化する
     // ----------------------------------------------------------
-    skinnedObject_ = std::make_unique<SkinnedObject>();
+    skinnedObject_ = std::make_unique<Engine::SkinnedObject>();
     int restoredModelIndex = 0;
     if (!savedPreviewModelPath_.empty()) {
         const auto savedModel = std::find(modelPaths_.begin(), modelPaths_.end(), savedPreviewModelPath_);
@@ -168,23 +168,25 @@ void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, Direct
     // ----------------------------------------------------------
     for (int i = -10; i <= 10; ++i) {
         // === X 方向に並ぶ縦線 (Z 方向に伸びる) ===
-        auto lineX = Object3d::Create(object3dCommon, debugCubeModel_.get());
+        auto lineX = Engine::Object3d::Create(object3dCommon, debugCubeModel_.get());
         lineX->SetPosition({(float)i, 0.0f, 0.0f});
         lineX->SetScale({0.015f, 0.002f, 10.0f}); // 極細・薄い
         lineX->SetRotation({0.0f, 0.0f, 0.0f});
         lineX->SetEnableLighting(false);
         // 中央 (X=0) は赤 (X軸色)、その他はグレー
-        lineX->SetColor((i == 0) ? Vector4{0.8f, 0.2f, 0.2f, 1.0f} : Vector4{0.35f, 0.35f, 0.38f, 1.0f});
+        lineX->SetColor((i == 0) ? Engine::Vector4{0.8f, 0.2f, 0.2f, 1.0f}
+                                 : Engine::Vector4{0.35f, 0.35f, 0.38f, 1.0f});
         gridLines_.push_back(std::move(lineX));
 
         // === Z 方向に並ぶ横線 (X 方向に伸びる) ===
-        auto lineZ = Object3d::Create(object3dCommon, debugCubeModel_.get());
+        auto lineZ = Engine::Object3d::Create(object3dCommon, debugCubeModel_.get());
         lineZ->SetPosition({0.0f, 0.0f, (float)i});
         lineZ->SetScale({10.0f, 0.002f, 0.015f});
         lineZ->SetRotation({0.0f, 0.0f, 0.0f});
         lineZ->SetEnableLighting(false);
         // 中央 (Z=0) は青 (Z軸色)、その他はグレー
-        lineZ->SetColor((i == 0) ? Vector4{0.2f, 0.2f, 0.8f, 1.0f} : Vector4{0.35f, 0.35f, 0.38f, 1.0f});
+        lineZ->SetColor((i == 0) ? Engine::Vector4{0.2f, 0.2f, 0.8f, 1.0f}
+                                 : Engine::Vector4{0.35f, 0.35f, 0.38f, 1.0f});
         gridLines_.push_back(std::move(lineZ));
     }
 }
@@ -193,8 +195,9 @@ void SkinningEditorController::Initialize(Object3dCommon *object3dCommon, Direct
 //  SkinningEditorController::Update
 //  レイキャスト選択・SkinnedObject 更新・グリッド線更新
 // ==========================================================
-void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Camera *camera, const Matrix4x4 &lightVP,
-                                      bool isGuiCaptured, ParticleManager *particleManager) {
+void SkinningEditorController::Update(Engine::DirectXCommon *dxCommon, Engine::Input *input, Engine::Camera *camera,
+                                      const Engine::Matrix4x4 &lightVP, bool isGuiCaptured,
+                                      Engine::ParticleManager *particleManager) {
     thumbnailLoadsRemaining_ = 2;
 
     // ImGui描画中の即時切替は、そのフレームの描画コマンドが参照中の
@@ -231,18 +234,18 @@ void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Cam
             mouseX -= 320.0f;          // ビューポートの X オフセット (左パネル幅)
             float drawWidth = 1280.0f; // ビューポートの幅
 #else
-            float drawWidth = static_cast<float>(WinApp::kClientWidth);
+            float drawWidth = static_cast<float>(Engine::WinApp::kClientWidth);
 #endif
             // NDC 座標に変換 (-1 〜 +1)
             float ndcX = (2.0f * mouseX) / drawWidth - 1.0f;
-            float ndcY = 1.0f - (2.0f * static_cast<float>(mouse.posY)) / WinApp::kClientHeight;
+            float ndcY = 1.0f - (2.0f * static_cast<float>(mouse.posY)) / Engine::WinApp::kClientHeight;
 
             // ビュー・プロジェクション行列の逆行列でレイをワールド空間に変換
-            Matrix4x4 vp = Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-            Matrix4x4 invVP = Math::Inverse(vp);
+            Engine::Matrix4x4 vp = Engine::Math::Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+            Engine::Matrix4x4 invVP = Engine::Math::Inverse(vp);
 
             // クリップ空間の Near / Far 点を逆投影するラムダ
-            auto transformVec = [](const Vector4 &v, const Matrix4x4 &m) -> Vector4 {
+            auto transformVec = [](const Engine::Vector4 &v, const Engine::Matrix4x4 &m) -> Engine::Vector4 {
                 return {
                     v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + v.w * m.m[3][0],
                     v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + v.w * m.m[3][1],
@@ -251,19 +254,19 @@ void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Cam
                 };
             };
 
-            Vector4 nearW4 = transformVec({ndcX, ndcY, 0.0f, 1.0f}, invVP);
-            Vector4 farW4 = transformVec({ndcX, ndcY, 1.0f, 1.0f}, invVP);
+            Engine::Vector4 nearW4 = transformVec({ndcX, ndcY, 0.0f, 1.0f}, invVP);
+            Engine::Vector4 farW4 = transformVec({ndcX, ndcY, 1.0f, 1.0f}, invVP);
 
-            Vector3 nearWorld = {nearW4.x / nearW4.w, nearW4.y / nearW4.w, nearW4.z / nearW4.w};
-            Vector3 farWorld = {farW4.x / farW4.w, farW4.y / farW4.w, farW4.z / farW4.w};
+            Engine::Vector3 nearWorld = {nearW4.x / nearW4.w, nearW4.y / nearW4.w, nearW4.z / nearW4.w};
+            Engine::Vector3 farWorld = {farW4.x / farW4.w, farW4.y / farW4.w, farW4.z / farW4.w};
 
-            Vector3 rayOrigin = nearWorld;
-            Vector3 rayDir = Math::Normalize(Math::Subtract(farWorld, nearWorld));
+            Engine::Vector3 rayOrigin = nearWorld;
+            Engine::Vector3 rayDir = Engine::Math::Normalize(Engine::Math::Subtract(farWorld, nearWorld));
 
             // オブジェクトのワールド行列を使ってジョイントのワールド位置を計算
             const auto &joints = skinnedObject_->GetModel()->GetJoints();
-            Matrix4x4 objWorld = Math::MakeAffineMatrix(skinnedObject_->GetScale(), skinnedObject_->GetRotation(),
-                                                        skinnedObject_->GetPosition());
+            Engine::Matrix4x4 objWorld = Engine::Math::MakeAffineMatrix(
+                skinnedObject_->GetScale(), skinnedObject_->GetRotation(), skinnedObject_->GetPosition());
 
             // 各ジョイントとレイの球交差判定 → 最も手前のジョイントを選択
             int closestJointIndex = -1;
@@ -271,11 +274,11 @@ void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Cam
             const float clickRadius = 0.22f; // ボーンが選択しやすいよう少し大きめに設定
 
             for (size_t i = 0; i < joints.size(); ++i) {
-                Matrix4x4 jointWorld = Math::Multiply(joints[i].globalMatrix, objWorld);
-                Vector3 jointPos = {jointWorld.m[3][0], jointWorld.m[3][1], jointWorld.m[3][2]};
+                Engine::Matrix4x4 jointWorld = Engine::Math::Multiply(joints[i].globalMatrix, objWorld);
+                Engine::Vector3 jointPos = {jointWorld.m[3][0], jointWorld.m[3][1], jointWorld.m[3][2]};
 
                 // レイと球の交差判定 (代数的手法)
-                Vector3 m = Math::Subtract(rayOrigin, jointPos);
+                Engine::Vector3 m = Engine::Math::Subtract(rayOrigin, jointPos);
                 float b = m.x * rayDir.x + m.y * rayDir.y + m.z * rayDir.z;
                 float c = (m.x * m.x + m.y * m.y + m.z * m.z) - (clickRadius * clickRadius);
 
@@ -337,8 +340,8 @@ void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Cam
         sceneObject.object->SetPosition(sceneObject.transform.translate);
         sceneObject.object->SetRotation(sceneObject.transform.rotate);
         sceneObject.object->SetScale(sceneObject.transform.scale);
-        sceneObject.object->SetColor(i == selectedSceneObjectIndex_ ? Vector4{1.0f, 0.82f, 0.28f, 1.0f}
-                                                                    : Vector4{1.0f, 1.0f, 1.0f, 1.0f});
+        sceneObject.object->SetColor(i == selectedSceneObjectIndex_ ? Engine::Vector4{1.0f, 0.82f, 0.28f, 1.0f}
+                                                                    : Engine::Vector4{1.0f, 1.0f, 1.0f, 1.0f});
         sceneObject.object->Update(lightVP);
     }
 
@@ -353,7 +356,8 @@ void SkinningEditorController::Update(DirectXCommon *dxCommon, Input *input, Cam
 }
 
 // 手の関節のワールド位置を求め、装着エフェクトの発生位置へ反映する。
-void SkinningEditorController::UpdateHandParticleEmitter(ParticleManager *particleManager, SkinnedObject *target) {
+void SkinningEditorController::UpdateHandParticleEmitter(Engine::ParticleManager *particleManager,
+                                                         Engine::SkinnedObject *target) {
     handParticleAttachedThisFrame_ = false;
     if (!emitHandParticles_ || !particleManager || !target) {
         if (particleManager) {
@@ -369,7 +373,7 @@ void SkinningEditorController::UpdateHandParticleEmitter(ParticleManager *partic
     }
 
     // アニメーション後のジョイント行列から、手の現在ワールド座標を取得する。
-    Vector3 handPosition{};
+    Engine::Vector3 handPosition{};
     if (!target->TryGetJointWorldPosition(handParticleJointIndex_, handPosition)) {
         particleManager->SetDrawGPUParticleSphere(false);
         return;
@@ -420,13 +424,13 @@ bool SkinningEditorController::PlaceAssetInScene(int assetIndex) {
     sceneObject.transform.translate = {static_cast<float>(sceneObjects_.size() % 5) * 1.5f - 3.0f, 0.0f,
                                        static_cast<float>(sceneObjects_.size() / 5) * 1.5f};
     // Object3d は Model の所有権を持たないため、SceneObject 内で Model を保持して寿命を合わせる。
-    sceneObject.model = Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
+    sceneObject.model = Engine::Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
     if (!sceneObject.model) {
         sceneEditorStatus_ = "Scene placement failed: model load failed.";
         return false;
     }
 
-    sceneObject.object = std::make_unique<Object3d>();
+    sceneObject.object = std::make_unique<Engine::Object3d>();
     sceneObject.object->Initialize(object3dCommon_);
     sceneObject.object->SetModel(sceneObject.model.get());
     sceneObject.object->SetPosition(sceneObject.transform.translate);
@@ -463,11 +467,11 @@ std::vector<WorldCollisionBox> SkinningEditorController::BuildWorldCollisionBoxe
         }
 
         // 回転したBOXもゲームの衝突処理で扱えるよう、8頂点を内包するAABBへ変換する。
-        const Matrix4x4 world = Math::MakeAffineMatrix(sceneObject.transform.scale, sceneObject.transform.rotate,
-                                                       sceneObject.transform.translate);
-        const Vector3 half = {std::abs(sceneObject.collider.size.x) * 0.5f,
-                              std::abs(sceneObject.collider.size.y) * 0.5f,
-                              std::abs(sceneObject.collider.size.z) * 0.5f};
+        const Engine::Matrix4x4 world = Engine::Math::MakeAffineMatrix(
+            sceneObject.transform.scale, sceneObject.transform.rotate, sceneObject.transform.translate);
+        const Engine::Vector3 half = {std::abs(sceneObject.collider.size.x) * 0.5f,
+                                      std::abs(sceneObject.collider.size.y) * 0.5f,
+                                      std::abs(sceneObject.collider.size.z) * 0.5f};
         const float highest = (std::numeric_limits<float>::max)();
         WorldCollisionBox box;
         box.minimum = {highest, highest, highest};
@@ -476,10 +480,10 @@ std::vector<WorldCollisionBox> SkinningEditorController::BuildWorldCollisionBoxe
         for (int x = -1; x <= 1; x += 2) {
             for (int y = -1; y <= 1; y += 2) {
                 for (int z = -1; z <= 1; z += 2) {
-                    const Vector3 local = {sceneObject.collider.center.x + half.x * static_cast<float>(x),
-                                           sceneObject.collider.center.y + half.y * static_cast<float>(y),
-                                           sceneObject.collider.center.z + half.z * static_cast<float>(z)};
-                    const Vector3 point = {
+                    const Engine::Vector3 local = {sceneObject.collider.center.x + half.x * static_cast<float>(x),
+                                                   sceneObject.collider.center.y + half.y * static_cast<float>(y),
+                                                   sceneObject.collider.center.z + half.z * static_cast<float>(z)};
+                    const Engine::Vector3 point = {
                         local.x * world.m[0][0] + local.y * world.m[1][0] + local.z * world.m[2][0] + world.m[3][0],
                         local.x * world.m[0][1] + local.y * world.m[1][1] + local.z * world.m[2][1] + world.m[3][1],
                         local.x * world.m[0][2] + local.y * world.m[1][2] + local.z * world.m[2][2] + world.m[3][2]};
@@ -523,10 +527,10 @@ bool SkinningEditorController::SaveSceneObjects(const std::string &filePath) {
             }
             // LevelDataLoaderと保存形式を共有するため、Y-up/ラジアンから
             // Blender互換のZ-up/度へ逆変換して書き出す。
-            constexpr float kRadiansToDegrees = 180.0f / Math::kPi;
-            const Vector3 &position = sceneObject.transform.translate;
-            const Vector3 &rotation = sceneObject.transform.rotate;
-            const Vector3 &scale = sceneObject.transform.scale;
+            constexpr float kRadiansToDegrees = 180.0f / Engine::Math::kPi;
+            const Engine::Vector3 &position = sceneObject.transform.translate;
+            const Engine::Vector3 &rotation = sceneObject.transform.rotate;
+            const Engine::Vector3 &scale = sceneObject.transform.scale;
             item["transform"]["translation"] = Vector3ToJson({position.x, position.z, position.y});
             item["transform"]["rotation"] = Vector3ToJson(
                 {-rotation.x * kRadiansToDegrees, rotation.z * kRadiansToDegrees, -rotation.y * kRadiansToDegrees});
@@ -615,12 +619,12 @@ bool SkinningEditorController::LoadSceneObjects(const std::string &filePath) {
                 if (!SplitModelPath(assetPath, directory, fileName)) {
                     continue;
                 }
-                sceneObject.model = Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
+                sceneObject.model = Engine::Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
                 if (!sceneObject.model) {
                     continue;
                 }
 
-                sceneObject.object = std::make_unique<Object3d>();
+                sceneObject.object = std::make_unique<Engine::Object3d>();
                 sceneObject.object->Initialize(object3dCommon_);
                 sceneObject.object->SetModel(sceneObject.model.get());
             }
@@ -712,10 +716,10 @@ bool SkinningEditorController::AppendLevelObjectRecursive(const LevelObjectData 
                 sceneObject.disabled = objectData.disabled;
                 sceneObject.collider = objectData.collider;
                 sceneObject.spawnPoint = objectData.spawnPoint;
-                sceneObject.model = Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
+                sceneObject.model = Engine::Model::CreateFromOBJ(dxCommon_, directory, fileName, textureManager_);
 
                 if (sceneObject.model) {
-                    sceneObject.object = std::make_unique<Object3d>();
+                    sceneObject.object = std::make_unique<Engine::Object3d>();
                     sceneObject.object->Initialize(object3dCommon_);
                     sceneObject.object->SetModel(sceneObject.model.get());
                     sceneObjects_.push_back(std::move(sceneObject));
@@ -757,8 +761,8 @@ bool SkinningEditorController::AppendLevelObjectRecursive(const LevelObjectData 
 //  SkinningEditorController::Draw
 //  グリッド線・スキニングメッシュ・スケルトンを描画する
 // ==========================================================
-void SkinningEditorController::UpdateEquippedWeapon(SkinnedObject *target, DirectXCommon *dxCommon, Camera *camera,
-                                                    const Matrix4x4 &lightVP) {
+void SkinningEditorController::UpdateEquippedWeapon(Engine::SkinnedObject *target, Engine::DirectXCommon *dxCommon,
+                                                    Engine::Camera *camera, const Engine::Matrix4x4 &lightVP) {
     weaponAttachedThisFrame_ = false;
     if (!showEquippedWeapon_ || !target) {
         return;
@@ -778,7 +782,7 @@ void SkinningEditorController::UpdateEquippedWeapon(SkinnedObject *target, Direc
             {"right_hand", "righthand", "hand_r", "r_hand", "hand.r", "mixamorig:righthand", "mixamorig_right_hand"});
     }
 
-    Matrix4x4 handWorld{};
+    Engine::Matrix4x4 handWorld{};
     if (!target->TryGetJointWorldMatrix(weaponHandJointIndex_, handWorld)) {
         weaponStatus_ = "Right-hand joint was not found.";
         return;
@@ -789,21 +793,23 @@ void SkinningEditorController::UpdateEquippedWeapon(SkinnedObject *target, Direc
 
     // glTFの原点が柄に置かれているとは限らない。
     // 先に握り位置を原点へ移し、その原点を右手ジョイントへ一致させる。
-    const Matrix4x4 gripToOrigin =
-        Math::MakeTranslateMatrix({-weaponGripPoint_.x, -weaponGripPoint_.y, -weaponGripPoint_.z});
-    const Matrix4x4 localAttachment = Math::MakeAffineMatrix(
+    const Engine::Matrix4x4 gripToOrigin =
+        Engine::Math::MakeTranslateMatrix({-weaponGripPoint_.x, -weaponGripPoint_.y, -weaponGripPoint_.z});
+    const Engine::Matrix4x4 localAttachment = Engine::Math::MakeAffineMatrix(
         weaponAttachmentTransform_.scale, weaponAttachmentTransform_.rotate, weaponAttachmentTransform_.translate);
-    const Matrix4x4 rigidHandWorld = MakeRigidJointMatrix(handWorld);
-    const Matrix4x4 weaponWorld = Math::Multiply(Math::Multiply(gripToOrigin, localAttachment), rigidHandWorld);
+    const Engine::Matrix4x4 rigidHandWorld = MakeRigidJointMatrix(handWorld);
+    const Engine::Matrix4x4 weaponWorld =
+        Engine::Math::Multiply(Engine::Math::Multiply(gripToOrigin, localAttachment), rigidHandWorld);
     equippedWeapon_->GetObject3d()->UpdateWithWorldMatrix(weaponWorld, lightVP);
     weaponStatus_ = "Attached to: " + characterJoints[static_cast<size_t>(weaponHandJointIndex_)].name;
     weaponAttachedThisFrame_ = true;
 }
 
 // 関節に付けた装備の位置と向きを、現在の姿勢へ追従させる。
-void SkinningEditorController::UpdateDebugViewAttachments(SkinnedObject *target, DirectXCommon *dxCommon,
-                                                          Camera *camera, const Matrix4x4 &lightVP,
-                                                          ParticleManager *particleManager) {
+void SkinningEditorController::UpdateDebugViewAttachments(Engine::SkinnedObject *target,
+                                                          Engine::DirectXCommon *dxCommon, Engine::Camera *camera,
+                                                          const Engine::Matrix4x4 &lightVP,
+                                                          Engine::ParticleManager *particleManager) {
     if (!target) {
         if (particleManager) {
             particleManager->SetDrawGPUParticleSphere(false);
@@ -826,7 +832,7 @@ void SkinningEditorController::DrawDebugViewAttachments() {
 }
 
 // 装着先の関節と装備の補正変換を、GUIで編集する。
-void SkinningEditorController::DrawDebugViewAttachmentImGui(SkinnedObject *target) {
+void SkinningEditorController::DrawDebugViewAttachmentImGui(Engine::SkinnedObject *target) {
     ImGui::SeparatorText("CG4 Debug Equipment");
     if (ImGui::Checkbox("Equip Large Sword (Right Hand)", &showEquippedWeapon_)) {
         weaponHandJointIndex_ = -1;
@@ -912,7 +918,7 @@ bool SkinningEditorController::LoadSelectedWeapon() {
         return false;
     }
 
-    auto weapon = std::make_unique<SkinnedObject>();
+    auto weapon = std::make_unique<Engine::SkinnedObject>();
     weapon->InitializeFromGltf(object3dCommon_, dxCommon_, weaponPaths_[selectedWeaponIndex_], textureManager_);
     weapon->SetUseModelTexture(true);
     weapon->SetShowSkeleton(false);
@@ -932,7 +938,7 @@ void SkinningEditorController::LoadWeaponAttachmentSettings() {
 
     try {
         const json settings = json::parse(input);
-        const auto readVector3 = [&settings](const char *key, Vector3 &value) {
+        const auto readVector3 = [&settings](const char *key, Engine::Vector3 &value) {
             if (!settings.contains(key) || !settings[key].is_array() || settings[key].size() != 3) {
                 return;
             }
@@ -976,7 +982,7 @@ void SkinningEditorController::SaveWeaponAttachmentSettings() const {
 }
 
 // モデル・関節・配置のエディタの表示対象を選び、描画コマンドを記録する。
-void SkinningEditorController::Draw(Object3dCommon *object3dCommon, Camera *camera) {
+void SkinningEditorController::Draw(Engine::Object3dCommon *object3dCommon, Engine::Camera *camera) {
     // グリッド線の描画 (モードに関わらず常に表示)
     for (auto &line : gridLines_) {
         line->Draw();
@@ -1007,7 +1013,7 @@ void SkinningEditorController::Draw(Object3dCommon *object3dCommon, Camera *came
 //  SkinningEditorController::DrawShadow
 //  シャドウマップへの描画 (スキニングメッシュが影を落とすため)
 // ==========================================================
-void SkinningEditorController::DrawShadow(const Matrix4x4 &lightVP) {
+void SkinningEditorController::DrawShadow(const Engine::Matrix4x4 &lightVP) {
     for (auto &sceneObject : sceneObjects_) {
         if (!sceneObject.disabled && sceneObject.object) {
             sceneObject.object->DrawShadow(lightVP);
@@ -1154,9 +1160,10 @@ void SkinningEditorController::ApplyPreviewModelChange(int index) {
         std::string file = (lastSlash != std::string::npos) ? fullPath.substr(lastSlash + 1) : fullPath;
 
         // OBJ を Model としてロードして Object3d にセット
-        objPreviewModel_ = std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon_, dir, file, textureManager_));
+        objPreviewModel_ =
+            std::unique_ptr<Engine::Model>(Engine::Model::CreateFromOBJ(dxCommon_, dir, file, textureManager_));
 
-        objPreviewObject_ = Object3d::Create(object3dCommon_, objPreviewModel_.get());
+        objPreviewObject_ = Engine::Object3d::Create(object3dCommon_, objPreviewModel_.get());
         objPreviewObject_->SetPosition({0.0f, 0.0f, 0.0f});
         objPreviewObject_->SetScale({1.0f, 1.0f, 1.0f});
         objPreviewObject_->SetRotation({0.0f, 0.0f, 0.0f});
@@ -1176,7 +1183,7 @@ void SkinningEditorController::ApplyPreviewModelChange(int index) {
 //  SkinningEditorController::ApplyModelToPlayer  [private]
 //  現在選択中のモデルをゲームプレイ用プレイヤーに反映する
 // ==========================================================
-void SkinningEditorController::ApplyModelToPlayer(Player *player, Model *defaultObjModel) {
+void SkinningEditorController::ApplyModelToPlayer(Player *player, Engine::Model *defaultObjModel) {
     activeGameModelIndex_ = selectedModelIndex_;
     if (!player) {
         return;
@@ -1201,7 +1208,8 @@ void SkinningEditorController::ApplyModelToPlayer(Player *player, Model *default
         std::string dir = (lastSlash != std::string::npos) ? fullPath.substr(0, lastSlash) : ".";
         std::string file = (lastSlash != std::string::npos) ? fullPath.substr(lastSlash + 1) : fullPath;
 
-        appliedObjModel_ = std::unique_ptr<Model>(Model::CreateFromOBJ(dxCommon_, dir, file, textureManager_));
+        appliedObjModel_ =
+            std::unique_ptr<Engine::Model>(Engine::Model::CreateFromOBJ(dxCommon_, dir, file, textureManager_));
 
         if (appliedObjModel_) {
             player->Initialize(object3dCommon_, appliedObjModel_.get());

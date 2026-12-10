@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine {
 // GPU資源から独立した姿勢計算。通常再生とブレンド再生で同じ補間規則を使う。
 namespace MotionSampling {
 using Math::Lerp;
@@ -71,3 +72,5 @@ inline JointKeyframe SampleJoint(const MotionData &motion, const Joint &joint, s
     return index < motion.jointAnimations.size() ? Sample(motion.jointAnimations[index], rest, time) : rest;
 }
 }
+
+} // namespace Engine

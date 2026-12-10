@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine {
 namespace CameraVisibility {
 // Farthest AABB corner bounds every viewing direction. No per-frame cell scan.
 inline float RequiredFarClip(const Vector3 &camera, const Vector3 &minimum, const Vector3 &maximum) {
@@ -12,3 +13,5 @@ inline float RequiredFarClip(const Vector3 &camera, const Vector3 &minimum, cons
     return (std::max)(100.0f, std::sqrt(dx * dx + dy * dy + dz * dz) + 32.0f);
 }
 }
+
+} // namespace Engine

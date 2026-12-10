@@ -8,15 +8,15 @@
 MapCursor::~MapCursor() = default;
 
 // セル選択カーソルを準備し、初期値と必要なリソースを設定する。
-void MapCursor::Initialize(Object3dCommon *object3dCommon) {
+void MapCursor::Initialize(Engine::Object3dCommon *object3dCommon) {
     assert(object3dCommon);
     object3dCommon_ = object3dCommon;
 
     // ステージエディタで現在選択しているセルを示すカーソルモデルを読み込む。
-    cursorModel_ = Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/choice", "choice.obj",
-                                        object3dCommon_->GetTextureManager());
+    cursorModel_ = Engine::Model::CreateFromOBJ(object3dCommon_->GetDxCommon(), "Resources/Models/choice", "choice.obj",
+                                                object3dCommon_->GetTextureManager());
 
-    cursorObject_ = Object3d::Create(object3dCommon_, cursorModel_.get());
+    cursorObject_ = Engine::Object3d::Create(object3dCommon_, cursorModel_.get());
 
     // ブロックより少し小さくし、選択中セルが見やすいようにする。
     cursorObject_->SetScale({0.5f, 0.5f, 0.5f});
@@ -25,13 +25,13 @@ void MapCursor::Initialize(Object3dCommon *object3dCommon) {
 }
 
 // 選択セルからカーソルのワールド位置と描画変換を更新する。
-void MapCursor::Update(const Matrix4x4 &lightVP) {
+void MapCursor::Update(const Engine::Matrix4x4 &lightVP) {
     if (!cursorObject_) {
         return;
     }
 
     // グリッドインデックスをワールド座標へ変換し、モデルの見た目に合わせて少し下げる。
-    Vector3 cursorPosition = IndexToWorldPosition();
+    Engine::Vector3 cursorPosition = IndexToWorldPosition();
     cursorPosition.y += -0.16f;
 
     cursorObject_->SetPosition(cursorPosition);
@@ -49,7 +49,7 @@ void MapCursor::Draw() {
 }
 
 // 描画で使うビュー行列と投影行列を保持する。
-void MapCursor::SetCamera(const Matrix4x4 &view, const Matrix4x4 &projection) {
+void MapCursor::SetCamera(const Engine::Matrix4x4 &view, const Engine::Matrix4x4 &projection) {
     if (!cursorObject_) {
         return;
     }
@@ -97,7 +97,7 @@ void MapCursor::ClampToStage(const StageMap &stageMap) {
     }
 }
 
-Vector3 MapCursor::IndexToWorldPosition() const {
+Engine::Vector3 MapCursor::IndexToWorldPosition() const {
     return {static_cast<float>(index_.x), static_cast<float>(index_.y) + 0.2f, static_cast<float>(index_.z)};
 }
 

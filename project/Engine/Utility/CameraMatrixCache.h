@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 
+namespace Engine {
 // Dirty Flagで姿勢と投影設定を別々に比較し、変更した行列だけ更新する。
 class CameraMatrixCache {
   public:
@@ -39,3 +40,5 @@ class CameraMatrixCache {
     bool viewDirty_ = true, projectionDirty_ = true;
     uint64_t viewRevision_ = 0, projectionRevision_ = 0;
 };
+
+} // namespace Engine

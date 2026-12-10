@@ -1,6 +1,7 @@
 #pragma once
 #include <d3d12.h>
 
+namespace Engine {
 namespace GraphicsLayouts {
 // ColoredMeshで使う頂点形式を一箇所に定義し、全描画パスへ渡す。
 inline D3D12_INPUT_LAYOUT_DESC ColoredMesh() {
@@ -46,3 +47,5 @@ inline D3D12_INPUT_LAYOUT_DESC SkinnedMesh() {
     return {elements, static_cast<UINT>(sizeof(elements) / sizeof(elements[0]))};
 }
 } // namespace GraphicsLayouts
+
+} // namespace Engine

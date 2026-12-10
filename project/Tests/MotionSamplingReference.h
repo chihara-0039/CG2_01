@@ -7,8 +7,8 @@ inline float ClampRate(float value) {
 }
 
 // 旧実装と同じ端点・補間規則で、指定時刻の姿勢を求める。
-inline JointKeyframe ReferenceJointSample(const JointAnimation &animation, const JointKeyframe &restPose,
-                                          float loopedTime) {
+inline Engine::JointKeyframe ReferenceJointSample(const Engine::JointAnimation &animation,
+                                                  const Engine::JointKeyframe &restPose, float loopedTime) {
     if (animation.keyframes.empty()) {
         return restPose;
     }
@@ -32,17 +32,17 @@ inline JointKeyframe ReferenceJointSample(const JointAnimation &animation, const
         float range = keyB.time - keyA.time;
         float rate = range > 0.0f ? ClampRate((loopedTime - keyA.time) / range) : 0.0f;
 
-        JointKeyframe pose;
+        Engine::JointKeyframe pose;
         pose.time = loopedTime;
-        pose.translation = MotionSampling::Lerp(keyA.translation, keyB.translation, rate);
-        pose.scale = MotionSampling::Lerp(keyA.scale, keyB.scale, rate);
+        pose.translation = Engine::MotionSampling::Lerp(keyA.translation, keyB.translation, rate);
+        pose.scale = Engine::MotionSampling::Lerp(keyA.scale, keyB.scale, rate);
         if (keyA.isQuaternion && keyB.isQuaternion) {
-            pose.rotationQuat = Math::Slerp(keyA.rotationQuat, keyB.rotationQuat, rate);
-            pose.rotation = Math::ToEuler(pose.rotationQuat);
+            pose.rotationQuat = Engine::Math::Slerp(keyA.rotationQuat, keyB.rotationQuat, rate);
+            pose.rotation = Engine::Math::ToEuler(pose.rotationQuat);
             pose.isQuaternion = true;
         } else {
-            pose.rotation = MotionSampling::Lerp(keyA.rotation, keyB.rotation, rate);
-            pose.rotationQuat = Math::MakeQuaternionFromEuler(pose.rotation);
+            pose.rotation = Engine::MotionSampling::Lerp(keyA.rotation, keyB.rotation, rate);
+            pose.rotationQuat = Engine::Math::MakeQuaternionFromEuler(pose.rotation);
             pose.isQuaternion = false;
         }
         return pose;

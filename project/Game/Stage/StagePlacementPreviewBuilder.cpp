@@ -10,8 +10,8 @@
 namespace {
 // プレビュー用のスタイル情報をまとめる構造体
 struct PreviewStyle {
-    Vector4 color{1.0f, 1.0f, 1.0f, 0.4f};
-    Model *model = nullptr;
+    Engine::Vector4 color{1.0f, 1.0f, 1.0f, 0.4f};
+    Engine::Model *model = nullptr;
     bool canPreview = true;
 };
 
@@ -36,7 +36,7 @@ PreviewStyle ResolvePreviewStyle(const StageMap &stageMap, const StagePlacementP
     using Models = StagePlacementPreviewBuilder::Models;
     struct Definition {
         BlockType type;
-        Vector4 color;
+        Engine::Vector4 color;
         decltype(&Models::wall) model;
     };
     static constexpr std::array<Definition, 7> definitions{{
@@ -62,11 +62,12 @@ PreviewStyle ResolvePreviewStyle(const StageMap &stageMap, const StagePlacementP
 }
 
 // プレビュー用の一時オブジェクトを作成するヘルパー関数
-std::unique_ptr<Object3d> CreatePreviewObject(Object3dCommon *object3dCommon, Model *model, const Vector3 &position,
-                                              const Vector3 &rotation, const Vector3 &scale, const Vector4 &color) {
+std::unique_ptr<Engine::Object3d> CreatePreviewObject(Engine::Object3dCommon *object3dCommon, Engine::Model *model,
+                                                      const Engine::Vector3 &position, const Engine::Vector3 &rotation,
+                                                      const Engine::Vector3 &scale, const Engine::Vector4 &color) {
 
     // プレビュー専用の一時オブジェクトを作成し、呼び出し側の previewObjects に所有権を渡す。
-    auto previewObject = std::make_unique<Object3d>();
+    auto previewObject = std::make_unique<Engine::Object3d>();
     previewObject->InitializeForInstancing(object3dCommon);
     previewObject->SetModel(model);
     previewObject->SetPosition(position);
@@ -78,11 +79,11 @@ std::unique_ptr<Object3d> CreatePreviewObject(Object3dCommon *object3dCommon, Mo
 }
 
 // カーソル位置周辺の配置可否とブロック種別に基づき、previewObjectsを作り直す。
-void StagePlacementPreviewBuilder::Build(std::vector<std::unique_ptr<Object3d>> &previewObjects,
-                                         Object3dCommon *object3dCommon, const Models &models,
-                                         const Vector3 &blockScale, const StageMap &stageMap, const Int3 &cursorIndex,
-                                         BlockType type, int customId, float rotationY, int validity,
-                                         bool reuseObjects) {
+void StagePlacementPreviewBuilder::Build(std::vector<std::unique_ptr<Engine::Object3d>> &previewObjects,
+                                         Engine::Object3dCommon *object3dCommon, const Models &models,
+                                         const Engine::Vector3 &blockScale, const StageMap &stageMap,
+                                         const Int3 &cursorIndex, BlockType type, int customId, float rotationY,
+                                         int validity, bool reuseObjects) {
 
     // プレビューはカーソル移動や選択変更のたびに作り直すため、前回分を先に消す。
     if (!reuseObjects) {
@@ -105,7 +106,7 @@ void StagePlacementPreviewBuilder::Build(std::vector<std::unique_ptr<Object3d>> 
         style.color = {1.0f, .12f, .18f, .68f};
     }
     for (const auto &cell : plan.cells) {
-        Model *model = style.model;
+        Engine::Model *model = style.model;
         if (customId >= 1 && customId <= 5) {
             model = cell.type == BlockType::Ladder ? models.ladder : models.wall;
         }

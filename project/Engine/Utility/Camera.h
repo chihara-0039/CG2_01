@@ -9,6 +9,7 @@
 #include <Windows.h>
 #include <memory>
 
+namespace Engine {
 class Input;
 
 // ==============================================================
@@ -142,3 +143,5 @@ class Camera {
     Vector3 target_ = {8.0f, 0.0f, 8.0f}; // 注視点 (ステージ中心付近がデフォルト)
     float distance_ = 20.0f;              // 注視点からのカメラ距離
 };
+
+} // namespace Engine

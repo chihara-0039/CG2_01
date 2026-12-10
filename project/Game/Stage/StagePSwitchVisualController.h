@@ -3,12 +3,14 @@
 #include "MyMath.h"
 #include "StageMap.h"
 
+namespace Engine {
 class Object3d;
+}
 
 // Pスイッチ系オブジェクトの通常時スケールを保持する表示用データ。
 struct StagePSwitchVisualObject {
-    Object3d *object = nullptr;
-    Vector3 normalScale{1.0f, 1.0f, 1.0f};
+    Engine::Object3d *object = nullptr;
+    Engine::Vector3 normalScale{1.0f, 1.0f, 1.0f};
     Int3 cellIndex{};
 };
 
@@ -20,6 +22,7 @@ class StagePSwitchVisualController {
         return !cell || cell->isHidden;
     }
     // 変更したオブジェクトを返し、呼び出し側で描画インスタンスをDirty化できるようにする。
-    static std::vector<Object3d *> Apply(const StageMap &map, std::vector<StagePSwitchVisualObject> &switchObjects,
-                                         std::vector<StagePSwitchVisualObject> &blockObjects);
+    static std::vector<Engine::Object3d *> Apply(const StageMap &map,
+                                                 std::vector<StagePSwitchVisualObject> &switchObjects,
+                                                 std::vector<StagePSwitchVisualObject> &blockObjects);
 };

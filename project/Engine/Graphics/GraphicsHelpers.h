@@ -2,6 +2,7 @@
 #include <d3d12.h>
 #include <dxcapi.h>
 
+namespace Engine {
 // D3D12の共通手順をまとめる。用途ごとの描画方式とリソース寿命は呼出側が決める。
 namespace GraphicsHelpers {
 // CPU/GPUの可視ノード設定を、すべてのバッファで同じ規則にする。
@@ -92,3 +93,5 @@ inline void SetTriangleTarget(D3D12_GRAPHICS_PIPELINE_STATE_DESC &pipeline, DXGI
     pipeline.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 }
 } // namespace GraphicsHelpers
+
+} // namespace Engine

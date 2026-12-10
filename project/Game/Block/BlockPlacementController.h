@@ -14,10 +14,10 @@
 class BlockPlacementController {
   public:
     struct PlacementEvent {
-        Vector3 position;
+        Engine::Vector3 position;
         bool undo;
     };
-    using PlacementSignal = EventSignal<PlacementEvent>;
+    using PlacementSignal = Engine::EventSignal<PlacementEvent>;
     // 複数の表示系が、配置処理に依存を追加せず購読できる。
     PlacementSignal::Connection ObservePlacement(std::function<void(const PlacementEvent &)> callback) {
         return placementSignal_.Subscribe(std::move(callback));
@@ -31,7 +31,7 @@ class BlockPlacementController {
     Placement::Plan Evaluate(const Int3 &index, float rotationY = 0) const;
     bool TryUndo();
     // 成功した配置・取消だけを通知し、描画側への依存を持たせない。
-    void SetFeedbackCallback(std::function<void(const Vector3 &, bool)> callback) {
+    void SetFeedbackCallback(std::function<void(const Engine::Vector3 &, bool)> callback) {
         legacyFeedback_ = ObservePlacement([callback = std::move(callback)](const PlacementEvent &event) {
             if (callback) {
                 callback(event.position, event.undo);
@@ -42,7 +42,7 @@ class BlockPlacementController {
     void RotateUndo(bool reverse, const RotationRegion &region = {11, 8, 9, {8, 2, 12}});
     bool HasUndo() const { return lastCommand_ && lastCommand_->CanUndo(); }
     Placement::Reason LastReason() const { return lastReason_; }
-    void SetPlayerPosition(const Vector3 &p) {
+    void SetPlayerPosition(const Engine::Vector3 &p) {
         playerPosition_ = p;
         checkPlayer_ = true;
     }
@@ -58,7 +58,7 @@ class BlockPlacementController {
     PlacementSignal::Connection legacyFeedback_;
     bool rotationIsland_ = false;
     bool checkPlayer_ = false;
-    Vector3 playerPosition_{};
+    Engine::Vector3 playerPosition_{};
     Placement::Reason lastReason_ = Placement::Reason::Ready;
 
   private:
