@@ -1,4 +1,5 @@
 #include "Skybox.h"
+#include "HResult.h"
 #include "GraphicsHelpers.h"
 #include "TextureManager.h"
 #include <cassert>
@@ -171,7 +172,7 @@ void Skybox::CreateGraphicsPipeline() {
     psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
     HRESULT hr = device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pipelineState_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 // カメラと背景色を反映し、空を描くための変換定数を更新する。

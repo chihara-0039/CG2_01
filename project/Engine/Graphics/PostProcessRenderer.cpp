@@ -1,4 +1,5 @@
 ﻿#include "PostProcessRenderer.h"
+#include "HResult.h"
 #include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "externals/imgui/imgui.h"
@@ -429,7 +430,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> PostProcessRenderer::CreateRenderTextureR
     HRESULT hr =
         device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
                                         D3D12_RESOURCE_STATE_RENDER_TARGET, &clearValue, IID_PPV_ARGS(&resource));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
     return resource;
 }
 

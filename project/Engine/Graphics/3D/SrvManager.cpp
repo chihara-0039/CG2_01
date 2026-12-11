@@ -1,4 +1,5 @@
 #include "SrvManager.h"
+#include "HResult.h"
 #include "DirectXCommon.h"
 #include <cassert>
 
@@ -16,7 +17,7 @@ void SrvManager::Initialize(DirectXCommon *dxCommon, uint32_t maxDescriptors) {
     heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 
     HRESULT hr = dxCommon_->GetDevice()->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&descriptorHeap_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 
     descriptorSize_ = dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 }

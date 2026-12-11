@@ -212,18 +212,6 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Engine::Input *input,
         return;
     }
 
-    const float screenScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
-    const float screenScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
-    const float scaledMouseX = static_cast<float>(mouse.posX) * screenScaleX;
-    const float scaledMouseY = static_cast<float>(mouse.posY) * screenScaleY;
-
-    float offsetX = 0.0f;
-    float offsetY = 0.0f;
-
-#if defined(USE_IMGUI) && !defined(NDEBUG)
-    offsetX = static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
-#endif
-
 #ifdef NDEBUG
     // Releaseではクライアント領域を基準にマウス座標を合わせる。
     const float mouseX =
@@ -231,6 +219,15 @@ void GameplayUIManager::UpdateCameraGuide(bool isGamePlay, Engine::Input *input,
     const float mouseY =
         static_cast<float>(mouse.posY) * (static_cast<float>(Engine::WinApp::kClientHeight) / currentClientHeight);
 #else
+    const float screenScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
+    const float screenScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
+    const float scaledMouseX = static_cast<float>(mouse.posX) * screenScaleX;
+    const float scaledMouseY = static_cast<float>(mouse.posY) * screenScaleY;
+    float offsetX = 0.0f;
+    const float offsetY = 0.0f;
+#ifdef USE_IMGUI
+    offsetX = static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
+#endif
     // DebugではImGui表示分の横オフセットを差し引き、ゲーム画面内座標へ変換する。
     const float mouseX = scaledMouseX - offsetX;
     const float mouseY = scaledMouseY - offsetY;

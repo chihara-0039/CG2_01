@@ -5,6 +5,8 @@
     <ClCompile>
       <WarningLevel Condition="'$(ProjectName)' != 'DirectXTex'">Level3</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
+      <!-- C4189は通常/W4。/W3でも未使用の初期化済みローカル変数を見逃さない。 -->
+      <TreatSpecificWarningsAsErrors>4189;%(TreatSpecificWarningsAsErrors)</TreatSpecificWarningsAsErrors>
     </ClCompile>
     <Link>
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>

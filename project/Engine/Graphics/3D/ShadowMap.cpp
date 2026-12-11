@@ -1,5 +1,6 @@
 ﻿#include "ShadowMap.h"
 #include "GraphicsHelpers.h"
+#include "HResult.h"
 #include <cassert>
 
 namespace Engine {
@@ -35,7 +36,7 @@ void ShadowMap::Initialize(DirectXCommon *dxCommon, TextureManager *textureManag
         &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, // 初期状態はSRV（読み取り用）にしておくのがポイント
         &clearValue, IID_PPV_ARGS(&resource_));
-    assert(SUCCEEDED(hr));
+    CheckHResult(hr, __func__);
 
     // --- 2. DSV用の棚(ヒープ)を作成 ---
     D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};

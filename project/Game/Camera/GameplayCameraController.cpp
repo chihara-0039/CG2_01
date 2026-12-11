@@ -79,11 +79,6 @@ void GameplayCameraController::Update(Engine::Input *input, Engine::Camera *came
         float currentClientHeight = static_cast<float>(clientRect.bottom - clientRect.top);
 
         if (currentClientWidth > 0.0f && currentClientHeight > 0.0f) {
-            float windowScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
-            float windowScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
-            float scaledMouseX = static_cast<float>(mouse.posX) * windowScaleX;
-            float scaledMouseY = static_cast<float>(mouse.posY) * windowScaleY;
-
 #ifdef NDEBUG
             float mouseX = static_cast<float>(mouse.posX) *
                            (static_cast<float>(Engine::WinApp::kClientWidth) / currentClientWidth);
@@ -91,6 +86,11 @@ void GameplayCameraController::Update(Engine::Input *input, Engine::Camera *came
             float mouseY = static_cast<float>(mouse.posY) *
                            (static_cast<float>(Engine::WinApp::kClientHeight) / currentClientHeight);
 #else
+            // 編集画面の余白補正はDebug/Developmentだけで使う。
+            const float windowScaleX = static_cast<float>(Engine::WinApp::kWindowWidth) / currentClientWidth;
+            const float windowScaleY = static_cast<float>(Engine::WinApp::kWindowHeight) / currentClientHeight;
+            const float scaledMouseX = static_cast<float>(mouse.posX) * windowScaleX;
+            const float scaledMouseY = static_cast<float>(mouse.posY) * windowScaleY;
             float debugViewportOffsetX =
                 static_cast<float>(Engine::WinApp::kWindowWidth - Engine::WinApp::kClientWidth) / 2.0f;
             float mouseX = scaledMouseX - debugViewportOffsetX;
@@ -259,7 +259,6 @@ void GameplayCameraController::ResetCamera(Engine::Camera *camera, Player *playe
     currentStageIndex_ = stageIndex;
 
     float stageWidth = static_cast<float>(stageMap.GetWidth());
-    float stageHeight = static_cast<float>(stageMap.GetHeight());
     float stageDepth = static_cast<float>(stageMap.GetDepth());
     float maxStageSize = (std::max)(stageWidth, stageDepth);
 

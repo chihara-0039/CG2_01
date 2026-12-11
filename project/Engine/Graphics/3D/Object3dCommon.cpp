@@ -1,4 +1,5 @@
 ﻿#include "Object3dCommon.h"
+#include "HResult.h"
 #include "GraphicsLayouts.h"
 #include "GraphicsHelpers.h"
 #include "Logger.h"
@@ -258,7 +259,7 @@ void Object3dCommon::CreateSkinnedPipeline() {
     psoDesc.InputLayout.NumElements = _countof(inputElementDescs);
 
     HRESULT hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&skinnedPipelineState_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 // 頂点形式・シェーダー・深度・合成方法をまとめた描画設定を作成する。
@@ -448,7 +449,7 @@ void Object3dCommon::CreateInstancedAlphaPipeline() {
 
     HRESULT hr =
         dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&instancedAlphaPipelineState_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 void Object3dCommon::CreateInstancedRootSignature() {
@@ -480,7 +481,7 @@ void Object3dCommon::CreateInstancedGraphicsPipeline() {
     GraphicsHelpers::SetTriangleTarget(psoDesc, DXGI_FORMAT_R8G8B8A8_UNORM);
 
     HRESULT hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&instancedPipelineState_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 // 複数モデルの影をまとめて深度マップへ描く設定を作成する。
@@ -510,7 +511,7 @@ void Object3dCommon::CreateInstancedShadowPipeline() {
 
     HRESULT hr =
         dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&instancedShadowPipelineState_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 } // namespace Engine

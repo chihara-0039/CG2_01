@@ -1,4 +1,5 @@
 ﻿#include "StageRenderer.h"
+#include "HResult.h"
 #include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "BlockMaterialCatalog.h"
@@ -143,7 +144,7 @@ void StageRenderer::Initialize(Engine::Object3dCommon *object3dCommon) {
     HRESULT hr = object3dCommon_->GetDxCommon()->GetDevice()->CreateCommittedResource(
         &heapProps, D3D12_HEAP_FLAG_NONE, &resDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
         IID_PPV_ARGS(&viewProjectionResource_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
     viewProjectionResource_->Map(0, nullptr, (void **)&viewProjectionData_);
 }
 
@@ -192,7 +193,6 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
     int mapHeight = stageMap.GetHeight();
     int mapDepth = stageMap.GetDepth();
     float scaleX = blockScale_.x;
-    float scaleY = blockScale_.y;
     float scaleZ = blockScale_.z;
 
     // 雲の生成を決定論的（再現可能）にするために固定シードの乱数生成器を使用する
@@ -209,7 +209,8 @@ void StageRenderer::BuildCloudVisuals(const StageMap &stageMap) {
         CloudInstance cloud;
         // ランダムな位置 (ステージの少し上空、周囲)
         float randomCloudX = randomFloat() * (mapWidth * scaleX + 80.0f) - 40.0f;
-        float randomCloudY = randomFloat() * 6.0f + 3.0f; // 3.0f 〜 9.0f の高さ
+        // 旧高さ計算が消費していた1サンプルを進め、既存の雲の配置と乱数列を保つ。
+        randomFloat();
         float randomCloudZ = randomFloat() * (mapDepth * scaleZ + 80.0f) - 40.0f;
         cloud.basePosition = {randomCloudX, -12.0f + randomFloat() * 7.0f, randomCloudZ};
         cloud.speed = {.18f + randomFloat() * .55f, 0, .04f + randomFloat() * .12f};

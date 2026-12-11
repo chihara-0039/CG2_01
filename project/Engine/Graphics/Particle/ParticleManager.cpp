@@ -1,4 +1,5 @@
 ﻿#include "ParticleManager.h"
+#include "HResult.h"
 #include "MathConstants.h"
 #include <cstring>
 #include "GraphicsHelpers.h"
@@ -280,7 +281,7 @@ void ParticleManager::CreateUploadBuffer(UINT bytes, Microsoft::WRL::ComPtr<ID3D
     auto description = GraphicsHelpers::BufferDescription(bytes);
     const HRESULT result = dxCommon_->GetDevice()->CreateCommittedResource(
         &heap, D3D12_HEAP_FLAG_NONE, &description, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&buffer));
-    assert(SUCCEEDED(result));
+    Engine::CheckHResult(result, __func__);
 }
 // 継続的に書き込むインスタンスバッファはMapしたまま保持する。
 void ParticleManager::CreateInstanceBuffer(Microsoft::WRL::ComPtr<ID3D12Resource> &buffer, InstanceData *&mapped,

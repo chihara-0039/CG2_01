@@ -1,4 +1,5 @@
 ﻿#include "DirectXCommon.h"
+#include "HResult.h"
 #include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "WinApp.h"
@@ -350,7 +351,7 @@ void DirectXCommon::InitializeSwapChain() {
     HRESULT hr =
         dxgiFactory_->CreateSwapChainForHwnd(commandQueue_.Get(), winApp_->GetHwnd(), &swapChainDesc, nullptr, nullptr,
                                              reinterpret_cast<IDXGISwapChain1 **>(swapChain_.GetAddressOf()));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
 }
 
 // バックバッファを描画先として使うRTVを作成する。
@@ -414,7 +415,7 @@ void DirectXCommon::InitializeDepthStencilView() {
 // CPUがGPUの完了を待つためのフェンスとイベントを作成する。
 void DirectXCommon::InitializeFence() {
     HRESULT hr = device_->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
     fenceEvent_ = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     assert(fenceEvent_ != nullptr);
 }

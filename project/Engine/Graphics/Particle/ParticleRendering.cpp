@@ -1,4 +1,5 @@
 ﻿#include "ParticleManager.h"
+#include "HResult.h"
 #include "MathConstants.h"
 #include "GraphicsHelpers.h"
 #include "ParticleRenderCatalog.h"
@@ -40,7 +41,7 @@ ComPtr<ID3D12Resource> CreateBufferResource(ID3D12Device *device, D3D12_HEAP_TYP
     ComPtr<ID3D12Resource> resource;
     HRESULT hr = device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, initialState, nullptr,
                                                  IID_PPV_ARGS(&resource));
-    assert(SUCCEEDED(hr));
+    Engine::CheckHResult(hr, __func__);
     return resource;
 }
 }
