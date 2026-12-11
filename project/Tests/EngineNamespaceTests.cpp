@@ -65,6 +65,7 @@ inline constexpr int kMaxPointLights = 123;
 #include "Engine/Utility/EditorCameraTuning.h"
 #include "Engine/Utility/EventSignal.h"
 #include "Engine/Utility/FrameRecorder.h"
+#include "Engine/Utility/HResult.h"
 #include "Engine/Utility/LifecycleTrace.h"
 #include "Engine/Utility/LightCamera.h"
 #include "Engine/Utility/RuntimeDiagnostics.h"
@@ -87,6 +88,20 @@ int main() {
     assert(::ParticleAppearance::kApplicationTag == 11);
     const auto interpolated = Engine::Math::Lerp(Engine::Vector3{0, 2, 4}, Engine::Vector3{2, 4, 6}, .5f);
     assert(interpolated.x == 1 && interpolated.y == 3 && interpolated.z == 5);
+    Engine::CheckHResult(S_OK, "successful operation");
+    Engine::CheckHResult(S_FALSE, "successful COM status");
+    bool rejectedFailure = false;
+    try {
+        Engine::CheckHResult(E_FAIL, "failure probe");
+    } catch (const std::runtime_error &error) {
+        const std::string message = error.what();
+        rejectedFailure =
+            message.find("failure probe") != std::string::npos && message.find("0x80004005") != std::string::npos;
+    }
+    if (!rejectedFailure) {
+        std::cerr << "FAIL: failed HRESULT was not reported with its operation and code\n";
+        return 1;
+    }
     std::cout
-        << "PASS: all 54 engine/audio headers coexist with application names; GPU layouts and qualified math preserved\n";
+        << "PASS: all 55 engine/audio headers coexist; GPU layouts, math and release-safe HRESULT checks preserved\n";
 }

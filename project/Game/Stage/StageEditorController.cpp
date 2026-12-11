@@ -1305,7 +1305,6 @@ void StageEditorController::ApplyPlacement(StageMap &stageMap, StageRenderer *st
     }
 
     const Int3 &cursor = mapCursor->GetIndex();
-    const MapCell *oldCell = stageMap.GetCell(cursor.x, cursor.y, cursor.z);
 
     // ==========================================================
     // ドア配置時の特殊処理（ペアリング管理）

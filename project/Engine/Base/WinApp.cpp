@@ -1,4 +1,5 @@
 ﻿#include "WinApp.h"
+#include "HResult.h"
 #include <array>
 #include <cstdint>
 #include <mmsystem.h>
@@ -42,6 +43,7 @@ void UpdateGameCursor(HWND hwnd) {
 // ゲーム用ウィンドウを準備し、初期値と必要なリソースを設定する。
 void WinApp::Initialize() {
     HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
+    CheckHResult(hr, "CoInitializeEx");
 
 #ifdef USE_IMGUI
     // Keep Win32 mouse coordinates and the pixels rendered by ImGui in the

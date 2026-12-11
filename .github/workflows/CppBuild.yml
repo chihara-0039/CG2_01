@@ -1,0 +1,47 @@
+name: C++ warning-free rebuild
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    name: Rebuild ${{ matrix.configuration }} / x64
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Development, Release]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CONFIGURATION: ${{ matrix.configuration }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Rebuild with warnings as errors
+        run: |
+          $options = @{
+            Configuration = $env:CONFIGURATION
+            ReportDirectory = "generated/warnings-ci/$env:CONFIGURATION"
+            SkipTests = ($env:CONFIGURATION -ne 'Release')
+          }
+          & ./project/Tools/VerifyWarnings.ps1 @options
+
+      - name: Save rebuild logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: warning-rebuild-${{ matrix.configuration }}
+          path: generated/warnings-ci/${{ matrix.configuration }}/
+          if-no-files-found: ignore
+          retention-days: 7
